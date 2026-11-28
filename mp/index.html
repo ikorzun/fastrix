@@ -21829,6 +21829,8 @@ html:root body #lobby#lobby #mapBtns#mapBtns .map.v69tap { animation: v69tap .28
   try { setup(); } catch (e) { console.error('[fastrix mp] setup failed', e); }
   function setup() {
   const SEND_MS = 66, INTERP_MS = 120, PEER_TIMEOUT = 4000, SEARCH_MS = 3000, ALONE_MS = 6000;
+  // core v72 Docks (?docks / fxDocks): another geometry of the Arena, so its players get their own rooms
+  const roomMap = () => MAP + (window.__fxDocks && MAP === 'arena' ? '-docks' : '');
   const NET = window.__net = { mode: MODE, on: false, state: 'подключение…', peers: new Map(), rtt: null, sent: 0, recv: 0, room: null, searching: false };
   let myName = nickOne(), ON = false, T = null, aloneMs = 0;
 
@@ -21925,11 +21927,11 @@ html:root body #lobby#lobby #mapBtns#mapBtns .map.v69tap { animation: v69tap .28
   // ----- transports: send(type, data, to?), leave(); incoming messages go to onMsg({type, data, from}) -----
   function localTransport() {
     const id = Math.random().toString(36).slice(2, 10);
-    const bc = new BroadcastChannel('fastrix-mp-' + MAP);
+    const bc = new BroadcastChannel('fastrix-mp-' + roomMap());
     const t = { id, ready: Promise.resolve(), send(type, data, to) { try { bc.postMessage({ type, data, from: id, to: to || null }); } catch (e) {} },
       leave() { t.send('bye', {}); try { bc.close(); } catch (e) {} } };
     bc.onmessage = e => { const m = e.data; if (!m || (m.to && m.to !== id) || T !== t) return; onMsg(m); };
-    NET.state = 'в комнате (локально)'; NET.room = 'local-' + MAP;
+    NET.state = 'в комнате (локально)'; NET.room = 'local-' + roomMap();
     return t;
   }
   const B = window.bridge, M = B && B.multiplayer;
@@ -21948,7 +21950,7 @@ html:root body #lobby#lobby #mapBtns#mapBtns .map.v69tap { animation: v69tap .28
       send(type, data, to) { if (!M.roomId || t.gone) return; try { M.send(type, data, to ? { to } : undefined); } catch (e) {} },
       leave() { t.gone = true; try { if (M.roomId) M.leaveRoom(); } catch (e) {} } };
     NET.state = 'ищу комнату…';
-    t.ready = M.joinOrCreateRoom({ maxPlayers: 8, filter: { mode: 'fx-ffa', map: MAP, v: 1 } }).then(id => {
+    t.ready = M.joinOrCreateRoom({ maxPlayers: 8, filter: { mode: 'fx-ffa', map: roomMap(), v: 1 } }).then(id => {
       if (t.gone) { try { M.leaveRoom(); } catch (e) {} return; }   // gave up before the room answered
       t.id = M.playerId; NET.room = id; NET.state = 'в комнате' + (M.isHost ? ' (хост)' : '');
     }).catch(e => { NET.state = 'ошибка: ' + ((e && (e.code || e.message)) || e); });
