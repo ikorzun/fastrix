@@ -20677,6 +20677,7 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
     [...sseg.children].forEach((x, i) => { if (x.classList.contains('on') !== (i === cur)) x.classList.toggle('on', i === cur); });
   }
   function edges(mb) {   /* fade the strip's edge where more arenas wait: right at the start, both in the middle, left at the end */
+    if (mb.classList.contains('v63w')) { const ve = mb.scrollTop + mb.clientHeight >= mb.scrollHeight - 4; if (mb.classList.contains('vend') !== ve) mb.classList.toggle('vend', ve); return; }   /* v63w */
     const more = mb.classList.contains('more'), end = more && mb.scrollLeft + mb.clientWidth >= mb.scrollWidth - 4, mid = more && mb.scrollLeft > 4;
     if (mb.classList.contains('end') !== end) mb.classList.toggle('end', end); if (mb.classList.contains('mid') !== mid) mb.classList.toggle('mid', mid); }
   function lay() {
@@ -20723,16 +20724,24 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
     const qs = ch ? [...ch.querySelectorAll(':scope > .chx')] : [];   /* Quests and Shop go to the left column under the menu */
     if (qs.length) { const qw = Math.min(64 * k, (sw - 8 * k * (qs.length - 1)) / qs.length), qh = 52 * k, qy = T + bh * n + 10 * k;
       qs.forEach((q, i) => place(q, L + i * (qw + 8 * k), qy, qw, qh)); }
-    const chH = ch && vis(ch) ? ch.offsetHeight * k : 0;
-    const fitW = (CW - cg * (nm - 1)) / nm; let w, fit = fitW >= 160 * k;
-    if (fit) w = Math.min(232 * k, fitW); else { w = (CW - 2 * cg - 40 * k) / 3; if (w < 150 * k) w = (CW - cg - 40 * k) / 2; w = Math.max(140 * k, Math.min(220 * k, w)); }
-    const yM = T + modeH + 12 * k, room = (ch ? BOT - chH - 14 * k : BOT) - yM;
-    let h = Math.min(Math.max(156 * k, w * (tall ? 1.0 : 0.84)), 214 * k, room - goH); h = Math.max(110 * k, h);
-    const kk = place(mb, cl, yM, CW, h + goH);
-    mb.style.setProperty('--lobMapW', r1(w / kk)); mb.style.setProperty('--lobMapH', r1(h / kk)); mb.style.setProperty('--lobGap', r1(cg / kk));
-    const more = !fit && mb.scrollWidth > mb.clientWidth + 2;
-    if (mb.classList.contains('fit') !== fit) mb.classList.toggle('fit', fit); if (mb.classList.contains('more') !== more) mb.classList.toggle('more', more); edges(mb);
-    if (ch) place(ch, cl, yM + h + goH + 14 * k, CW, null);
+    /* v63w (Ivan 16:27): no empty chest slots; real chests in a row under the mode switch; arenas scroll vertically */
+    const chs = ch ? ch.querySelectorAll(':scope > .chs:not(.empty)') : [], hasCh = !!ch && chs.length > 0 && !ch.classList.contains('v63rNo');
+    if (ch && ch.classList.contains('v63wHas') !== hasCh) ch.classList.toggle('v63wHas', hasCh);
+    let yM = T + modeH + 12 * k;
+    if (ch) { place(ch, cl, yM, CW, null); if (hasCh) yM += ch.offsetHeight * k + 12 * k; }
+    const touch = B.classList.contains('touch'), pad = 4 * k, IW = CW - 2 * pad, room = BOT - yM;
+    const minW = (touch ? 250 : 180) * k;   /* the columns that fit at this width, then the cards stretch to fill the row (Ivan 16:35) */
+    const cols = Math.max(1, Math.min(nm, Math.floor((IW + cg) / (minW + cg))));
+    const w = (IW - cg * (cols - 1)) / cols;
+    let h = touch ? Math.max(140 * k, Math.min(w * 0.7, 240 * k)) : Math.max(150 * k, Math.min(w * (tall ? 1.0 : 0.84), 214 * k));
+    if (Math.ceil(nm / cols) === 1) h = Math.max(110 * k, Math.min(h, room - goH - 2 * pad));
+    const kk = place(mb, cl, yM, CW, room);
+    for (const [p2, v] of [['--lobMapW', r1(w / kk)], ['--lobMapH', r1(h / kk)], ['--lobGap', r1(cg / kk)], ['--lobGoH', r1(goH / kk)], ['--lobCols', String(cols)], ['--lobPad', r1(pad / kk)]])
+      if (mb.style.getPropertyValue(p2) !== v) mb.style.setProperty(p2, v);
+    for (const c of ['fit', 'more', 'mid', 'end']) if (mb.classList.contains(c)) mb.classList.remove(c);
+    if (!mb.classList.contains('v63w')) mb.classList.add('v63w');
+    const vmore = mb.scrollHeight > mb.clientHeight + 2, vend = !vmore || mb.scrollTop + mb.clientHeight >= mb.scrollHeight - 4;
+    if (mb.classList.contains('vmore') !== vmore) mb.classList.toggle('vmore', vmore); if (mb.classList.contains('vend') !== vend) mb.classList.toggle('vend', vend);
   }
   const run = () => { try { lay(); } catch (e) {} try { window.__v57s && window.__v57s(); } catch (e) {} };
   setInterval(run, 150);
@@ -21239,6 +21248,37 @@ try { if (localStorage.getItem('arenaMode') === 'ladder') { mdInit(); MD.mode = 
 try { mdModeLine(); } catch (e) {}
 setTimeout(() => { try { for (const b of (MD && MD.all) || bots) ldCard(b); } catch (e) {} }, 0);   // after every block has run (FX_CARD)
 // ===== LADDER MODE (end) =====
+
+
+/* v63w: main screen (Ivan 16:27): no empty chest slots, chests under the mode switch, no duration, full-width mode switch, arenas scroll vertically */
+(function () {
+  const st = document.createElement('style'); st.id = 'v63w'; st.textContent = `html:root body.lobL #lobby #mMode { padding: 0 5px !important; }
+html:root body.lobL #lobby #mMode > i { display: none !important; }
+html:root body.lobL #lobby #mMode .mdSeg { flex: 1 1 auto !important; width: 100% !important; margin: 0 !important; display: flex !important; }
+html:root body.lobL #lobby #mMode .mdSeg b { flex: 1 1 0 !important; justify-content: center !important; text-align: center; min-width: 0; white-space: nowrap; }
+html:root body.lobL #lobby #chRow > .chs.empty { display: none !important; }
+html:root body.lobL #lobby #chRow:not(.v63wHas) { height: 0 !important; min-height: 0 !important; padding: 0 !important; overflow: visible !important; }
+html:root body.lobL #lobby #chRow:not(.v63wHas) > .chs { display: none !important; }
+html:root body.lobL #lobby #chRow.v63wHas { justify-content: flex-start !important; }
+html:root body.lobL #lobby #chRow.v63wHas > .chs { flex: 1 1 0 !important; min-width: 0 !important; }   /* plates fill the row (Ivan 16:35) */
+html:root body.lobL #lobby #mapBtns.v63w { display: grid !important; grid-template-columns: repeat(var(--lobCols, 2), var(--lobMapW)) !important; grid-auto-rows: calc(var(--lobMapH) + var(--lobGoH, 0px)) !important;
+  gap: var(--lobGap, 12px) !important; justify-content: start !important; align-content: start !important; align-items: start !important; box-sizing: border-box !important; padding: var(--lobPad, 4px) !important;
+  overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; scroll-snap-type: y proximity; touch-action: pan-y; -webkit-mask-image: none !important; mask-image: none !important; scrollbar-width: none; }
+html:root body.lobL #lobby #mapBtns.v63w.vmore:not(.vend) { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 46px), rgba(0,0,0,.08) 100%) !important; mask-image: linear-gradient(180deg, #000 calc(100% - 46px), rgba(0,0,0,.08) 100%) !important; }
+html:root body.lobL #lobby #mapBtns.v63w .map { scroll-snap-align: start; scroll-margin-top: var(--lobPad, 4px); }`; document.head.appendChild(st);
+  const strip = () => { const el = document.getElementById('mMode'); if (!el) return; const seg = el.querySelector(':scope > .mdSeg'); if (!seg) return;
+    let n = seg.nextSibling; while (n) { const nx = n.nextSibling; el.removeChild(n); n = nx; } };
+  { const o = mdModeLine; mdModeLine = function () { const r = o.apply(this, arguments); try { strip(); } catch (e) {} return r; }; }
+  try { strip(); } catch (e) {}
+  setInterval(() => { try { strip(); } catch (e) {} }, 400);
+  try { window.__v63m && window.__v63m(); } catch (e) {}
+})();
+
+
+/* v63x: phone thumb cluster (Ivan 16:39): column bottom to top slide, jump, weapon swap; grenade to the left between jump and swap (Ivan 16:48) */
+(function () { const st = document.createElement('style'); st.id = 'v63x'; st.textContent = `html:root body.touch.hudm #hudv#hudv #slide { right: calc(var(--sr) + 13px) !important; bottom: calc(var(--sb) + 42px + var(--ds-ctrl-size) / 2 * (var(--bz) - 1)) !important; }
+html:root body.touch.hudm #hudv#hudv #jump { right: calc(var(--sr) + 13px) !important; bottom: calc(calc(var(--sb) + 42px + var(--ds-ctrl-size) / 2 * (var(--bz) - 1)) + (var(--ds-ctrl-size) * var(--bz) + var(--ds-ctrl-gap))) !important; }
+html:root body.touch.hudm #hudv#hudv #nade.btn { right: calc(var(--sr) + 13px + (var(--ds-ctrl-size) * var(--bz) + var(--ds-ctrl-gap))) !important; bottom: calc(calc(var(--sb) + 42px + var(--ds-ctrl-size) / 2 * (var(--bz) - 1)) + (var(--ds-ctrl-size) * var(--bz) + var(--ds-ctrl-gap)) * 1.5) !important; }`; document.head.appendChild(st); })();
 
 frame();
 })();
