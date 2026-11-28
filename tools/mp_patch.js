@@ -317,9 +317,18 @@
       const moved = Math.hypot(b.pos.x - ox, b.pos.z - oz) / Math.max(dt, 1e-4);
       try { if (b.gob) gobAnimate(b, dt, moved, Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z)); else animateBlocky(b, dt, moved > 0.5, Math.max(0.6, moved / 4)); } catch (e) {}
       b.losT = (b.losT || 0) - dt; if (b.losT <= 0) { b.losT = 0.2; b.losCache = canSee(b); }
-      b.spotT = b.losCache ? 6 : (b.spotT || 0) - dt;
+      // core v71 patch71s: the same spotting cone as for computer opponents (narrower with distance), only while alive
+      let spotted = b.losCache && deadT <= 0;
+      if (spotted && typeof spotCos === 'function') {
+        const dx = b.pos.x - yawObj.position.x, dy = b.pos.y + 1.2 - yawObj.position.y, dz = b.pos.z - yawObj.position.z, sd = Math.hypot(dx, dy, dz) || 1;
+        camera.getWorldDirection(spotFwd);
+        spotted = (dx * spotFwd.x + dy * spotFwd.y + dz * spotFwd.z) / sd > spotCos(sd);
+      }
+      if (spotted) b.spotT = 6;
+      b.spotT = (b.spotT || 0) - dt;
     }
   }
+  const spotFwd = new THREE.Vector3();
   // the AI loop runs without the puppets; the network moves them instead
   const _updateBots = updateBots;
   updateBots = function (dt) {
