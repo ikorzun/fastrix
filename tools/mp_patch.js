@@ -63,6 +63,8 @@
     try { AA_ONLINE = true; } catch (e) {}        // capped aim help (core v47 AA_ONLINE_CFG)
     try { SLOWMO_ON = false; } catch (e) {}       // nobody slows the world for real people
     try { mdInit(); savedMode = MD.mode; MD.mode = 'dm'; MD.cur = 'dm'; MD.win = null; MD.sc.A = 0; MD.sc.B = 0; } catch (e) {}
+    try { if (typeof ldOff === 'function') ldOff(); } catch (e) {}   // core v66 Ladder is offline only
+    document.body.classList.add('fxNetOn');
     pool = bots.splice(0);                        // computer opponents leave; they become puppets for players
     for (const b of pool) { b.dead = 1e9; b.g.visible = false; b.net = null; b.team = null; b.rv = null; b.foe = null; if (b.aimLine) b.aimLine.visible = false; }
     try { MD.boardMode = 'dm'; } catch (e) {}
@@ -73,6 +75,7 @@
     if (!ON) return;
     for (const q of [...NET.peers.values()]) removePeer(q);
     ON = false; NET.on = false;
+    document.body.classList.remove('fxNetOn');
     try { AA_ONLINE = false; } catch (e) {}
     try { SLOWMO_ON = true; } catch (e) {}
     for (const b of pool) { b.net = null; if (bots.indexOf(b) < 0) bots.push(b); }
@@ -176,6 +179,9 @@
     NET.searching = false; clearTimeout(searchT); clearInterval(searchHi);
     if (found) enable(); else if (!ON) leaveRoom();
   }
+  // core v66 Ladder: not supported online. Its segment hides in an online match, and a Ladder match never looks for players.
+  try { const st = document.createElement('style'); st.textContent = 'body.fxNetOn [data-m="ladder"]{display:none!important}'; document.head.appendChild(st); } catch (e) {}
+  const ladderPicked = () => { try { return (typeof MD === 'object' && MD && MD.mode === 'ladder') || (window.fxLadder && window.fxLadder.on()); } catch (e) { return false; } };
   if (AUTO && typeof goPlay === 'function') {
     const _gp = goPlay;
     goPlay = function (fresh) {
@@ -183,7 +189,8 @@
       try {
         if (fresh) {
           if (ON && !NET.peers.size) disable();   // everybody left between matches
-          if (!ON) search();
+          if (ON && ladderPicked()) disable();
+          if (!ON && !ladderPicked()) search();
         }
       } catch (e) { console.warn('[fastrix mp] search', e); }
       return r;
