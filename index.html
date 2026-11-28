@@ -9653,6 +9653,8 @@ function chestAt(p, power = 1) {
 }
 // coins and gems placed around the map: rooftops, pad arcs and bridges, respawning so there is always something to grab
 const MAP_LOOT = [];
+// patch71g (Ivan 19:19): placed gems are collectible; each gem point gives one gem per match (economy can retune this)
+var MAP_GEM_RESPAWN = Infinity;
 function mapLoot(type, x, y, z) { MAP_LOOT.push({ type, x, y, z, o: null, t: type === 'magnet' ? 15 : 0 }); }
 for (const P of PADS) for (let k = 1; k <= 5; k++) {   // a trail of coins along each pad's arc
   const L = padLaunch(P, { x: P.x, y: P.y, z: P.z }), tt = L.t * k / 6;
@@ -9675,6 +9677,8 @@ const bx = A(-25), bz = A(-29), dx = A(25), dz = A(-31), kx = S - 3.8, kz = A(8)
 [[kx - 0.2, 13.2, kz], [dx - 1, 8.6, dz + 4], [bx - 9, 7, bz], [0, 8, 0], [tx, 6, tz], [kx - 4.6, 5.2, kz + 14], [kx - 4.6, 9.2, kz - 12]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
 for (let x = bx - 5; x <= bx + 11; x += 4) mapLoot('coin', x, 6, bz + 5);
 } }
+{ const gp = MAP_LOOT.filter(m => m.type === 'gem').sort((a, b) => b.y - a.y);   // patch71g: 3 gem points per map, the rest give 25 coins
+  gp.slice(3).forEach(m => { m.type = 'coin'; m.val = 25; }); }
 /* v26 (Ivan 10:03): no magnets lying on the field; the magnet comes only from kill streaks and the roulette */
 function updateMapLoot(dt) {
   for (const m of MAP_LOOT) {
@@ -9683,7 +9687,7 @@ function updateMapLoot(dt) {
     m.t = m.type === 'gem' ? 50 : m.type === 'magnet' ? 35 : 12;
     spawnLoot(m.type, tmpV.set(m.x, m.y - 1.3, m.z), 0);
     const o = lastLoot; if (!o) continue;
-    o.v.set(0, 0, 0); o.p.set(m.x, m.y, m.z); o.landed = true; o.rest = m.y - 0.15; o.placed = m; o.t = -1e9; m.o = o;
+    o.v.set(0, 0, 0); o.p.set(m.x, m.y, m.z); o.landed = true; o.rest = m.y - 0.15; o.placed = m; o.t = -1e9; m.o = o; if (m.val) o.val = m.val;
   }
 }
 function updateRewards(dt) {
@@ -13205,6 +13209,16 @@ function bmPlan(b, dt, now, sees, fo, dist, toP, mx, mz, speed, wantJump) {
   return O;
 }
 // ===== BOT MOVES (end) =====
+// ===== SPOT CONE BY DISTANCE (patch71s, Ivan 28.11 19:16 «чем дальше, тем уже») =====
+// cosine of the spotting half-angle for an opponent d metres away: 57° up to 6 m, 25° at 15 m, 12° at 30 m, 6° from 50 m
+const SPOT_CONE = [[6, 57], [15, 25], [30, 12], [50, 6]];
+function spotDeg(d) {
+  const T = SPOT_CONE; if (!(d > T[0][0])) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (d <= T[i][0]) { const a = T[i - 1], b = T[i], k = (d - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; }
+  return T[T.length - 1][1];
+}
+function spotCos(d) { return Math.cos(spotDeg(d) * Math.PI / 180); }
+// ===== SPOT CONE BY DISTANCE (end) =====
 function updateBots(dt) {
   ddTick(dt); if (mdTdm()) mdTick(dt); else rvTick(dt);
   const now = performance.now() * 0.001;
@@ -13220,8 +13234,10 @@ function updateBots(dt) {
     b.losT = (b.losT || 0) - dt;
     if (b.losT <= 0) { b.losT = 0.15 + Math.random() * 0.1; b.losCache = canSee(b) && mdHostileP(b); }
     // the player "spots" a bot that is in line of sight and roughly in front of the camera; it stays marked for 6 s
-    if (b.losCache && deadT <= 0) { cvD.set(b.pos.x - yawObj.position.x, b.pos.y + 1.2 - yawObj.position.y, b.pos.z - yawObj.position.z).normalize();
-      if (cvD.dot(camFwd) > 0.55) b.spotT = 6; }
+    // patch71s (Ivan 19:16): the farther the opponent, the narrower the cone that spots it (spotCos)
+    if (b.losCache && deadT <= 0) { cvD.set(b.pos.x - yawObj.position.x, b.pos.y + 1.2 - yawObj.position.y, b.pos.z - yawObj.position.z);
+      const sd = cvD.length(); cvD.normalize();
+      if (cvD.dot(camFwd) > spotCos(sd)) b.spotT = 6; }
     b.spotT = (b.spotT || 0) - dt;
     let sees = deadT <= 0 && b.losCache;
     if (b.foe && (b.foe.dead > 0 || now - b.foeT > 6)) b.foe = null;
@@ -13737,7 +13753,7 @@ function updateLoot(dt) {
     if (!o.live) continue;
     o.t += dt;
     const d = o.p.distanceTo(headV);
-    if (!o.magnet && deadT <= 0 && o.t > 0.45 && d < MAGNET_R[o.type] * (power.magnet > 0 ? 4 : 1)) { o.magnet = true; o.mt = 0; o.gp = (o.gp || new THREE.Vector3()).copy(o.p); o.far = d > MAGNET_R[o.type] * 1.2; }
+    if (!o.magnet && deadT <= 0 && (o.t > 0.45 || o.placed) && d < MAGNET_R[o.type] * (power.magnet > 0 ? 4 : 1)) { o.magnet = true; o.mt = 0; o.gp = (o.gp || new THREE.Vector3()).copy(o.p); o.far = d > MAGNET_R[o.type] * 1.2; }
     const goal = o.type === 'coin' || o.far ? coinGoal : itemGoal, dg = o.magnet ? o.p.distanceTo(goal) : 1e9, de = o.magnet ? o.p.distanceTo(lootEye) : 1e9;
     if (o.magnet) {
       o.mt += dt;
@@ -13763,7 +13779,7 @@ function updateLoot(dt) {
     } else { o.mesh.position.copy(o.p); o.mesh.rotation.y = spin; }
     if (o.magnet && (dg < (o.type === 'coin' || o.far ? 0.45 : 0.35) || o.v.length() * dt > dg)) {
       o.live = false; if (o.mesh) o.mesh.visible = false;
-      collect(o); if (o.placed) { o.placed.t = o.placed.type === 'gem' ? 25 : o.placed.type === 'magnet' ? 35 : 12; o.placed.o = null; o.placed = null; }
+      collect(o); if (o.placed) { o.placed.t = o.placed.type === 'gem' ? MAP_GEM_RESPAWN : o.placed.type === 'magnet' ? 35 : 12; o.placed.o = null; o.placed = null; }
     } else if (o.t > 40 && !o.placed) { o.live = false; if (o.mesh) o.mesh.visible = false; }
   }
   coinIM.count = ci; coinIM.instanceMatrix.needsUpdate = true;
@@ -21688,6 +21704,87 @@ html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .fxst { right: 3
 html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .slk { top: 3px !important; left: 3px !important; right: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important; }
 html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .slk :is(svg, .ic29) { width: 20px !important; height: 20px !important; }`; document.head.appendChild(st); })();
 
+
+/* v69b: arena cards: Play with equal gaps, clean touch scrolling, no accidental taps, pop only after a real tap (Ivan 19:15) */
+(function () {
+  const st = document.createElement('style'); st.id = 'v69b'; st.textContent = `html:root body #lobby#lobby #mapBtns#mapBtns { scroll-snap-type: none !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html:root body #lobby#lobby #mapBtns#mapBtns .map { --v69g: 8px; --v69h: 40px; scroll-snap-align: none !important; -webkit-tap-highlight-color: transparent; }
+html:root body #lobby#lobby #mapBtns#mapBtns .map:active, html:root body #lobby#lobby #mapBtns#mapBtns .map:active * { transform: none !important; filter: none !important; }
+html:root body #lobby#lobby #mapBtns#mapBtns .map .go { height: var(--v69h) !important; min-height: 0 !important; right: var(--v69g) !important; bottom: var(--v69g) !important; top: auto !important; }
+html:root body.touch #lobby#lobby #mapBtns#mapBtns .map .go { bottom: calc(var(--v69g) - 2px) !important; }
+html:root body #lobby#lobby #mapBtns#mapBtns .map .mt { min-height: calc(var(--v69h) + 2 * var(--v69g)) !important; box-sizing: border-box !important; flex: none !important; }
+html:root body.lobL #lobby#lobby #mapBtns#mapBtns .map .im { height: calc(var(--lobMapH) - 4px - var(--v69h) - 2 * var(--v69g)) !important; }
+html:root body #lobby#lobby #mapBtns#mapBtns .map.v69tap { animation: v69tap .28s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes v69tap { 0% { transform: scale(.95); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { html:root body #lobby#lobby #mapBtns#mapBtns .map.v69tap { animation: none; } }`; document.head.appendChild(st);
+  const box = mapBox; if (!box) return;
+  let sx = 0, sy = 0, s0 = 0, moved = false, tDown = -1e9, lastScroll = -1e9;
+  const now = () => performance.now();
+  box.addEventListener('touchstart', e => { const t = e.touches[0]; if (!t) return; sx = t.clientX; sy = t.clientY; s0 = box.scrollTop; tDown = now(); moved = tDown - lastScroll < 140; }, { passive: true });
+  const far = t => t && (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10);
+  box.addEventListener('touchmove', e => { if (far(e.touches[0])) moved = true; }, { passive: true });
+  box.addEventListener('touchend', e => { if (far(e.changedTouches[0])) moved = true; }, { passive: true });
+  box.addEventListener('scroll', () => { lastScroll = now(); }, { passive: true });
+  box.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.map'); if (!b) return;
+    if (now() - tDown < 1500 && (moved || Math.abs(box.scrollTop - s0) > 4)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    b.classList.remove('v69tap'); void b.offsetWidth; b.classList.add('v69tap');
+    setTimeout(() => b.classList.remove('v69tap'), 320);
+  }, true);
+})();
+
+
+/* v69c: kill-streak lightning: one-second flash of thin small bolts at the screen sides, no edge flash (Ivan 19:17) */
+(function () {
+  const st = document.createElement('style'); st.id = 'v69c'; st.textContent = `#v69fx { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; contain: strict; }
+#v69fx svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#v69fx g { opacity: 0; animation: v69bolt .2s linear var(--w) both; }
+#v69fx .o { fill: none; stroke: #8a4dff; stroke-width: 5px; stroke-opacity: .6; stroke-linecap: round; stroke-linejoin: round; }
+#v69fx .i { fill: none; stroke: #fff; stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
+#v69fx .br .o { stroke-width: 3.4px; } #v69fx .br .i { stroke-width: 1.2px; }
+#v69fx img { position: absolute; top: 0; width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); will-change: transform; animation: v69rain var(--d) cubic-bezier(.45, 0, .8, .6) var(--w) both; }
+@keyframes v69bolt { 0% { opacity: 0; } 10% { opacity: 1; } 30% { opacity: .2; } 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes v69rain { 0% { transform: translateY(-60px) rotate(var(--r0)); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(calc(100vh + 30px)) rotate(var(--r1)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #v69fx { display: none; } }`; document.head.appendChild(st);
+  const R = (a, b) => a + Math.random() * (b - a);
+  const path = (x, y, ang, len, segs) => {   /* short zigzag, ±22° wobble around the main angle, in screen px */
+    let d = 'M' + x.toFixed(1) + ' ' + y.toFixed(1); const pts = [[x, y]]; const sl = len / segs;
+    for (let i = 0; i < segs; i++) { const a = ang + R(-0.38, 0.38); x += Math.sin(a) * sl; y += Math.cos(a) * sl; d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1); pts.push([x, y]); }
+    return { d, pts }; };
+  let fxT = 0;
+  const fx = lvl => {
+    const old = document.getElementById('v69fx'); if (old) old.remove(); clearTimeout(fxT);
+    const vw = innerWidth, vh = innerHeight, side = Math.min(vw * 0.2, 190), nb = lvl > 1 ? 6 : 4;
+    let g = '';
+    for (let i = 0; i < nb; i++) {
+      const left = i % 2 === 0, x = left ? R(8, side) : vw - R(8, side), y = R(vh * 0.04, vh * 0.62);
+      const ang = (left ? 1 : -1) * R(-0.35, 0.75), len = R(vh * 0.16, vh * 0.28), b = path(x, y, ang, len, 6 + (Math.random() * 3 | 0));
+      const k = 2 + (Math.random() * 3 | 0), bp = b.pts[k], br = path(bp[0], bp[1], ang + (left ? 1 : -1) * R(0.5, 0.9), len * R(0.3, 0.45), 4);
+      g += `<g style="--w:${(i * 0.7 / nb + R(0, 0.08)).toFixed(2)}s"><path class="o" d="${b.d}"/><path class="i" d="${b.d}"/><g class="br"><path class="o" d="${br.d}"/><path class="i" d="${br.d}"/></g></g>`;
+    }
+    let h = `<svg viewBox="0 0 ${vw} ${vh}">${g}</svg>`;
+    const ph = document.body.classList.contains('touch'), src = ICONS.s_skull || ICONS.skull || ICONS.s_mega_kill || '';
+    const n = src ? (ph ? 8 : 12) * (lvl > 1 ? 1.5 : 1) | 0 : 0;
+    for (let i = 0; i < n; i++) {
+      const lx = i % 2 ? 80 + Math.random() * 18 : 2 + Math.random() * 18, sz = (ph ? 26 : 34) + Math.random() * (ph ? 14 : 20);
+      h += `<img alt="" src="${src}" style="left:${lx.toFixed(1)}%;--s:${sz | 0}px;--d:${R(0.6, 0.8).toFixed(2)}s;--w:${R(0, 0.22).toFixed(2)}s;--r0:${(Math.random() * 60 - 30) | 0}deg;--r1:${(Math.random() * 360 - 180) | 0}deg">`;
+    }
+    const W = document.createElement('div'); W.id = 'v69fx'; W.setAttribute('aria-hidden', 'true'); W.innerHTML = h; document.body.appendChild(W);
+    fxT = setTimeout(() => W.remove(), 1050);
+  };
+  window.__v69fx = fx;   // for the interface thread's tests
+  const ss1 = showStamp;
+  showStamp = function (r) {
+    let lvl = 0;
+    if (r && r.v68F) { lvl = r.v68F; const c = Object.assign({}, r); delete c.v68F; arguments[0] = c; }
+    const out = ss1.apply(this, arguments);
+    if (lvl) { try { fx(lvl); } catch (e) {} }
+    return out;
+  };
+})();
+
+{ const nm71 = newMatch; newMatch = function () { for (const m of MAP_LOOT) if (m.type === 'gem' && !(m.o && m.o.live)) m.t = 0;   // patch71g
+    return nm71.apply(this, arguments); }; }
 frame();
 })();
 </script>
