@@ -7911,7 +7911,9 @@ var MAP = 'arena';
 var worldK = 1, SLOWMO_ON = true, leadBot = null, jumpPrev = false, airJ = 0;   // v22: airJ = air jumps used since leaving the ground
 try { const m = window.__fxStore.getItem('arenaMap'); if (MAPS[m]) MAP = m; } catch (e) {}
 { const h = (location.hash || '').slice(1).replace(/\.go$/, ''); if (MAPS[h]) MAP = h; } if (MAPS[window.__fxMap]) MAP = window.__fxMap;
-const MK = 1.5, S = MAP === 'desert' ? 62 : (MAP === 'bunker' ? 30 : MAP === 'room' ? 40 : 54) * MK; // half size of the square play area; v16: layouts spread out by MK
+var DOCKS = MAP === 'arena' && (function () { try { return /[?&]docks\b/.test(location.search) || window.__fxStore.getItem('fxDocks') === '1'; } catch (e) { return false; } })();   // patch_docks: grey mockup of «Доки»
+window.__fxDocks = DOCKS;
+const MK = 1.5, S = (MAP === 'desert' || DOCKS) ? 62 : (MAP === 'bunker' ? 30 : MAP === 'room' ? 40 : 54) * MK; // half size of the square play area; v16: layouts spread out by MK
 const FLOOR_KEY = MAP === 'desert' ? 'dSand' : MAP === 'bunker' ? 'bFloor' : MAP === 'room' ? 'wood' : 'floor';
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshToonMaterial({ map: PAL[FLOOR_KEY].tex, gradientMap: gradTex }));
 PAL[FLOOR_KEY].tex.repeat.set(2 * S / PAL[FLOOR_KEY].tile, 2 * S / PAL[FLOOR_KEY].tile); floor.rotation.x = -Math.PI / 2; scene.add(floor);
@@ -7920,7 +7922,7 @@ block(0, 0, -S, WALL_W, WALL_H, 1, WALL_K); block(0, 0, S, WALL_W, WALL_H, 1, WA
 block(-S, 0, 0, 1, WALL_H, WALL_Z, WALL_K); block(S, 0, 0, 1, WALL_H, WALL_Z, WALL_K);
 if (MAP === 'arena') {
 block(0, 1.2, -S + 0.6, WALL_W, 0.35, 0.2, 'trim'); block(0, 1.2, S - 0.6, WALL_W, 0.35, 0.2, 'trim');
-for (const x of [-S + 0.6, S - 0.6]) { const h = (WALL_Z - 0.4) / 2, g0 = -23 * MK - 2.6, g1 = -23 * MK + 2.6;   // v21: gaps for the railway tunnels
+for (const x of [-S + 0.6, S - 0.6]) { const h = (WALL_Z - 0.4) / 2, g0 = (DOCKS ? -47.5 : -23 * MK) - 2.6, g1 = (DOCKS ? -47.5 : -23 * MK) + 2.6;   // v21: gaps for the railway tunnels
   block(x, 1.2, (g0 - h) / 2, 0.2, 0.35, g0 + h, 'trim'); block(x, 1.2, (g1 + h) / 2, 0.2, 0.35, h - g1, 'trim'); }
 } else if (MAP === 'bunker') {
 block(0, 2.6, -S + 0.6, WALL_W, 0.3, 0.2, 'bCyan'); block(0, 2.6, S - 0.6, WALL_W, 0.3, 0.2, 'bCyan');
@@ -8028,7 +8030,7 @@ function stairsK(x, z, dx, dz, h, width, keys) {
 const KEEP = [], HZ = [], PROPS21 = [], HZ_NAMES = ['Поезд', 'Пресс', 'Лава', 'Лазер'];
 function keepOut(x, z, r = 0) { for (const k of KEEP) if (x + r > k[0] && x - r < k[2] && z + r > k[1] && z - r < k[3]) return true; return false; }
 function hzDanger(x, z, y) { for (const h of HZ) if (h.danger(x, z, y)) return h; return null; }
-const TRK = { z: -23 * MK, hw: 1.5 };   // the arena railway: centre line (z -34.5) and half width of the cars
+const TRK = { z: DOCKS ? -47.5 : -23 * MK, hw: 1.5 };   // the arena railway: centre line (z -34.5) and half width of the cars
 Object.assign(PAL, {
   // conveyor: dark rubber with yellow chevrons that point the way it runs (+x)
   belt: { tex: canvasTex((x, n) => { x.fillStyle = '#2e2a3a'; x.fillRect(0, 0, n, n); x.strokeStyle = '#ffc93c'; x.lineWidth = n * 0.11; x.lineJoin = 'miter';
@@ -8038,6 +8040,116 @@ Object.assign(PAL, {
   dhRoof: { tex: patTex('#ff5d7a', '#d63d5a', 'stud'), tile: 1.6 },
 });
 const SECRETS = [], MAPFX = { lava: null, train: null, bed: null };
+// ===== DOCKS greybox (level-design thread, Ivan 2026-11-28 17:59 «Арену нужно превратить в доки»; 21:24 «Делай»).
+// Built from shooter_research/level_design/docks/docks_geom.json. Runs instead of buildArena() when DOCKS is on (?docks or window.__fxStore fxDocks=1).
+// The station platform, the railway and the press shop come from the v21 arena code (TRK.z moves to -47.5 with DOCKS).
+Object.assign(PAL, {
+  dkWater: { tex: patTex('#5fa9df', '#4e98cf', 'tile'), tile: 3 }, dkShip: { tex: patTex('#c4503f', '#b2443a', 'panel'), tile: 2.5 },
+  dkWhite: { tex: patTex('#eef0f2', '#d9dde3', 'panel'), tile: 2.5 }, dkGlass: { tex: patTex('#8cc4d6', '#79b2c6', 'panel'), tile: 2.5 },
+  dkBrick: { tex: patTex('#c98a6b', '#b8785a', 'tile'), tile: 1.6 }, dkWare: { tex: patTex('#4f86d0', '#3f73ba', 'panel'), tile: 2.5 },
+  dkShelf: { tex: patTex('#a9c5ee', '#94b3e0', 'tile'), tile: 1.6 }, dkCrane: { tex: patTex('#f2c230', '#e0ad1c', 'panel'), tile: 2 },
+  dkGreen: { tex: patTex('#7dbb84', '#6aa872', 'panel'), tile: 2.5 }, dkWood: { tex: patTex('#b59a74', '#a2875f', 'tile'), tile: 1.2 }
+});
+function buildDocks() {
+  // water and the stern pier: flat, no collision (DOCKS_WATER in FX21 sends whoever lands in the water back to the quay)
+  const flat = (x0, z0, x1, z1, key, y) => { const t = PAL[key].tex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / PAL[key].tile, (z1 - z0) / PAL[key].tile);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshToonMaterial({ map: t, gradientMap: gradTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); scene.add(m); return m; };
+  flat(-S, 36, S, S, 'dkWater', 0.03); flat(36, 36, 44, 54, 'dkWood', 0.05);
+  KEEP.push([-S, 36, S, S]);   // no spawns, goals or loot in the harbour
+  // quay railing (1 m) with gaps at the foot of both gangways and at the pier; ship railings south and west
+  [[-S, -28.6], [-25.6, 4], [6.8, 36], [44, S]].forEach(([a, b]) => block((a + b) / 2, 0, 35.8, b - a, 1.0, 0.4, 'trim'));
+  block(-3, 5, 53.8, 78, 1.0, 0.4, 'trim'); block(-41.8, 5, 47, 0.4, 1.0, 14, 'trim');
+  // crane: four legs (in the list), the beam overhead, the cabin hanging under it (floor 8.5..8.9, rail on the north side only)
+  block(0, 12, -4, 30, 1.2, 2.2, 'dkCrane'); block(0, 8.5, -4, 6, 0.4, 5, 'dkCrane'); block(0, 8.9, -6.35, 6, 1.0, 0.3, 'trim');
+  [-2.8, 2.8].forEach(x => block(x, 8.9, -6.3, 0.3, 3.1, 0.3, 'dkCrane'));
+  // depot: roof plate on six pillars (top 6.4), open underneath
+  [34.5, 46, 57.5].forEach(x => [-60.5, -51.5].forEach(z => block(x, 0, z, 1, 6, 1, 'pillar'))); block(46, 6, -56, 24, 0.4, 10, 'dkBrick');
+  block(-3, 0, 47, 78, 5, 14, 'dkShip');
+  block(27, 5, 47, 10, 4, 10, 'dkWhite');
+  block(-28.5, 5, 43.75, 11, 2.6, 2.5, 'contB');
+  block(-10, 5, 43.75, 8, 2.6, 2.5, 'contB');
+  block(10, 5, 43.75, 8, 2.6, 2.5, 'contB');
+  block(-34, 5, 48.75, 8, 2.6, 2.5, 'contB');
+  block(2, 5, 48.75, 8, 2.6, 2.5, 'contB');
+  block(-54, 0, 35.1, 1, 0.8, 1, 'trim');
+  block(-40, 0, 35.1, 1, 0.8, 1, 'trim');
+  block(-2, 0, 35.1, 1, 0.8, 1, 'trim');
+  block(22, 0, 35.1, 1, 0.8, 1, 'trim');
+  block(52, 0, 35.1, 1, 0.8, 1, 'trim');
+  block(-47.9, 0, 30.1, 4.2, 2.8, 4.2, 'cover');
+  block(-8.9, 0, 31.1, 4.2, 2.8, 4.2, 'cover');
+  block(28.1, 0, 30.1, 4.2, 1.4, 4.2, 'cover');
+  block(19, 0, 30.25, 6, 2.6, 2.5, 'contA');
+  block(-50, 0, -55.5, 16, 7, 9, 'dkGlass');
+  block(46, 0, -56.7, 18, 2.8, 2.6, 'dkBrick');
+  block(-27, 0, -56.7, 6, 2.6, 2.6, 'contB');
+  block(-3, 0, -56.7, 6, 2.6, 2.6, 'contA');
+  block(17, 0, -58.7, 6, 5.2, 2.6, 'contB');
+  block(-14.7, 0, -52.5, 2.6, 1.2, 3, 'cover');
+  block(7.3, 0, -52.5, 2.6, 1.2, 3, 'cover');
+  block(-53, 0, -33.7, 6, 9, 0.6, 'dkWare');
+  block(-38, 0, -33.7, 16, 9, 0.6, 'dkWare');
+  block(-49, 0, 7.7, 14, 9, 0.6, 'dkWare');
+  block(-34, 0, 7.7, 8, 9, 0.6, 'dkWare');
+  block(-55.7, 0, -13, 0.6, 9, 42, 'dkWare');
+  block(-30.3, 0, -28, 0.6, 9, 12, 'dkWare');
+  block(-30.3, 0, -9, 0.6, 9, 14, 'dkWare');
+  block(-30.3, 0, 6, 0.6, 9, 4, 'dkWare');
+  block(-48.2, 0, -21.5, 1.6, 4, 13, 'dkShelf');
+  block(-48.2, 0, -3.5, 1.6, 4, 13, 'dkShelf');
+  block(-42.2, 0, -21.5, 1.6, 4, 13, 'dkShelf');
+  block(-42.2, 0, -3.5, 1.6, 4, 13, 'dkShelf');
+  block(-53.9, 0, -13, 3, 4.5, 18, 'plat');
+  block(-34.7, 0, -23, 2.6, 2.6, 6, 'contA');
+  block(-35.5, 0, -4.5, 3, 1.2, 3, 'cover');
+  block(-13, 0, -7, 2, 12, 2, 'dkCrane');
+  block(-13, 0, -1, 2, 12, 2, 'dkCrane');
+  block(13, 0, -7, 2, 12, 2, 'dkCrane');
+  block(13, 0, -1, 2, 12, 2, 'dkCrane');
+  block(0, 0, 6.25, 12, 5.2, 6.5, 'contB');
+  block(-7.5, 0, 6.25, 3, 2.6, 6.5, 'contA');
+  block(7.5, 0, 6.25, 3, 2.6, 6.5, 'contB');
+  block(-17, 0, -24.7, 6, 5.2, 2.6, 'contA');
+  block(-7, 0, -18.7, 6, 2.6, 2.6, 'contB');
+  block(7, 0, -23.7, 6, 5.2, 2.6, 'contA');
+  block(18, 0, -14, 6, 2.6, 6, 'contB');
+  block(-20.2, 0, -10, 2.6, 5.2, 6, 'contA');
+  block(-13, 0, 14.3, 6, 2.6, 2.6, 'contB');
+  block(13, 0, 15.3, 6, 5.2, 2.6, 'contA');
+  block(19.3, 0, 5, 2.6, 2.6, 6, 'contB');
+  block(0, 0, 16.3, 6, 2.6, 2.6, 'contA');
+  block(-6, 0, -9.7, 6, 2.6, 2.6, 'contB');
+  block(5.3, 0, -8.5, 2.6, 2.6, 6, 'contA');
+  block(-26, 0, -4, 2.6, 1.2, 1.2, 'cover');
+  block(26, 0, -6, 2.6, 1.2, 1.2, 'cover');
+  block(-12, 0, 22, 2.6, 1.2, 1.2, 'cover');
+  block(12, 0, 22, 2.6, 1.2, 1.2, 'cover');
+  block(0, 0, -33, 2.6, 1.2, 1.2, 'cover');
+  block(-24, 0, -34, 2.6, 1.2, 1.2, 'cover');
+  block(24, 0, -36, 2.6, 1.2, 1.2, 'cover');
+  block(15, 0, -36.7, 6, 5.2, 2.6, 'contB');
+  block(-27, 0, -38.7, 6, 2.6, 2.6, 'contA');
+  block(0.3, 0, -35, 2.6, 2.6, 6, 'contB');
+  block(-12, 0, -34.5, 4, 3, 3, 'dkWhite');
+  block(25.3, 0, -1, 2.6, 5.2, 6, 'contA');
+  block(23.3, 0, -27, 2.6, 2.6, 6, 'contB');
+  block(-33, 0, 28.3, 6, 2.6, 2.6, 'contA');
+  block(33, 0, 28.3, 6, 2.6, 2.6, 'contB');
+  block(6.1, 0, 30.1, 4.2, 2.8, 4.2, 'cover');
+  block(35, 0, -28.4, 6, 5.2, 5.2, 'contA');
+  block(45, 0, -20.7, 6, 2.6, 2.6, 'contB');
+  block(56.5, 0, -31, 7, 8, 7, 'dkWhite');
+  block(56.5, 0, -22, 7, 8, 7, 'dkWhite');
+  block(56.5, 0, -13, 7, 8, 7, 'dkWhite');
+  block(38, 0, -4.5, 4, 2.2, 3, 'dkCrane');
+  block(46, 0, 29, 4, 2.8, 4, 'cover');
+  block(-50, 0, 19.5, 12, 3.6, 9, 'dkGreen');
+  block(-59.25, 0, -10, 2.5, 2.8, 4, 'cover');
+  block(-59.25, 0, 12, 2.5, 1.4, 4, 'cover');
+  stairs(-53.9, -22.4, 0, -1, 4.5, 3); stairs(-53.9, -3.6, 0, 1, 4.5, 3); stairs(-43.6, 19.5, 1, 0, 3.6, 3); stairs(-9.4, 6.25, -1, 0, 2.6, 3); stairs(9.4, 6.25, 1, 0, 2.6, 3); stairs(-18.4, 38, -1, 0, 5, 3.6); stairs(13.6, 38, -1, 0, 5, 3.6); stairs(37.6, 52.6, 0, -1, 5, 3);
+  pad(0, 0, 13.4, 0, 5.2, 6); pad(0, 5.2, 4.5, 0, 8.9, -4); pad(-17, 0, 33.5, -17, 5, 47.5); pad(17, 5, 47, 27, 9, 47); pad(42, 0, 6, 42, 6.4, 14); pad(31, 0, -55, 42, 6.4, -56); pad(-38, 0, -55.5, -50, 7, -55.5); pad(-26, 0, -9, -20.2, 5.2, -10);
+}
 function buildArena() {
 const A = v => v * MK, B1 = A(18);   // v16: zones and buildings move apart by MK, every object keeps its size
 // centre plaza: big platform, stairs on all four sides, parapets
@@ -8244,7 +8356,7 @@ function buildDesert() {
   house(-23, 48, 7, 61.5, 8, 'dPlaster', 'n'); house(18, 48, 42, 61.5, 10, 'dPlaster2', 'n'); DES.domes.push([30, 10.6, 55, 4.2, 0x2f8fe0]);
   crate(10, 44); crate(12.4, 44); block(-28, 0, 47, 6, 1.4, 1, 'dStone'); block(48, 0, 46, 1, 1.4, 6, 'dStone');
 }
-if (MAP === 'bunker') buildBunker(); else if (MAP === 'room') buildRoom(); else if (MAP === 'desert') buildDesert(); else buildArena();
+if (MAP === 'bunker') buildBunker(); else if (MAP === 'room') buildRoom(); else if (MAP === 'desert') buildDesert(); else if (DOCKS) buildDocks(); else buildArena();
 // v21: new static pieces, merged with the rest of the map. Arena: a station by the railway and a press shop.
 // Bunker: laser posts. Room: a three-floor dollhouse against the south wall.
 (function build21() {
@@ -8369,6 +8481,14 @@ if (MAP === 'bunker') buildBunker(); else if (MAP === 'room') buildRoom(); else 
 // victim in the last 5 s: yours pays double (item 7).
 const FX21 = { list: [] }, rideS = new Set(), o21 = new THREE.Object3D();
 function update21(dt) { for (const f of FX21.list) f(dt); }
+if (DOCKS) FX21.list.push((function () {   // patch_docks: harbour water
+  const wet = new Map();
+  const inW = e => e.pos.z > 36.2 && e.pos.y < 0.5 && !(e.pos.x > 36 && e.pos.x < 44 && e.pos.z < 54);
+  const back = e => { const ox = e.pos.x, oz = e.pos.z, x = Math.max(-S + 2, Math.min(S - 2, ox)), z = 33.2;
+    e.pos.set(x, 0, z); if (e === player) { player.vel.set(0, 0, 0); yawObj.position.x += x - ox; yawObj.position.z += z - oz; } else { e.vx = 0; e.vz = 0; if (e.g) e.g.position.copy(e.pos); } };
+  return dt => { for (const e of [player, ...bots]) { if (!e || !e.pos) continue; if (!inW(e)) { wet.delete(e); continue; }
+    const t = (wet.get(e) || 0) + dt; if (t > 1.2) { wet.delete(e); back(e); } else wet.set(e, t); } };
+})());
 // merge boxes per material into one mesh each: parts = [[material, sx, sy, sz, x, y, z, tile?], ...] in the group's own space
 function mergeBoxes21(group, parts) {
   const by = new Map();
@@ -9217,7 +9337,7 @@ function updatePads(dt, now) {
     put(k, x, 0, z, SC[k] * (0.85 + Math.random() * 0.35), Math.atan2(-x, -z) + (k === 'turbine' ? 0 : Math.random() * 6));
   }
   // a few lamp masts on the plaza corners (decor only)
-  if (MAP === 'arena') [[-6.4, -6.4], [6.4, 6.4], [-6.4, 6.4], [6.4, -6.4]].forEach(([x, z]) => put('lamp', x, 2.4, z, 1.4, Math.atan2(x, z)));
+  if (MAP === 'arena' && !DOCKS) [[-6.4, -6.4], [6.4, 6.4], [-6.4, 6.4], [6.4, -6.4]].forEach(([x, z]) => put('lamp', x, 2.4, z, 1.4, Math.atan2(x, z)));
   if (MAP === 'bunker') { const bc = 10 * MK - 2.75; [[-bc, -bc], [bc, bc], [-bc, bc], [bc, -bc]].forEach(([x, z]) => put('lamp', x, 2.4, z, 1.2, Math.atan2(x, z))); }
 
   PROPS21.forEach(q21 => put(...q21));   // v21: lamps of the station and the press shop
@@ -9776,7 +9896,9 @@ for (const P of PADS) for (let k = 1; k <= 5; k++) {   // a trail of coins along
   mapLoot('coin', P.x + L.vx * tt, P.y + L.vy * tt - 0.5 * GRAV * tt * tt + 1.0, P.z + L.vz * tt);
 }
 { const A = v => v * MK;
-if (MAP === 'arena') {
+if (DOCKS) {
+[[0, 9.6, -4], [27, 9.7, 47], [-50, 7.7, -56], [0, 5.9, 6], [50, 7.1, -56], [47, 7.1, 16], [-53.9, 5.2, -13], [-30, 5.7, 47.5]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
+} else if (MAP === 'arena') {
 const B1 = A(18);
 [[B1, 10.6, -B1], [B1, 7.8, B1], [-B1, 5.4, -B1], [-B1, 5.4, B1], [A(32), 7.2, A(-32) - 1], [A(-32), 7.2, A(32) - 1], [A(-32) - 5, 5.8, A(-30) - 4], [A(32) - 5, 5.8, A(30) - 4]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
 for (let z = -B1 + 6; z <= B1 - 6; z += 3) mapLoot('coin', -B1 - 3, 5.4, z);
@@ -10514,7 +10636,8 @@ function isFree(x, z, r = 0.8) {
 }
 function randomFree() { for (let k = 0; k < 60; k++) { const x = (Math.random() * 2 - 1) * (S - 4), z = (Math.random() * 2 - 1) * (S - 4); if (isFree(x, z)) return [x, z]; } return [0, 12]; }
 const spawnPts = [];
-(MAP === 'arena' ? [[-48,-48],[48,48],[-48,48],[48,-48],[0,-48],[0,48],[-48,0],[48,0],[-20,-20],[20,20],[-20,20],[20,-20],[-12,-46],[12,46],[-46,12],[46,-12]]
+(DOCKS ? [[-34,-56],[-8,-52],[-51,-31],[-51,5],[-59,-18],[-52,29],[-24,30],[-50,27],[-16,-31],[-34,22],[10,-53],[28,-56],[44,-34],[57,-3],[40,26],[0,31],[22,33],[52,-42],[16,-34],[56,22]].map(([x, z]) => [x / MK, z / MK])
+ : MAP === 'arena' ? [[-48,-48],[48,48],[-48,48],[48,-48],[0,-48],[0,48],[-48,0],[48,0],[-20,-20],[20,20],[-20,20],[20,-20],[-12,-46],[12,46],[-46,12],[46,-12]]
  : MAP === 'bunker' ? [[-26,-26],[26,26],[-26,26],[26,-26],[0,-26],[0,26],[-26,0],[26,0],[-14,-26],[14,26],[-26,14],[26,-14]]
  : MAP === 'desert' ? [[-38,-41.5],[38,-41.5],[-44,8],[44,-14],[-20,14],[20,-14],[-10,30],[6,30],[-40,48],[40,46],[0,-20],[-36,-14],[12,54],[54,15],[-52,30]].map(([x, z]) => [x / MK, z / MK])
  : [[-34,-12],[34,30],[-34,10],[0,34],[20,34],[-14,34],[34,-16],[8,-36],[-4,-24],[22,-12],[-8,8],[8,14]])
