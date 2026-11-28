@@ -31,15 +31,20 @@ BRIDGE_CDN = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 # Names the hooks rely on in the main game script; the build stops if one is gone.
 HOOK_NAMES = ('function endMatch', 'function frame', 'function initAudio', 'function showStart',
-              'playing', 'matchOver', 'actx')
+              'function resPick', 'function startCd', 'playing', 'matchOver', 'actx')
 HOOKS_JS = r'''
 ;/* fastrix bridge hooks (tools/build.py) */
 window.__fx = {
-  pause: function () { if (playing && matchOver <= 0) showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); },
+  pause: function () { if (window.__fxAdOpen) return; if (playing && matchOver <= 0) showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); },
   audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} }
 };
 (function () {
-  var em = endMatch; endMatch = function () { var r = em.apply(this, arguments); if (window.__fxAd) window.__fxAd(); return r; };
+  // Interstitial (Ivan 28.11 14:16): never over the results; only when the player picks «Play again»,
+  // at the start of the next match's countdown (the frame loop is frozen while the ad is open).
+  var adOwed = false, adAgain = false;
+  var em = endMatch; endMatch = function () { adOwed = true; adAgain = false; return em.apply(this, arguments); };
+  var rp = resPick; resPick = function (a) { adAgain = (a === 'again'); if (a !== 'again') adOwed = false; return rp.apply(this, arguments); };
+  var sc = startCd; startCd = function () { var r = sc.apply(this, arguments); if (adOwed && adAgain) { adOwed = adAgain = false; if (window.__fxAd) window.__fxAd(); } return r; };
   var fr = frame; frame = function () { if (window.__fxPaused) { requestAnimationFrame(frame); return; } return fr.apply(this, arguments); };
   var ia = initAudio; initAudio = function () { var r = ia.apply(this, arguments); if (window.__fxAudioOn === false && actx) { try { actx.suspend(); } catch (e) {} } return r; };
 })();

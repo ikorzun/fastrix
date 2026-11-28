@@ -56,6 +56,7 @@
       B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, function (p) {
         paused = !!p; window.__fxPaused = paused;
         if (paused && window.__fx) window.__fx.pause();
+        if (!paused) window.__fxAdOpen = false;
         applyAudio();
       });
       B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, function (on) { audioOn = !!on; applyAudio(); });
@@ -73,9 +74,23 @@
     })();
   }
 
-  // Interstitial at natural pauses (end of a match). Bridge decides whether one
-  // is actually shown; no timers of our own.
-  window.__fxAd = function () { try { window.bridge.advertisement.showInterstitial(); } catch (e) {} };
+  // Interstitial only when the player picks «Play again» (hook in build.py), never over the results.
+  // Bridge decides whether one is actually shown; no timers of our own. While it is open the game
+  // freezes through the platform pause, without opening our pause menu (window.__fxAdOpen).
+  var adHooked = false;
+  window.__fxAd = function () {
+    var B = window.bridge; if (!B) return;
+    try {
+      if (!adHooked) { adHooked = true;
+        B.advertisement.on(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, function (st) {
+          if (st === 'opened' || st === 'loading') window.__fxAdOpen = true;
+          else if (st === 'closed' || st === 'failed') window.__fxAdOpen = false;
+        });
+      }
+      window.__fxAdOpen = true; setTimeout(function () { if (window.__fxAdOpen && !window.__fxPaused) window.__fxAdOpen = false; }, 4000);
+      B.advertisement.showInterstitial();
+    } catch (e) { window.__fxAdOpen = false; }
+  };
 
   // Rewarded ads (opt-in, e.g. "x2 coins"). The game shows its button only when
   // window.__fxRewarded exists, so platforms without rewarded ads never see it.
