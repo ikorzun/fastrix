@@ -8050,12 +8050,17 @@ Object.assign(PAL, {
   dkShelf: { tex: patTex('#a9c5ee', '#94b3e0', 'tile'), tile: 1.6 }, dkCrane: { tex: patTex('#f2c230', '#e0ad1c', 'panel'), tile: 2 },
   dkGreen: { tex: patTex('#7dbb84', '#6aa872', 'panel'), tile: 2.5 }, dkWood: { tex: patTex('#b59a74', '#a2875f', 'tile'), tile: 1.2 }
 });
+var DKW = null;   // patch_docks2: the harbour water mesh (its texture drifts)
 function buildDocks() {
+  // patch_docks2: ship funnel and mast, crane hook
+  block(30, 9, 50, 2.6, 3.6, 2.6, 'dkShip'); block(30, 12.6, 50, 2.8, 0.6, 2.8, 'trim');
+  block(-36, 6, 47, 0.5, 7, 0.5, 'trim'); block(-36, 11.5, 47, 0.3, 0.3, 6, 'trim');
+  block(9, 6.2, -4, 0.15, 5.8, 0.15, 'trim'); block(9, 5.2, -4, 1.4, 1.0, 1.4, 'dkCrane');
   // water and the stern pier: flat, no collision (DOCKS_WATER in FX21 sends whoever lands in the water back to the quay)
   const flat = (x0, z0, x1, z1, key, y) => { const t = PAL[key].tex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / PAL[key].tile, (z1 - z0) / PAL[key].tile);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshToonMaterial({ map: t, gradientMap: gradTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); scene.add(m); return m; };
-  flat(-S, 36, S, S, 'dkWater', 0.03); flat(36, 36, 44, 54, 'dkWood', 0.05);
+  DKW = flat(-S, 36, S, S, 'dkWater', 0.03); flat(36, 36, 44, 54, 'dkWood', 0.05);
   KEEP.push([-S, 36, S, S]);   // no spawns, goals or loot in the harbour
   // quay railing (1 m) with gaps at the foot of both gangways and at the pier; ship railings south and west
   [[-S, -28.6], [-25.6, 4], [6.8, 36], [44, S]].forEach(([a, b]) => block((a + b) / 2, 0, 35.8, b - a, 1.0, 0.4, 'trim'));
@@ -8211,8 +8216,7 @@ coverMaze(A(-34), 0); coverMaze(A(34), 0);
 // ---------- map B: "Бункер". 60 x 60 m, 3 x 3 rooms of 20 m, centre hall with a lava pool and corner balconies.
 // Colour-coded door frames tell the rooms apart; four orange-seamed wall panels sink into the floor when someone walks up to them.
 function buildBunker() {
-  const H = 4.2, A = v => v * MK, DW = 5;            // v16: rooms 30 m instead of 20, doors 5 m wide instead of 4
-  // wall line along x (axis 'x', at z = c) or along z (axis 'z', at x = c), from a to b, with door gaps [g0, g1]
+  const H = 6, A = v => v * MK, DW = 5;              // patch_maps: walls 6 m (were 4.2) so a 3 m second tier fits under their top
   function wline(axis, c, a, b, gaps) {
     let p = a; const cuts = gaps.slice().sort((u, v) => u[0] - v[0]).concat([[b, b]]);
     for (const [g0, g1] of cuts) {
@@ -8220,55 +8224,64 @@ function buildBunker() {
       p = g1;
     }
   }
-  const R = A(20), C = A(10), E = S - 0.5, T = A(13), door = t => [t - DW / 2, t + DW / 2];
-  const D = [door(-R), door(0), door(R)].map(([a, b]) => [a - 0.3, b + 0.3]);   // doors: corner<->edge room, edge room<->hall; the wall ends inside the 0.6 m frame, not on its face
-  const X = [[-C - 0.5, -C + 0.5], [C - 0.5, C + 0.5]];   // where an x line crosses a z line: one wall there, not two with the same top
-  const SEC = 3;                                     // secret panel width
-  wline('z', -C, -E, E, [D[0], D[1], D[2], [-T - SEC / 2, -T + SEC / 2]]);
-  wline('z', C, -E, E, [D[0], D[1], D[2], [T - SEC / 2, T + SEC / 2]]);
-  wline('x', -C, -E, E, [D[0], D[1], D[2], [T - SEC / 2, T + SEC / 2], ...X]);
-  wline('x', C, -E, E, [D[0], D[1], D[2], [-T - SEC / 2, -T + SEC / 2], ...X]);
+  const R = A(20), C = A(10), E = S - 0.5, T = A(13), door = t => [t - DW / 2 - 0.3, t + DW / 2 + 0.3];
+  const X = [[-C - 0.5, -C + 0.5], [C - 0.5, C + 0.5]], SEC = 3;
+  // patch_maps: no two doors in a line any more (180° symmetric, so both teams get the same map)
+  const DZm = [-27, 7, 37], DZp = [-37, -7, 27], DXm = [-37, -7, 27], DXp = [-27, 7, 37];
+  wline('z', -C, -E, E, [...DZm.map(door), [-T - SEC / 2, -T + SEC / 2]]);
+  wline('z', C, -E, E, [...DZp.map(door), [T - SEC / 2, T + SEC / 2]]);
+  wline('x', -C, -E, E, [...DXm.map(door), [T - SEC / 2, T + SEC / 2], ...X]);
+  wline('x', C, -E, E, [...DXp.map(door), [-T - SEC / 2, -T + SEC / 2], ...X]);
   [['z', -C, -T], ['z', C, T], ['x', -C, T], ['x', C, -T]].forEach(([axis, c, t]) => SECRETS.push({ axis, c, t }));
-  // door frames, colour per zone (N cyan, E red, S green, W yellow, hall doors orange-trimmed)
-  const zoneKey = (x, z) => Math.abs(z) > Math.abs(x) ? (z < 0 ? 'bCyan' : 'bGreen') : (x > 0 ? 'bRed' : 'bYel'), fo = DW / 2 + 0.3;
-  for (const c of [-C, C]) for (const t of [-R, 0, R]) {
-    const k = t === 0 ? zoneKey(c, 0) : zoneKey(t, c);
-    block(c, 0, t - fo, 1.3, H + 0.2, 0.6, k); block(c, 0, t + fo, 1.3, H + 0.2, 0.6, k);
-    const k2 = t === 0 ? zoneKey(0, c) : zoneKey(c, t);
-    block(t - fo, 0, c, 0.6, H + 0.2, 1.3, k2); block(t + fo, 0, c, 0.6, H + 0.2, 1.3, k2);
-  }
-  // hall: corner balconies with stairs, lava pool with a hazard rim, low cover
-  // NW and SE stairs run along z, NE and SW along x, so every hall door keeps its opening
-  const BC = C - 2.75;                               // balcony centre: 4.5 m balcony against the hall walls
+  const zoneKey = (x, z) => Math.abs(z) > Math.abs(x) ? (z < 0 ? 'bCyan' : 'bGreen') : (x > 0 ? 'bRed' : 'bYel'), fo = DW / 2 + 0.3, rr = t => Math.abs(t) < 15 ? 0 : Math.sign(t) * R;
+  [[-C, DZm], [C, DZp]].forEach(([c, L]) => L.forEach(t => { const k = rr(t) === 0 ? zoneKey(c, 0) : zoneKey(rr(t), c); block(c, 0, t - fo, 1.3, H + 0.2, 0.6, k); block(c, 0, t + fo, 1.3, H + 0.2, 0.6, k); }));
+  [[-C, DXm], [C, DXp]].forEach(([c, L]) => L.forEach(t => { const k = rr(t) === 0 ? zoneKey(0, c) : zoneKey(c, rr(t)); block(t - fo, 0, c, 0.6, H + 0.2, 1.3, k); block(t + fo, 0, c, 0.6, H + 0.2, 1.3, k); }));
+  // hall «Реактор»: balconies 2.4 as before, lava, low cover, NEW: the reactor core in the lava (top 2.4) with two pads up
+  const BC = C - 2.75;
   [[-1, -1, 'z'], [1, 1, 'z'], [-1, 1, 'x'], [1, -1, 'x']].forEach(([sx, sz, run]) => {
     block(sx * BC, 0, sz * BC, 4.5, 2.4, 4.5, 'plat');
     if (run === 'z') { block(sx * (BC - 2.05), 2.4, sz * BC, 0.4, 0.9, 4.5, 'cover'); stairs(sx * BC, sz * (BC - 2.65), 0, -sz, 2.4, 2.2); }
     else { block(sx * BC, 2.4, sz * (BC - 2.05), 4.5, 0.9, 0.4, 'cover'); stairs(sx * (BC - 2.65), sz * BC, -sx, 0, 2.4, 2.2); }
   });
-  const RM = A(4.2), LV = A(3.9);                    // the lava pool grows with the hall
+  const RM = A(4.2), LV = A(3.9);
   block(0, 0, -RM, 2 * RM, 0.6, 0.6, 'rim'); block(0, 0, RM, 2 * RM, 0.6, 0.6, 'rim');
   block(-RM, 0, 0, 0.6, 0.6, 2 * RM - 0.6, 'rim'); block(RM, 0, 0, 0.6, 0.6, 2 * RM - 0.6, 'rim');
   MAPFX.lava = { x0: -LV, x1: LV, z0: -LV, z1: LV, t: 0 };
+  block(0, 0, 0, 4, 2.4, 4, 'bRed'); block(0, 2.4, 0, 1.2, 1.2, 1.2, 'bYel');   // the core and a post on it (power pickup spot)
   pad(A(-3.6), 0, -RM - 3.2, BC, 2.4, BC); pad(A(3.6), 0, RM + 3.2, -BC, 2.4, -BC);
-  [[-RM - 4, 0, 0.6, 4], [RM + 4, 0, 0.6, 4], [0, -RM - 6.5, 4, 0.6], [0, RM + 6.5, 4, 0.6]].forEach(([x, z, w, d]) => block(x, 0, z, w, 1.2, d, 'cover'));   // v16: low cover in the bigger hall
-  // corner rooms: crate stacks and a pillar, spawn in the far corner
+  pad(A(3.6), 0, -RM - 3.2, 1.2, 2.4, 0); pad(A(-3.6), 0, RM + 3.2, -1.2, 2.4, 0);
+  [[-RM - 4, 0, 0.6, 4], [RM + 4, 0, 0.6, 4], [0, -RM - 6.5, 4, 0.6], [0, RM + 6.5, 4, 0.6]].forEach(([x, z, w, d]) => block(x, 0, z, w, 1.2, d, 'cover'));
+  // corner rooms «Шлюзы»: an L-shaped gallery at 3 m along both outer walls, stairs at one end, a pad at the other, a parapet
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
     const cx = sx * R, cz = sz * R, o = 1.3;
     block(cx, 0, cz, 1.8, H, 1.8, 'pillar');
+    block(sx * 42.25, 0, sz * 33.25, 4.5, 3, 22.5, 'plat');                      // arm along the outer x wall (z 22..44.5)
+    block(sx * 31, 0, sz * 42.25, 18, 3, 4.5, 'plat');                            // arm along the outer z wall (x 22..40)
+    stairs(sx * 39.6, sz * 26, -sx, 0, 3, 3);                                     // stairs off the inner face of the x arm, foot towards the room (fix: was against the wall)
+    pad(sx * 31, 0, sz * 35, sx * 30, 3, sz * 42.25);
+    block(sx * 39.8, 3, sz * 32, 0.4, 0.9, 8, 'cover'); block(sx * 31, 3, sz * 39.8, 8, 0.9, 0.4, 'cover');
     crateStack(cx - sx * 5 * o, cz + sz * 4 * o, 3 + i % 2); crateStack(cx + sx * 3 * o, cz - sz * 6 * o, 2);
     block(cx - sx * 4 * o, 0, cz - sz * 3 * o, 3.5, 1.3, 0.6, 'cover');
-    block(cx + sx * 6, 0, cz + sz * 6, 0.6, 1.3, 4, 'cover');
   });
-  // edge rooms: N pillar hall, S pillar hall, W crate maze, E half walls
-  for (const sz of [-1, 1]) for (const ix of [-1, 1]) for (const jz of [-1, 1]) block(ix * 6.5, 0, sz * R + jz * 6, 1.4, H, 1.4, 'pillar');
-  for (const sz of [-1, 1]) { block(0, 0, sz * R, 1.2, 1.0, 1.2, 'bRed'); /* v21: laser post instead of the low wall */ crateStack(-10.5, sz * A(25), 2); crateStack(9, sz * A(15), 2); }
+  // N «Пультовая»: operator gallery 3 m on the north wall, consoles as cover, laser post stays
+  block(0, 0, -42.25, 14, 3, 4.5, 'plat'); stairs(-7.4, -42.25, -1, 0, 3, 3); stairs(7.4, -42.25, 1, 0, 3, 3);
+  block(0, 3, -39.8, 8, 0.9, 0.4, 'cover');
+  block(0, 0, -R, 1.2, 1.0, 1.2, 'bRed');
+  [[-7, -24], [7, -33], [-8, -34]].forEach(([x, z]) => block(x, 0, z, 4, 1.1, 1.2, 'bCyan'));
+  // S «Склад»: loading dock 3 m on the south wall (the N gallery turned round), shelf rows 2.6 m that cut the room
+  block(0, 0, 42.25, 14, 3, 4.5, 'plat'); stairs(-7.4, 42.25, -1, 0, 3, 3); stairs(7.4, 42.25, 1, 0, 3, 3);
+  block(0, 3, 39.8, 8, 0.9, 0.4, 'cover');
+  block(0, 0, R, 1.2, 1.0, 1.2, 'bRed');
+  [[-8, 23], [8, 30], [-8, 36], [9, 37.5]].forEach(([x, z]) => block(x, 0, z, 8, 2.6, 1.2, 'cover'));
+  // W «Казарма»: lookout gallery 3 m on the west wall, the crate maze stays
+  block(-42.25, 0, 0, 4.5, 3, 14, 'plat'); stairs(-39.6, -5, 1, 0, 3, 3); stairs(-39.6, 5, 1, 0, 3, 3);   // stairs off the front, feet towards the room (fix)
+  block(-39.8, 3, 0, 0.4, 0.9, 5, 'cover');
   crateStack(A(-22), A(-6), 3); crateStack(A(-17), A(5), 4); crateStack(A(-24), A(7), 2); block(A(-20), 0, 0, 0.6, 1.3, 6, 'cover');
-  [[22, -5, 7, 0.6], [18, 4, 0.6, 6], [25, 6, 0.6, 5]].forEach(([x, z, w, d]) => block(A(x), 0, A(z), w, 1.6, d, 'cover'));
-  crateStack(A(23), A(-1), 2);
+  // E «Генераторная»: the generator 7x7, top 2.4, stairs up its west side, pipes and half walls around
+  block(31, 0, 1, 7, 2.4, 7, 'bRed'); block(31, 2.4, 1, 2, 1.4, 2, 'pillar'); stairs(27.1, 1, -1, 0, 2.4, 3);
+  block(38, 0, -8, 5, 1.6, 0.6, 'cover'); block(22, 0, 10, 0.6, 1.6, 5, 'cover'); block(24, 0, -9, 0.8, 1.0, 7, 'cover');
+  crateStack(39, 9, 2);
 }
-
-// ---------- map C: "Детская". 80 x 80 m room, players are toy-sized: bed (a trampoline), desk with a book ramp,
-// tall bookcase (sniper perch), a toy-brick castle in the middle, a toy box, and a toy train circling the floor.
 function buildRoom() {
   const A = v => v * MK, bx = A(-25), bz = A(-29), dx = A(25), dz = A(-31), kx = S - 3.8, kz = A(8), tx = A(-28), tz = A(25);
   // bed: mattress box, headboard, pillow; standing on the mattress bounces you
@@ -8300,6 +8313,16 @@ function buildRoom() {
   pad(bx + 17, 0, bz + 5, bx + 5, 4.8, bz + 1); pad(bx, 0, bz + 12.5, bx + 3, 4.8, bz - 4);
   pad(bx + 10.5, 4.8, bz + 5, dx - 3, 8.3, dz + 3); pad(bx + 10, 4.8, bz - 6, kx - 0.7, 12, kz - 7);
   pad(kx - 6.7, 0, kz - 4, kx - 4.6, 4.5, kz + 6); pad(kx - 6.7, 0, kz + 10, kx - 4.6, 8.5, kz - 6); pad(tx + 4, 5, tz - 4, 0, 7, 0);
+  // patch_maps: mid-size toys that cut the long floor lines (3-4 m: hide behind, some to climb, no new sniper perch); nothing on the train ring
+  [[-30, -24, 'toyR'], [-26.5, -27.5, 'toyB'], [-23, -31, 'toyG'], [30, -24, 'toyG'], [26.5, -27.5, 'toyB'], [23, -31, 'toyR']].forEach(([x, z, k]) => block(x, 0, z, 2.6, 3.5, 0.8, k));   // two domino trails north of the ring
+  block(46, 0, -27, 6, 4.2, 4, 'toyY'); block(46, 0, -19.5, 6, 2, 11, 'toyR'); stairsK(46, -13.6, 0, 1, 2, 3, ['toyG']);   // dump truck east (climb the tipper bed)
+  [[42.7, -27], [49.3, -27], [42.7, -17], [49.3, -17]].forEach(([x, z]) => block(x, 0, z, 0.6, 1.4, 1.8, 'toyB'));
+  block(-2.5, 0, 47, 1, 3, 10, 'blanket'); block(4.5, 0, 47, 1, 3, 10, 'blanket'); block(1, 3, 47, 8, 0.8, 10, 'pillow');   // blanket fort with a tunnel (south middle)
+  stairsK(5.4, 47, 1, 0, 3.8, 3, ['toyY', 'toyG']);
+  block(44, 0, 16, 4, 4, 4, 'toyB');                        // big cube by the bookcase lane
+  block(-46, 0, 20, 5, 3.5, 5, 'toyR'); block(-46, 3.5, 20, 5.4, 0.3, 5.4, 'toyY');   // toy drum west
+  [[-24, -4, 'toyB', 'toyG'], [24, 8, 'toyG', 'toyR']].forEach(([x, z, k1, k2]) => { block(x, 0, z, 5, 2.4, 5, k1); block(x, 2.4, z, 3.6, 2.1, 3.6, k2); });   // stacked cups inside the ring, east and west of the castle
+  block(-26, 0, 50, 6, 1.4, 4, 'bookB'); block(-26, 1.4, 50, 5, 1.2, 3.4, 'bookR'); block(-26, 2.6, 50, 4.4, 1.0, 3, 'bookG');   // pile of picture books south-west
   MAPFX.train = { rx: A(26), rz: A(20), cz: A(3), a: 0, cars: [], hitT: 0, tootT: 3 };
 }
 // ===== v50: desert town «Солнцепёк» / Sunbake (Ivan 19:45; our own layout, a homage only): streets, yards, bazaar, aqueduct, gate towers
@@ -8321,19 +8344,19 @@ function buildDesert() {
   const XS = [-61.5, -41, -20.5, 0, 20.5, 41, 61.5], HS = [10, 12.5, 9, 11, 9.5, 12];
   for (let i = 0; i < 6; i++) house(XS[i], -61.5, XS[i + 1], -52, HS[i], i % 2 ? 'dPlaster2' : 'dPlaster', 's');
   for (const sx of [-1, 1]) {
-    const x = sx * 55; block(x, 0, -46, 6, 15, 6, 'dStone'); block(x, 15, -46, 7, 0.6, 7, 'dRoof');
-    block(x, 15.6, -49.25, 7, 1.0, 0.5, 'dRoof'); block(x, 15.6, -42.75, 7, 1.0, 0.5, 'dRoof'); block(x + sx * 3.25, 15.6, -46, 0.5, 1.0, 6, 'dRoof');
-    pad(sx * 46, 0, -41.5, x, 15.6, -46);
+    const x = sx * 55; block(x, 0, -46, 6, 8, 6, 'dStone'); block(x, 8, -46, 7, 0.6, 7, 'dRoof');
+    block(x, 8.6, -49.25, 7, 1.0, 0.5, 'dRoof'); block(x, 8.6, -42.75, 7, 1.0, 0.5, 'dRoof'); block(x + sx * 3.25, 8.6, -46, 0.5, 1.0, 6, 'dRoof');
+    pad(sx * 46, 0, -41.5, x, 8.6, -46);
   }
   crate(26, -41); crate(28.4, -41); crate(27.2, -41, 2.4, 2.4); crate(-30, -41.4, 2); crate(-12, -40.6, 1.6);
   KEEP.push([-48, -52, 48, -43]);   // the caravan's loop: no spawns, no goals on it
   // 2) the block between the street and the bazaar: four houses, two alleys, the main passage under an arch (a bridge between two roofs)
-  house(-61.5, -39, -36, -25, 10, 'dPlaster2', 'ns'); house(-24, -39, -8, -25, 8, 'dPlaster', 'ns');
-  house(8, -39, 24, -25, 9, 'dPlaster2', 'ns'); house(36, -39, 61.5, -23, 11, 'dPlaster', 'ns');
+  house(-61.5, -39, -36, -25, 7.5, 'dPlaster2', 'ns'); house(-24, -39, -8, -25, 8, 'dPlaster', 'ns');
+  house(8, -39, 24, -25, 9, 'dPlaster2', 'ns'); house(36, -39, 61.5, -23, 8, 'dPlaster', 'ns');
   block(0, 6, -26, 16, 3, 2, 'dStone');
-  DES.domes.push([-16, 8.6, -32, 4.2, 0xfffaf0], [40, 11.6, -33, 3.4, 0x2f8fe0]);
-  pad(-44, 0, -18, -44, 10.6, -30); pad(46, 0, -17, 45, 11.6, -28);   // from the yards onto the big roofs
-  pad(49, 11.6, -26, 54, 22.6, -32);                                   // roof pad up the water tower: a perch over the street
+  DES.domes.push([-16, 8.6, -32, 4.2, 0xfffaf0], [40, 8.6, -33, 3.4, 0x2f8fe0]);
+  pad(-44, 0, -18, -44, 8.1, -30); pad(46, 0, -17, 45, 8.6, -28);   // from the yards onto the big roofs
+  // patch_maps: no pad up the water tower                                   // roof pad up the water tower: a perch over the street
   // 3) the Well Yard (west): open to the north, a door to the covered passage, a gap in the south wall
   wallX(-28, -20, -3, 6); wallX(-28, 3, 20, 6); wallZ(20, -61.5, -36, 6); wallZ(20, -32, -27.4, 6);
   crate(-34, -10); crate(-34, -7.6); crate(-34, -8.8, 2.4, 2.4); crate(-50, 7, 2); crate(-38, 14);
@@ -8348,10 +8371,12 @@ function buildDesert() {
   // 6) houses on the bazaar's south corners
   house(-26, 21, -14, 31, 7, 'dPlaster2', 'nsew'); house(13, 22, 27, 32, 8, 'dPlaster', 'nsew'); DES.domes.push([20, 8.6, 27, 3.6, 0xfffaf0]);
   // 7) the aqueduct: a walkway at 10 m on arches; pads up from the middle lane and from the south at both ends
-  for (let x = -52; x <= 52; x += 8) block(x, 0, 38, 3, 9, 4, 'dStone');
-  for (const sx of [-1, 1]) block(sx * 57, 0, 38, 3, 9, 4, 'dStone');
-  block(0, 9, 38, 117, 1, 5, 'dStone'); block(0, 10, 35.75, 117, 0.9, 0.5, 'dRoof'); block(0, 10, 40.25, 117, 0.9, 0.5, 'dRoof');
-  pad(0, 0, 29, 0, 10, 38); pad(-56, 0, 48, -56, 10, 38); pad(56, 0, 48, 56, 10, 38);
+  for (let x = -52; x <= 52; x += 8) block(x, 0, 38, 3, 6.5, 4, 'dStone');
+  for (const sx of [-1, 1]) block(sx * 57, 0, 38, 3, 6.5, 4, 'dStone');
+  block(0, 6.5, 38, 117, 1, 5, 'dStone'); block(0, 7.5, 35.75, 117, 0.9, 0.5, 'dRoof');
+  [[-58.5, -35.5], [-32.5, 44.5], [47.5, 58.5]].forEach(([a, b]) => block((a + b) / 2, 7.5, 40.25, b - a, 0.9, 0.5, 'dRoof'));
+  stairs(-34, 40.9, 0, 1, 7.5, 2.4); stairs(46, 40.9, 0, 1, 7.5, 2.4);   // patch_maps: two quick ways down to the south
+  pad(0, 0, 29, 0, 7.5, 38); pad(-56, 0, 48, -56, 7.5, 38); pad(56, 0, 48, 56, 7.5, 38);
   // 8) the south: two houses against the town wall, a palm garden, a little cover
   house(-23, 48, 7, 61.5, 8, 'dPlaster', 'n'); house(18, 48, 42, 61.5, 10, 'dPlaster2', 'n'); DES.domes.push([30, 10.6, 55, 4.2, 0x2f8fe0]);
   crate(10, 44); crate(12.4, 44); block(-28, 0, 47, 6, 1.4, 1, 'dStone'); block(48, 0, 46, 1, 1.4, 6, 'dStone');
@@ -8440,7 +8465,7 @@ if (MAP === 'bunker') buildBunker(); else if (MAP === 'room') buildRoom(); else 
 (function mapExtras() {
   for (const s of SECRETS) {
     const w = s.axis === 'x' ? 3.1 : 1.05, d = s.axis === 'x' ? 1.05 : 3.1, x = s.axis === 'x' ? s.t : s.c, z = s.axis === 'x' ? s.c : s.t;
-    const m = new THREE.Mesh(worldBox(w, 4.2, d, PAL.secret.tile), mat('secret')); m.position.set(x, 2.1, z); scene.add(m); m.updateMatrixWorld();
+    const SH = MAP === 'bunker' ? 6 : 4.2; const m = new THREE.Mesh(worldBox(w, SH, d, PAL.secret.tile), mat('secret')); m.position.set(x, SH / 2, z); scene.add(m); m.updateMatrixWorld();
     const box = new THREE.Box3().setFromObject(m); solids.push(box); solidMeshList.push(m);
     Object.assign(s, { m, box, x, z, open: 0, want: 0, holdT: 0 });
   }
@@ -8486,7 +8511,8 @@ if (DOCKS) FX21.list.push((function () {   // patch_docks: harbour water
   const inW = e => e.pos.z > 36.2 && e.pos.y < 0.5 && !(e.pos.x > 36 && e.pos.x < 44 && e.pos.z < 54);
   const back = e => { const ox = e.pos.x, oz = e.pos.z, x = Math.max(-S + 2, Math.min(S - 2, ox)), z = 33.2;
     e.pos.set(x, 0, z); if (e === player) { player.vel.set(0, 0, 0); yawObj.position.x += x - ox; yawObj.position.z += z - oz; } else { e.vx = 0; e.vz = 0; if (e.g) e.g.position.copy(e.pos); } };
-  return dt => { for (const e of [player, ...bots]) { if (!e || !e.pos) continue; if (!inW(e)) { wet.delete(e); continue; }
+  return dt => { if (DKW) { const t = DKW.material.map; t.offset.x = (t.offset.x + dt * 0.018) % 1; t.offset.y = (t.offset.y + dt * 0.007) % 1; }   // patch_docks2
+    for (const e of [player, ...bots]) { if (!e || !e.pos) continue; if (!inW(e)) { wet.delete(e); continue; }
     const t = (wet.get(e) || 0) + dt; if (t > 1.2) { wet.delete(e); back(e); } else wet.set(e, t); } };
 })());
 // merge boxes per material into one mesh each: parts = [[material, sx, sy, sz, x, y, z, tile?], ...] in the group's own space
@@ -9063,7 +9089,7 @@ if (MAP === 'desert') (function desert50() {
   bx(52, 0, 8.25, 2.2, 2.4, 0.5, 0x3a2414); wall(48.8, 0, 0.8, 55.2, 3.3, 7.2); wall(50, 3.3, 2, 54, 4.6, 6);
   rdome(52, 0, 4, 4.5); rcyl(52, 4, 0.65, 3.6, 6.2); rbox(50.9, 0, 8.0, 53.1, 2.4, 8.5);
   // the water tower on the big north-east roof
-  { const X = 54, Z = -32, Y = 11.6;
+  { const X = 54, Z = -32, Y = 8.6;
     for (const [lx, lz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { cyl(X + lx, Y, Z + lz, 0.25, 0.3, 7, WOOD, 6); wall(X + lx - 0.3, Y, Z + lz - 0.3, X + lx + 0.3, Y + 7, Z + lz + 0.3); rcyl(X + lx, Z + lz, 0.28, Y, Y + 7); }
     bx(X, Y + 3.2, Z, 4.6, 0.25, 4.6, WOOD); cyl(X, Y + 7, Z, 3, 3, 4, 0x9fb4c8, 20); cyl(X, Y + 7, Z, 3.1, 3.1, 0.35, 0x6f8aa6, 20); cyl(X, Y + 10.65, Z, 3.1, 3.1, 0.35, 0x6f8aa6, 20);
     wall(X - 3, Y + 7, Z - 3, X + 3, Y + 11, Z + 3); rcyl(X, Z, 3.1, Y + 7, Y + 11.05); }
@@ -9073,7 +9099,7 @@ if (MAP === 'desert') (function desert50() {
   const door = (x, z, ry, c) => { const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; F.add(G);
     bx(0, 0, 0.06, 1.8, 2.8, 0.12, c, G); const a = mk(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 14, 1, false, Math.PI / 2, Math.PI), c, 0, 2.8, 0.06, G); a.rotation.x = Math.PI / 2;
     bx(0, 0, 0.03, 2.3, 0.25, 0.1, 0xd9bf98, G); };
-  for (const sx of [-1, 1]) { door(sx * 51.95, -46, sx > 0 ? -Math.PI / 2 : Math.PI / 2, 0x2a6f6a); bx(sx * 55, 12, -46, 6.3, 0.5, 6.3, ROOF, F); bx(sx * 55, 6, -46, 6.2, 0.35, 6.2, ROOF, F); }
+  for (const sx of [-1, 1]) { door(sx * 51.95, -46, sx > 0 ? -Math.PI / 2 : Math.PI / 2, 0x2a6f6a); bx(sx * 55, 6, -46, 6.2, 0.35, 6.2, ROOF, F); }
   const DC = [0x2a6f6a, 0x3a7bd5, 0x7a4b2a, 0x2aa7a0];
   [-51, -31, -10, 10, 31, 51].forEach((x, i) => door(x, -52, 0, DC[i % 4]));
   [-48, -16, 16, 48].forEach((x, i) => door(x, -39, Math.PI, DC[(i + 1) % 4]));
@@ -9318,7 +9344,8 @@ function updatePads(dt, now) {
     scene.add(m); solids.push(new THREE.Box3().setFromObject(m)); solidMeshList.push(m);
   }
   const freeAt = (x, z, r) => !solids.some(b => x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z);
-  (MAP === 'arena' ? [[-24, -10], [22, 3], [-10, -28], [10, 24], [-40, -20], [40, 20], [-20, 40], [20, -40], [-26, -44], [26, 44], [-44, 30], [44, -30]]
+  (DOCKS ? [[-40, 31], [-12, 31], [30, 31], [52, 31], [-22, -40], [22, -42], [-50, 12], [8, 18]].map(([x, z]) => [x / MK, z / MK])   // patch_docks2
+    : MAP === 'arena' ? [[-24, -10], [22, 3], [-10, -28], [10, 24], [-40, -20], [40, 20], [-20, 40], [20, -40], [-26, -44], [26, 44], [-44, 30], [44, -30]]
     : MAP === 'bunker' ? [[-25, -14], [25, 14], [-14, 25], [14, -25]] : []).map(([x, z]) => [x * MK, z * MK]).forEach(([x, z], i) => {
     if (!freeAt(x, z, 1.8)) return;
     const k = i % 2 ? 'barrelA' : 'barrelB', s = 1.1;
@@ -9334,9 +9361,11 @@ function updatePads(dt, now) {
   for (let i = 0; i < (MAP === 'room' || MAP === 'desert' ? 0 : 44); i++) {
     const a = i / 44 * Math.PI * 2 + (Math.random() - .5) * 0.06, k = ring[i % ring.length];
     let x = Math.cos(a), z = Math.sin(a); const kk = (S + 7 + Math.random() * 12) / Math.max(Math.abs(x), Math.abs(z)); x *= kk; z *= kk;
+    if (DOCKS && z > S - 4) continue;   // patch_docks2: open sea to the south
     put(k, x, 0, z, SC[k] * (0.85 + Math.random() * 0.35), Math.atan2(-x, -z) + (k === 'turbine' ? 0 : Math.random() * 6));
   }
   // a few lamp masts on the plaza corners (decor only)
+  if (DOCKS) [-52, -36, -6, 22, 52].forEach(x => { put('lamp', x, 0, 34.7, 1.4, Math.PI); solidBox(x, 34.7, 0.4, 4, 0.4); });   // patch_docks2: quay lamps
   if (MAP === 'arena' && !DOCKS) [[-6.4, -6.4], [6.4, 6.4], [-6.4, 6.4], [6.4, -6.4]].forEach(([x, z]) => put('lamp', x, 2.4, z, 1.4, Math.atan2(x, z)));
   if (MAP === 'bunker') { const bc = 10 * MK - 2.75; [[-bc, -bc], [bc, bc], [-bc, bc], [bc, -bc]].forEach(([x, z]) => put('lamp', x, 2.4, z, 1.2, Math.atan2(x, z))); }
 
@@ -9907,8 +9936,8 @@ const bc = A(10) - 2.75;
 [[-bc, 3.4, -bc], [bc, 3.4, bc], [A(-13), 1, A(-16)], [A(13), 1, A(16)], [A(-16), 1, A(13)], [A(16), 1, A(-13)]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
 for (const [x, z] of [[-1.5, -6.5], [1.5, -6.5], [-1.5, 6.5], [1.5, 6.5]]) mapLoot('coin', A(x), 2.4, A(z));
 } else if (MAP === 'desert') {
-[[-55, 16.4, -46], [55, 16.4, -46], [54, 23.4, -32], [0, 9.8, -26], [-50, 11.4, -32], [16, 10.4, -32], [36, 11.4, 52], [-22.7, 6.1, 0], [22.7, 6.1, 7]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
-for (let x = -48; x <= 48; x += 8) if (x) mapLoot('coin', x, 10.8, 38);
+[[-55, 9.4, -46], [55, 9.4, -46], [49, 9.4, -30], [0, 9.8, -26], [-50, 8.9, -32], [16, 10.4, -32], [36, 8.3, 38], [-22.7, 6.1, 0], [22.7, 6.1, 7]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));   // patch_maps: new heights
+for (let x = -48; x <= 48; x += 8) if (x) mapLoot('coin', x, 8.3, 38);
 } else {
 const bx = A(-25), bz = A(-29), dx = A(25), dz = A(-31), kx = S - 3.8, kz = A(8), tx = A(-28), tz = A(25);
 [[kx - 0.2, 13.2, kz], [dx - 1, 8.6, dz + 4], [bx - 9, 7, bz], [0, 8, 0], [tx, 6, tz], [kx - 4.6, 5.2, kz + 14], [kx - 4.6, 9.2, kz - 12]].forEach(([x, y, z]) => mapLoot('gem', x, y, z));
@@ -10638,9 +10667,9 @@ function randomFree() { for (let k = 0; k < 60; k++) { const x = (Math.random() 
 const spawnPts = [];
 (DOCKS ? [[-34,-56],[-8,-52],[-51,-31],[-51,5],[-59,-18],[-52,29],[-24,30],[-50,27],[-16,-31],[-34,22],[10,-53],[28,-56],[44,-34],[57,-3],[40,26],[0,31],[22,33],[52,-42],[16,-34],[56,22]].map(([x, z]) => [x / MK, z / MK])
  : MAP === 'arena' ? [[-48,-48],[48,48],[-48,48],[48,-48],[0,-48],[0,48],[-48,0],[48,0],[-20,-20],[20,20],[-20,20],[20,-20],[-12,-46],[12,46],[-46,12],[46,-12]]
- : MAP === 'bunker' ? [[-26,-26],[26,26],[-26,26],[26,-26],[0,-26],[0,26],[-26,0],[26,0],[-14,-26],[14,26],[-26,14],[26,-14]]
+ : MAP === 'bunker' ? [[-34,-34],[34,34],[-34,34],[34,-34],[0,-35],[0,35],[-36,0],[40,0],[-22,-28],[22,28],[-28,22],[28,-22],[-6,-20],[6,20],[-30,-8],[30,10]].map(([x, z]) => [x / MK, z / MK])
  : MAP === 'desert' ? [[-38,-41.5],[38,-41.5],[-44,8],[44,-14],[-20,14],[20,-14],[-10,30],[6,30],[-40,48],[40,46],[0,-20],[-36,-14],[12,54],[54,15],[-52,30]].map(([x, z]) => [x / MK, z / MK])
- : [[-34,-12],[34,30],[-34,10],[0,34],[20,34],[-14,34],[34,-16],[8,-36],[-4,-24],[22,-12],[-8,8],[8,14]])
+ : [[-34,-12],[34,30],[-34,10],[-7,31],[20,34],[-14,34],[34,-16],[8,-36],[-4,-24],[22,-12],[-8,8],[8,14],[-24,-12],[24,-6.67],[-36.67,26],[37.33,24],[-13.33,-5.33],[13.33,13.33],[0,-21.33],[13.33,32]])
   .map(([x, z]) => [x * MK, z * MK]).forEach(([x, z]) => { if (isFree(x, z, 1)) spawnPts.push([x, z]); });
 while (spawnPts.length < 6) spawnPts.push(randomFree());
 function makeBot() {
@@ -10699,8 +10728,22 @@ function spawnBot(b) {
 }
 const BOT_GUN_SCALE = { rifle: [1, 1, 1], pistol: [0.8, 0.8, 0.55], shotgun: [1.4, 1.4, 0.95], sniper: [0.9, 0.9, 1.8] };
 function randomFreeNear(cx, cz, r) { for (let k = 0; k < 30; k++) { const x = cx + (Math.random() * 2 - 1) * r, z = cz + (Math.random() * 2 - 1) * r; if (isFree(x, z)) return [x, z]; } return randomFree(); }
+// patch_docks2: the ship deck (x -40..34, z 41..53, y 5) is reached by the pad at (-17, 33.5); on the deck an opponent roams it
+// for a few goals, then walks off by a gangway (top steps at x -18.4 / 13.6, z 38, feet at x -28.4 / 3.6)
+function dkGoal(b) {
+  const onDeck = b.pos.y > 4 && b.pos.x > -41 && b.pos.x < 35 && b.pos.z > 40 && b.pos.z < 54;
+  if (onDeck) {
+    b.dkN = (b.dkN || 0) + 1;
+    if (b.dkN < 3 || Math.random() < 0.45) { b.goal.set(-38 + Math.random() * 58, 0, 42 + Math.random() * 10); b.padGoal = false; return true; }
+    const w = b.pos.x < -2; b.dkLeave = w ? -28.4 : 3.6; b.goal.set(w ? -18.4 : 13.6, 0, 38); b.padGoal = false; b.dkN = 0; return true;
+  }
+  if (b.dkLeave != null) { const x = b.dkLeave; b.dkLeave = null; if (b.pos.z > 36 && b.pos.y > 0.5) { b.goal.set(x, 0, 38); b.padGoal = false; return true; } }
+  if (Math.random() < (b.role === 'sniper' ? 0.22 : 0.12)) { b.goal.set(-17, 0, 33.5); b.padGoal = true; return true; }
+  return false;
+}
 // half the time roam towards the player's area so fights keep happening
 function pickGoal(b) {
+  if (DOCKS && dkGoal(b)) return;   // patch_docks2: before the team and revenge goals, so the ship gets visitors
   if (mdGoal(b)) return;
   if (rvGoal(b)) return;
   const r = Math.random(), groundPads = PADS.filter(P => P.y === 0);
