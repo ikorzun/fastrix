@@ -31,7 +31,7 @@ BRIDGE_CDN = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 # Names the hooks rely on in the main game script; the build stops if one is gone.
 HOOK_NAMES = ('function endMatch', 'function frame', 'function initAudio', 'function showStart',
-              'function resPick', 'function startCd', 'playing', 'matchOver', 'actx')
+              'function rwCollect', 'rwState', 'rw', 'playing', 'matchOver', 'actx')
 HOOKS_JS = r'''
 ;/* fastrix bridge hooks (tools/build.py) */
 window.__fx = {
@@ -39,12 +39,21 @@ window.__fx = {
   audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} }
 };
 (function () {
-  // Interstitial (Ivan 28.11 14:16): never over the results; only when the player picks «Play again»,
-  // at the start of the next match's countdown (the frame loop is frozen while the ad is open).
-  var adOwed = false, adAgain = false;
-  var em = endMatch; endMatch = function () { adOwed = true; adAgain = false; return em.apply(this, arguments); };
-  var rp = resPick; resPick = function (a) { adAgain = (a === 'again'); if (a !== 'again') adOwed = false; return rp.apply(this, arguments); };
-  var sc = startCd; startCd = function () { var r = sc.apply(this, arguments); if (adOwed && adAgain) { adOwed = adAgain = false; if (window.__fxAd) window.__fxAd(); } return r; };
+  // Interstitial (Ivan 28.11 14:16, 14:23): never during a match and never over the results. Only when
+  // the player has picked «Play again» and taken the rewards, right before the next match is set up,
+  // and the next match waits until the ad is closed (or did not come), so a slow ad can never open mid-match.
+  var em = endMatch; endMatch = function () { window.__fxAdOwed = true; return em.apply(this, arguments); };
+  var rc = rwCollect, gating = false;
+  rwCollect = function () {
+    var self = this, args = arguments;
+    if (window.__fxAdOwed && window.__fxAdGate && rw.open && rw.stage === 1 && rwState && rwState.after !== 'menu') {
+      if (gating) return; gating = true; window.__fxAdOwed = false;
+      window.__fxAdGate(function () { gating = false; rc.apply(self, args); });
+      return;
+    }
+    if (rwState && rwState.after === 'menu') window.__fxAdOwed = false;
+    return rc.apply(this, arguments);
+  };
   var fr = frame; frame = function () { if (window.__fxPaused) { requestAnimationFrame(frame); return; } return fr.apply(this, arguments); };
   var ia = initAudio; initAudio = function () { var r = ia.apply(this, arguments); if (window.__fxAudioOn === false && actx) { try { actx.suspend(); } catch (e) {} } return r; };
 })();

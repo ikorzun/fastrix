@@ -56,7 +56,6 @@
       B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, function (p) {
         paused = !!p; window.__fxPaused = paused;
         if (paused && window.__fx) window.__fx.pause();
-        if (!paused) window.__fxAdOpen = false;
         applyAudio();
       });
       B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, function (on) { audioOn = !!on; applyAudio(); });
@@ -74,22 +73,26 @@
     })();
   }
 
-  // Interstitial only when the player picks «Play again» (hook in build.py), never over the results.
-  // Bridge decides whether one is actually shown; no timers of our own. While it is open the game
-  // freezes through the platform pause, without opening our pause menu (window.__fxAdOpen).
-  var adHooked = false;
-  window.__fxAd = function () {
-    var B = window.bridge; if (!B) return;
+  // Interstitial gate (hook in build.py): called only between matches, after «Play again». The next
+  // match starts only when the ad is closed or failed, or when nothing happened within 1.5 s (the SDK
+  // skipped it, e.g. its minimum delay), or after 8 s of loading. So an ad can never open mid-match.
+  // While it runs the platform pause freezes the game without opening our pause menu (window.__fxAdOpen).
+  window.__fxAdGate = function (cb) {
+    var B = window.bridge, done = false, t = null;
+    var finish = function () { if (done) return; done = true; clearTimeout(t); window.__fxAdOpen = false; try { B && B.advertisement.off && B.advertisement.off(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); } catch (e) {} cb(); };
+    var arm = function (ms) { clearTimeout(t); t = setTimeout(finish, ms); };
+    var on = function (st) {
+      if (st === 'loading') arm(8000);
+      else if (st === 'opened') { clearTimeout(t); t = setTimeout(finish, 90000); }
+      else if (st === 'closed' || st === 'failed') setTimeout(finish, 150);
+    };
+    if (!B || !B.advertisement) return cb();
     try {
-      if (!adHooked) { adHooked = true;
-        B.advertisement.on(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, function (st) {
-          if (st === 'opened' || st === 'loading') window.__fxAdOpen = true;
-          else if (st === 'closed' || st === 'failed') window.__fxAdOpen = false;
-        });
-      }
-      window.__fxAdOpen = true; setTimeout(function () { if (window.__fxAdOpen && !window.__fxPaused) window.__fxAdOpen = false; }, 4000);
+      window.__fxAdOpen = true;
+      B.advertisement.on(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on);
+      arm(1500);
       B.advertisement.showInterstitial();
-    } catch (e) { window.__fxAdOpen = false; }
+    } catch (e) { finish(); }
   };
 
   // Rewarded ads (opt-in, e.g. "x2 coins"). The game shows its button only when
