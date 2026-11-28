@@ -21677,6 +21677,17 @@ html:root body #hudv#hudv .rw .rib.lts.pulse { animation: v68pulse .36s ease-out
   };
 })();
 
+
+/* v69a: badges and dots stay inside their plates, 2-3 px inset (base plate rule, Ivan 16:35) */
+(function () { const st = document.createElement('style'); st.id = 'v69a'; st.textContent = `html:root body #lobby#lobby #chRow .chx.dot::before { right: 2px !important; top: 2px !important; width: 10px !important; height: 10px !important; box-shadow: 0 0 0 2px #fff !important; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-s .skc .chk { right: 2px !important; top: 2px !important; left: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important; border-width: 2px !important; z-index: 2; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-s .skc .chk svg { width: 13px !important; height: 13px !important; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-s .skc .slk { right: 2px !important; top: 2px !important; left: auto !important; bottom: auto !important; width: 18px !important; height: 18px !important; z-index: 2; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-s .skc .slk :is(svg, .ic29) { width: 18px !important; height: 18px !important; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .fxst { right: 3px !important; bottom: 3px !important; left: auto !important; top: auto !important; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .slk { top: 3px !important; left: 3px !important; right: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important; }
+html:root body #lobby #arsGrid#arsGrid#arsGrid#arsGrid.g-d .dcc .slk :is(svg, .ic29) { width: 20px !important; height: 20px !important; }`; document.head.appendChild(st); })();
+
 frame();
 })();
 </script>
