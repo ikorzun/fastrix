@@ -7798,17 +7798,77 @@ try { const m = localStorage.getItem('arenaMap'); if (MAPS[m]) MAP = m; } catch 
 { const h = (location.hash || '').slice(1).replace(/\.go$/, ''); if (MAPS[h]) MAP = h; } if (MAPS[window.__fxMap]) MAP = window.__fxMap;
 var DOCKS = MAP === 'arena' && (function () { try { return /[?&]docks\b/.test(location.search) || localStorage.getItem('fxDocks') === '1'; } catch (e) { return false; } })();   // patch_docks: grey mockup of «Доки»
 window.__fxDocks = DOCKS;
+// ===== patch_docks3 (level-design thread, 29.11 «доводи Доки до готового вида»): the harbour's own textures. Only with DOCKS;
+// the shared keys (floor, wall, plat, pillar) are swapped here, before anything is built, so the station and press shop match too.
+function dkAssign(P, o) { for (const k in o) if (!P[k]) P[k] = o[k]; }   // the greybox colours fill only what is not set here
+if (DOCKS) (function dkPal() {
+  const corr = (base, dk, lt, n = 10) => canvasTex((x, N) => { x.fillStyle = base; x.fillRect(0, 0, N, N); const w = N / n;
+    for (let i = 0; i < n; i++) { x.fillStyle = dk; x.fillRect(i * w + w * 0.62, 0, w * 0.24, N); x.fillStyle = lt; x.fillRect(i * w + w * 0.1, 0, w * 0.18, N); } });
+  const cont = (base, dk, lt) => canvasTex((x, N) => { x.fillStyle = base; x.fillRect(0, 0, N, N); const n = 9, w = N / n;
+    for (let i = 0; i < n; i++) { x.fillStyle = dk; x.fillRect(i * w + w * 0.6, 0, w * 0.26, N); x.fillStyle = lt; x.fillRect(i * w + w * 0.1, 0, w * 0.2, N); }
+    x.fillStyle = dk; x.fillRect(0, 0, N, 8); x.fillRect(0, N - 8, N, 8); });
+  const plaster = (base, band, win, frame) => canvasTex((x, n) => { x.fillStyle = base; x.fillRect(0, 0, n, n); x.fillStyle = band; x.fillRect(0, n - 12, n, 12);
+    x.fillStyle = frame; x.fillRect(n * 0.24, n * 0.26, n * 0.52, n * 0.44); x.fillStyle = win; x.fillRect(n * 0.28, n * 0.3, n * 0.2, n * 0.36); x.fillRect(n * 0.52, n * 0.3, n * 0.2, n * 0.36);
+    x.fillStyle = band; x.fillRect(n * 0.22, n * 0.7, n * 0.56, 6); });
+  Object.assign(PAL, {
+    floor: { tex: canvasTex((x, N) => { const h = N / 2, t = ['#c9c1b1', '#c3bbab', '#c7bfae', '#bfb7a7'];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = t[i * 2 + j]; x.fillRect(i * h, j * h, h, h); }
+      x.strokeStyle = '#a39a8a'; x.lineWidth = 3; x.strokeRect(0, 0, N, N); x.beginPath(); x.moveTo(h, 0); x.lineTo(h, N); x.moveTo(0, h); x.lineTo(N, h); x.stroke(); }), tile: 6 },
+    wall: { tex: corr('#4a8797', '#3b7080', '#5c9cab'), tile: 2.5 },
+    plat: { tex: canvasTex((x, N) => { x.fillStyle = '#a3afbd'; x.fillRect(0, 0, N, N); x.strokeStyle = '#8c99a8'; x.lineWidth = 5;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = (i + 0.5) * N / 4, cy = (j + 0.5) * N / 4, d = (i + j) % 2 ? 1 : -1;
+        x.beginPath(); x.moveTo(cx - 7, cy - 7 * d); x.lineTo(cx + 7, cy + 7 * d); x.stroke(); }
+      x.lineWidth = 4; x.strokeRect(0, 0, N, N); }), tile: 1.5 },
+    pillar: { tex: patTex('#4d6a8a', '#3e5a78', 'panel'), tile: 1.5 },
+    dkSteel: { tex: patTex('#56708e', '#445d7a', 'panel'), tile: 1.5 },
+    dkWater: { tex: canvasTex((x, N) => { x.fillStyle = '#4f9dd6'; x.fillRect(0, 0, N, N); x.strokeStyle = '#78bde8'; x.lineWidth = 4; x.lineCap = 'round';
+      for (const [cx, cy, r] of [[22, 24, 12], [86, 40, 14], [50, 84, 11], [108, 104, 12], [14, 108, 9]]) { x.beginPath(); x.arc(cx, cy, r, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } }), tile: 5 },
+    dkWare: { tex: corr('#4f86d0', '#3f72bb', '#6a9be2'), tile: 2.5 },
+    dkRoof: { tex: corr('#97a2ae', '#7f8b98', '#aab4bf', 8), tile: 2.5 },
+    dkBrick: { tex: canvasTex((x, n) => { x.fillStyle = '#c4714f'; x.fillRect(0, 0, n, n); x.fillStyle = '#b5633f';
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) if ((r * 5 + c * 3) % 7 === 1) x.fillRect(((c + (r % 2) * 0.5) * n / 4) % n + 2, r * n / 8 + 2, n / 4 - 4, n / 8 - 4);
+      x.strokeStyle = '#e6c6ae'; x.lineWidth = 3;
+      for (let r = 0; r <= 8; r++) { x.beginPath(); x.moveTo(0, r * n / 8); x.lineTo(n, r * n / 8); x.stroke(); }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const px = ((c + (r % 2) * 0.5) * n / 4) % n; x.beginPath(); x.moveTo(px, r * n / 8); x.lineTo(px, (r + 1) * n / 8); x.stroke(); } }), tile: 2 },
+    dkGlass: { tex: canvasTex((x, n) => { const g = x.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#a9dcef'); g.addColorStop(0.55, '#6fb3d3'); g.addColorStop(1, '#5aa0c4');
+      x.fillStyle = g; x.fillRect(0, 0, n, n); x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.moveTo(n * 0.15, n); x.lineTo(n * 0.45, 0); x.lineTo(n * 0.58, 0); x.lineTo(n * 0.28, n); x.fill();
+      x.fillStyle = '#eef2f6'; x.fillRect(0, n - 18, n, 18); x.fillRect(0, 0, n, 5); x.fillRect(0, 0, 6, n); x.fillRect(n / 2 - 3, 0, 6, n - 18); }), tile: 3.5 },
+    dkGreen: { tex: plaster('#8fcf98', '#6fb27a', '#2b5f8a', '#f2f2e8'), tile: 3.6 },
+    dkWood: { tex: patTex('#b59a74', '#8f7552', 'plank'), tile: 3 },
+    dkShelf: { tex: canvasTex((x, n) => { x.fillStyle = '#2e3a4f'; x.fillRect(0, 0, n, n);
+      const box = (bx, by, w, h, c) => { x.fillStyle = c; x.fillRect(bx, by, w, h); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(bx, by + h * 0.45, w, 4); };
+      box(10, 18, 46, 42, '#c9a06a'); box(60, 30, 40, 30, '#b88d58'); box(102, 22, 18, 38, '#d8b27c');
+      box(12, 82, 34, 38, '#b88d58'); box(50, 76, 50, 44, '#c9a06a');
+      x.fillStyle = '#ff8a3d'; x.fillRect(0, 60, n, 9); x.fillRect(0, n - 8, n, 8); x.fillStyle = '#3a7bd5'; x.fillRect(0, 0, 7, n); x.fillRect(n - 7, 0, 7, n); }), tile: 2 },
+    dkCrate: { tex: patTex('#c98b52', '#8a5428', 'crate'), tile: 1.4 },
+    dkBoll: { tex: patTex('#3b3450', '#2a2440', 'plain'), tile: 1 },
+    dkRail: { tex: canvasTex((x, N) => { x.fillStyle = '#ff8a3d'; x.fillRect(0, 0, N, 16); x.fillRect(0, 58, N, 10); x.fillRect(0, 0, 12, N); x.fillRect(N / 2 - 4, 16, 8, N - 16); x.fillRect(0, N - 10, N, 10); }), tile: 1 },
+    dkInv: { tex: PAL.trim.tex, tile: 1 },
+    contA: { tex: cont('#8a6cff', '#6a4fe0', '#a28bff'), tile: 2.6 },
+    contB: { tex: cont('#3fc49a', '#2a9c78', '#62d6b0'), tile: 2.6 },
+    dkContR: { tex: cont('#e8553f', '#c13e2c', '#f27a66'), tile: 2.6 },
+    dkContO: { tex: cont('#ff9a3c', '#e07a1f', '#ffb469'), tile: 2.6 },
+    dkContU: { tex: cont('#3a7bd5', '#2c62b0', '#5d97e6'), tile: 2.6 },
+  });
+  mat('dkInv').visible = false;                 // walls and colliders you hit but never see
+  const r = mat('dkRail'); r.alphaTest = 0.5;   // a railing you see through
+})();
 const MK = 1.5, S = (MAP === 'desert' || DOCKS) ? 62 : (MAP === 'bunker' ? 30 : MAP === 'room' ? 40 : 54) * MK; // half size of the square play area; v16: layouts spread out by MK
 const FLOOR_KEY = MAP === 'desert' ? 'dSand' : MAP === 'bunker' ? 'bFloor' : MAP === 'room' ? 'wood' : 'floor';
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshToonMaterial({ map: PAL[FLOOR_KEY].tex, gradientMap: gradTex }));
 PAL[FLOOR_KEY].tex.repeat.set(2 * S / PAL[FLOOR_KEY].tile, 2 * S / PAL[FLOOR_KEY].tile); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 const WALL_W = 2 * S + 1, WALL_Z = 2 * S - 1, WALL_H = MAP === 'room' ? 40 : MAP === 'desert' ? 10 : MAP === 'bunker' ? 7 : 6, WALL_K = MAP === 'room' ? 'paper' : MAP === 'desert' ? 'dStone' : MAP === 'bunker' ? 'bWall' : 'wall';
+if (DOCKS) {   // patch_docks3: the land walls stop at the quay; over the water the edge is an invisible collider
+  block(0, 0, -S, WALL_W, WALL_H, 1, WALL_K); block(0, 0, S, WALL_W, WALL_H, 1, 'dkInv');
+  for (const x of [-S, S]) { block(x, 0, (-WALL_Z / 2 + 36) / 2, 1, WALL_H, 36 + WALL_Z / 2, WALL_K); block(x, 0, (36 + WALL_Z / 2) / 2, 1, WALL_H, WALL_Z / 2 - 36, 'dkInv'); }
+} else {
 block(0, 0, -S, WALL_W, WALL_H, 1, WALL_K); block(0, 0, S, WALL_W, WALL_H, 1, WALL_K);
 block(-S, 0, 0, 1, WALL_H, WALL_Z, WALL_K); block(S, 0, 0, 1, WALL_H, WALL_Z, WALL_K);
+}
 if (MAP === 'arena') {
-block(0, 1.2, -S + 0.6, WALL_W, 0.35, 0.2, 'trim'); block(0, 1.2, S - 0.6, WALL_W, 0.35, 0.2, 'trim');
+block(0, 1.2, -S + 0.6, WALL_W, 0.35, 0.2, 'trim'); if (!DOCKS) block(0, 1.2, S - 0.6, WALL_W, 0.35, 0.2, 'trim');
 for (const x of [-S + 0.6, S - 0.6]) { const h = (WALL_Z - 0.4) / 2, g0 = (DOCKS ? -47.5 : -23 * MK) - 2.6, g1 = (DOCKS ? -47.5 : -23 * MK) + 2.6;   // v21: gaps for the railway tunnels
-  block(x, 1.2, (g0 - h) / 2, 0.2, 0.35, g0 + h, 'trim'); block(x, 1.2, (g1 + h) / 2, 0.2, 0.35, h - g1, 'trim'); }
+  block(x, 1.2, (g0 - h) / 2, 0.2, 0.35, g0 + h, 'trim'); { const e = DOCKS ? 35.6 : h; block(x, 1.2, (g1 + e) / 2, 0.2, 0.35, e - g1, 'trim'); } }
 } else if (MAP === 'bunker') {
 block(0, 2.6, -S + 0.6, WALL_W, 0.3, 0.2, 'bCyan'); block(0, 2.6, S - 0.6, WALL_W, 0.3, 0.2, 'bCyan');
 block(-S + 0.6, 2.6, 0, 0.2, 0.3, WALL_Z - 0.4, 'bCyan'); block(S - 0.6, 2.6, 0, 0.2, 0.3, WALL_Z - 0.4, 'bCyan');
@@ -7928,15 +7988,27 @@ const SECRETS = [], MAPFX = { lava: null, train: null, bed: null };
 // ===== DOCKS greybox (level-design thread, Ivan 2026-11-28 17:59 «Арену нужно превратить в доки»; 21:24 «Делай»).
 // Built from shooter_research/level_design/docks/docks_geom.json. Runs instead of buildArena() when DOCKS is on (?docks or localStorage fxDocks=1).
 // The station platform, the railway and the press shop come from the v21 arena code (TRK.z moves to -47.5 with DOCKS).
-Object.assign(PAL, {
+dkAssign(PAL, {
   dkWater: { tex: patTex('#5fa9df', '#4e98cf', 'tile'), tile: 3 }, dkShip: { tex: patTex('#c4503f', '#b2443a', 'panel'), tile: 2.5 },
   dkWhite: { tex: patTex('#eef0f2', '#d9dde3', 'panel'), tile: 2.5 }, dkGlass: { tex: patTex('#8cc4d6', '#79b2c6', 'panel'), tile: 2.5 },
   dkBrick: { tex: patTex('#c98a6b', '#b8785a', 'tile'), tile: 1.6 }, dkWare: { tex: patTex('#4f86d0', '#3f73ba', 'panel'), tile: 2.5 },
   dkShelf: { tex: patTex('#a9c5ee', '#94b3e0', 'tile'), tile: 1.6 }, dkCrane: { tex: patTex('#f2c230', '#e0ad1c', 'panel'), tile: 2 },
   dkGreen: { tex: patTex('#7dbb84', '#6aa872', 'panel'), tile: 2.5 }, dkWood: { tex: patTex('#b59a74', '#a2875f', 'tile'), tile: 1.2 }
 });
+var DKC = [], DKT = [];   // patch_docks3: containers and tanks, for the dressing pass
+function dkBlock(x, y, z, sx, sy, sz, key = 'plat', ry = 0) {   // patch_docks3: the greybox keys become the harbour's
+  if (key === 'contA' || key === 'contB') { const K = ['contA', 'contB', 'dkContR', 'dkContO', 'dkContU']; key = K[Math.abs(Math.round(x * 7 + z * 13 + y * 3)) % 5]; DKC.push([x, y, z, sx, sy, sz, key]); }
+  else if (key === 'cover') key = 'dkCrate';
+  else if (key === 'trim' && sy === 1.0) key = 'dkRail';
+  else if (key === 'trim' && sy === 0.8) key = 'dkBoll';
+  else if (key === 'pillar') key = 'dkSteel';
+  else if (key === 'dkBrick' && sy < 0.5) key = 'dkRoof';
+  return block(x, y, z, sx, sy, sz, key, ry);
+}
+function dkTank(x, z) { DKT.push([x, z]); for (const [a, b] of [[7.2, 3.0], [3.0, 7.2], [5.6, 5.6]]) block(x, 0, z, a, 8, b, 'dkInv'); }   // a round tank's collider: an octagon
 var DKW = null;   // patch_docks2: the harbour water mesh (its texture drifts)
 function buildDocks() {
+  const block = dkBlock;   // patch_docks3: buildDocks runs only with DOCKS
   // patch_docks2: ship funnel and mast, crane hook
   block(30, 9, 50, 2.6, 3.6, 2.6, 'dkShip'); block(30, 12.6, 50, 2.8, 0.6, 2.8, 'trim');
   block(-36, 6, 47, 0.5, 7, 0.5, 'trim'); block(-36, 11.5, 47, 0.3, 0.3, 6, 'trim');
@@ -7945,7 +8017,7 @@ function buildDocks() {
   const flat = (x0, z0, x1, z1, key, y) => { const t = PAL[key].tex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / PAL[key].tile, (z1 - z0) / PAL[key].tile);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshToonMaterial({ map: t, gradientMap: gradTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); scene.add(m); return m; };
-  DKW = flat(-S, 36, S, S, 'dkWater', 0.03); flat(36, 36, 44, 54, 'dkWood', 0.05);
+  DKW = flat(-330, 36, 330, 330, 'dkWater', 0.03);   // patch_docks3: to the horizon flat(36, 36, 44, 54, 'dkWood', 0.05);
   KEEP.push([-S, 36, S, S]);   // no spawns, goals or loot in the harbour
   // quay railing (1 m) with gaps at the foot of both gangways and at the pier; ship railings south and west
   [[-S, -28.6], [-25.6, 4], [6.8, 36], [44, S]].forEach(([a, b]) => block((a + b) / 2, 0, 35.8, b - a, 1.0, 0.4, 'trim'));
@@ -7986,6 +8058,7 @@ function buildDocks() {
   block(-30.3, 0, -28, 0.6, 9, 12, 'dkWare');
   block(-30.3, 0, -9, 0.6, 9, 14, 'dkWare');
   block(-30.3, 0, 6, 0.6, 9, 4, 'dkWare');
+  block(-43, 9, -13, 26.2, 0.4, 42.2, 'dkRoof');   // patch_docks3: the warehouse roof
   block(-48.2, 0, -21.5, 1.6, 4, 13, 'dkShelf');
   block(-48.2, 0, -3.5, 1.6, 4, 13, 'dkShelf');
   block(-42.2, 0, -21.5, 1.6, 4, 13, 'dkShelf');
@@ -8029,9 +8102,7 @@ function buildDocks() {
   block(6.1, 0, 30.1, 4.2, 2.8, 4.2, 'cover');
   block(35, 0, -28.4, 6, 5.2, 5.2, 'contA');
   block(45, 0, -20.7, 6, 2.6, 2.6, 'contB');
-  block(56.5, 0, -31, 7, 8, 7, 'dkWhite');
-  block(56.5, 0, -22, 7, 8, 7, 'dkWhite');
-  block(56.5, 0, -13, 7, 8, 7, 'dkWhite');
+  dkTank(56.5, -31); dkTank(56.5, -22); dkTank(56.5, -13);   // patch_docks3: round tanks
   block(38, 0, -4.5, 4, 2.2, 3, 'dkCrane');
   block(46, 0, 29, 4, 2.8, 4, 'cover');
   block(-50, 0, 19.5, 12, 3.6, 9, 'dkGreen');
@@ -9075,6 +9146,281 @@ if (MAP === 'desert') (function desert50() {
   });
   for (const m of tmpMats) m.dispose();
 })();
+// ===== patch_docks3: the harbour dressing (vertex colours, like desert50). D: always drawn, F: fine detail (off on the low tier),
+// FAR: the port outside the walls and the open sea, GL: lamps that glow, BL: red warning lamps that blink, SG: signs (one atlas).
+// New pieces you can touch are thin or low (a step), or have a collider; nothing new stands in a lane.
+if (DOCKS) (function docks3() {
+  const vcMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex });
+  const tmpMats = new Map(), tm = c => { if (!tmpMats.has(c)) tmpMats.set(c, new THREE.MeshBasicMaterial({ color: c })); return tmpMats.get(c); };
+  const mk = (geo, c, x, y, z, p) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? tm(c) : c); m.position.set(x, y, z); p.add(m); return m; };
+  function bake(G) {
+    G.updateMatrixWorld(true);
+    const list = []; G.traverse(o => { if (o.isMesh) list.push(o); });
+    let nv = 0, ni = 0;
+    for (const m of list) { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+    const nm = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let vo = 0, io = 0;
+    for (const m of list) {
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index;
+      nm.getNormalMatrix(m.matrixWorld); if (m.material && m.material.color) c.copy(m.material.color); else c.setRGB(1, 1, 1);
+      for (let i = 0; i < P.count; i++) {
+        const o = (vo + i) * 3;
+        v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z;
+        col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+        if (U) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); }
+      }
+      if (I) for (let i = 0; i < I.count; i++) idx[io + i] = I.getX(i) + vo; else for (let i = 0; i < P.count; i++) idx[io + i] = vo + i;
+      vo += P.count; io += I ? I.count : P.count; g.dispose();
+    }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    bg.setIndex(new THREE.BufferAttribute(idx, 1)); bg.computeBoundingSphere(); bg.computeBoundingBox();
+    return bg;
+  }
+  // colliders: wall() for walking, rbox() for bullets and sight lines (hidden), solid() both
+  const hidden = new THREE.MeshBasicMaterial({ visible: false }), hitBox = new THREE.BoxGeometry(1, 1, 1);
+  const rbox = (x0, y0, z0, x1, y1, z1) => { const m = new THREE.Mesh(hitBox, hidden); m.scale.set(x1 - x0, y1 - y0, z1 - z0); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); m.updateMatrixWorld(true); solidMeshList.push(m); return m; };
+  const wall = (x0, y0, z0, x1, y1, z1) => solids.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
+  const solid = (x0, y0, z0, x1, y1, z1) => { wall(x0, y0, z0, x1, y1, z1); rbox(x0, y0, z0, x1, y1, z1); };
+  const D = new THREE.Group(), F = new THREE.Group(), FAR = new THREE.Group(), GL = new THREE.Group(), BL = new THREE.Group();
+  const bx = (x, y, z, sx, sy, sz, c, p = D) => mk(new THREE.BoxGeometry(sx, sy, sz), c, x, y + sy / 2, z, p);
+  const pb = (x0, y0, z0, x1, y1, z1, c, p = D) => mk(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, p);
+  const cyl = (x, y, z, r1, r2, h, c, seg = 14, p = D) => mk(new THREE.CylinderGeometry(r1, r2, h, seg), c, x, y + h / 2, z, p);
+  const sph = (r, c, x, y, z, p = D, sx = 1, sy = 1, sz = 1, ws = 12, hs = 8) => { const m = mk(new THREE.SphereGeometry(r, ws, hs), c, x, y, z, p); m.scale.set(sx, sy, sz); return m; };
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3();
+  const beam = (x0, y0, z0, x1, y1, z1, t, c, p = F) => { tA.set(x0, y0, z0); tB.set(x1, y1, z1); const L = tA.distanceTo(tB);
+    const m = mk(new THREE.BoxGeometry(t, t, L), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, p); m.lookAt(tB); return m; };
+  // a band of windows along a wall face: ax 'x' runs along x at z = f (out = which side), 'z' runs along z at x = f
+  const strip = (ax, c0, c1, f, out, y0, y1, step, pw, cg, cf, p = F) => {
+    const L = c1 - c0; if (L < pw + 0.6) return;
+    const band = (a0, a1, d, yy0, yy1, c) => { const f0 = out > 0 ? f : f - d, f1 = out > 0 ? f + d : f;
+      return ax === 'x' ? pb(a0, yy0, f0, a1, yy1, f1, c, p) : pb(f0, yy0, a0, f1, yy1, a1, c, p); };
+    band(c0 + 0.3, c1 - 0.3, 0.05, y0, y1, cf);
+    const n = Math.max(1, Math.floor((L - 0.6) / step)), s = (L - 0.6) / n;
+    for (let i = 0; i < n; i++) { const m = c0 + 0.3 + s * (i + 0.5); band(m - pw / 2, m + pw / 2, 0.09, y0 + 0.14, y1 - 0.14, cg); }
+  };
+  const flatBand = (ax, c0, c1, f, out, y0, y1, c, d = 0.06, p = F) => { const f0 = out > 0 ? f : f - d, f1 = out > 0 ? f + d : f;
+    return ax === 'x' ? pb(c0, y0, f0, c1, y1, f1, c, p) : pb(f0, y0, c0, f1, y1, c1, c, p); };
+  const C = { glass: 0x24466e, glassL: 0xbfe6f7, frame: 0xe8edf2, dark: 0x2a2440, conc: 0x9aa3ad, steel: 0x56708e, yel: 0xf2c230, orange: 0xff8a3d,
+    red: 0xd94a38, white: 0xf3f4f6, rubber: 0x26222e, rope: 0xd9c08a, blue: 0x3a7bd5, ware: 0x4f86d0, lamp: 0xfff1c4, wood: 0x6b4a2a };
+
+  // ---- 1) warehouse (x -56..-30, z -34..8, walls 9 m): plinth, window bands in and out, fascia, lintels and rolled-up shutters
+  //      over the four doorways, skylights on the roof, lamps hanging inside
+  const WSEG = { s: [[-56, -50], [-46, -30]], n: [[-56, -42], [-38, -30]], w: [[-34, 8]], e: [[-34, -22], [-16, -2], [4, 8]] };
+  const faces = [['x', WSEG.s, -34, -1, -33.4], ['x', WSEG.n, 8, 1, 7.4], ['z', WSEG.w, -56, -1, -55.4], ['z', WSEG.e, -30, 1, -30.6]];
+  for (const [ax, segs, fo, out, fi] of faces) for (const [a, b] of segs) {
+    flatBand(ax, a, b, fo, out, 0, 0.9, C.conc);                               // concrete plinth
+    flatBand(ax, a, b, fo, out, 8.4, 9.0, C.frame);                            // fascia
+    strip(ax, a, b, fo, out, 5.6, 7.2, 2.4, 1.8, C.glass, C.frame);            // windows outside
+    strip(ax, a, b, fi, -out, 5.6, 7.2, 2.4, 1.8, C.glassL, 0x3f72bb);         // the same windows from inside: daylight
+  }
+  const gaps = [['x', -50, -46, -34, -33.4, -1], ['x', -42, -38, 7.4, 8.0, 1], ['z', -22, -16, -30.6, -30.0, 1], ['z', -2, 4, -30.6, -30.0, 1]];
+  for (const [ax, a, b, f0, f1, out] of gaps) {
+    const P = (u0, y0, v0, u1, y1, v1, c, p) => ax === 'x' ? pb(u0, y0, v0, u1, y1, v1, c, p) : pb(v0, y0, u0, v1, y1, u1, c, p);
+    P(a, 5.2, f0, b, 9.0, f1, C.ware, D); if (ax === 'x') solid(a, 5.2, f0, b, 9, f1); else solid(f0, 5.2, a, f1, 9, b);   // lintel
+    const fin = out > 0 ? f0 : f1, d = out > 0 ? -1 : 1;                       // the inside face of the wall
+    P(a, 4.65, Math.min(fin, fin + d * 0.55), b, 5.2, Math.max(fin, fin + d * 0.55), 0x5d6670, F);   // shutter drum
+    P(a + 0.05, 4.3, Math.min(fin, fin + d * 0.08), b - 0.05, 4.65, Math.max(fin, fin + d * 0.08), 0x9aa6b4, F);   // the shutter's last slats
+    const fo = out > 0 ? f1 : f0;                                                // hazard stripes up both jambs, outside
+    for (const u of [a - 0.35, b + 0.35]) for (let k = 0; k < 10; k++) P(u - 0.3, 0.9 + k * 0.4, Math.min(fo, fo + out * 0.07), u + 0.3, 1.3 + k * 0.4, Math.max(fo, fo + out * 0.07), k % 2 ? C.dark : C.yel, F);
+  }
+  for (const x of [-50, -43, -36]) { pb(x - 1.2, 9.4, -31, x + 1.2, 9.75, 5, C.frame); pb(x - 1.0, 9.75, -30.8, x + 1.0, 10.0, 4.8, 0x9fd3ec); }   // skylights
+  pb(-56.1, 9.0, -34.1, -29.9, 9.55, -33.9, C.frame); pb(-56.1, 9.0, 7.9, -29.9, 9.55, 8.1, C.frame);
+  pb(-56.1, 9.0, -34.1, -55.9, 9.55, 8.1, C.frame); pb(-30.1, 9.0, -34.1, -29.9, 9.55, 8.1, C.frame);
+  for (const x of [-50, -43, -36]) for (const z of [-28, -18, -8, 2]) {
+    pb(x - 0.03, 7.9, z - 0.03, x + 0.03, 9.0, z + 0.03, C.dark, F); mk(new THREE.ConeGeometry(0.6, 0.45, 10, 1, true), 0x2f6b5a, x, 7.75, z, F);
+    sph(0.2, C.lamp, x, 7.55, z, GL);
+  }
+
+  // ---- 2) harbour office (x -58..-42, z -60..-51, roof 7): door and canopy, parapet, roof units, antenna; customs house
+  pb(-51.1, 0, -51.0, -48.9, 2.6, -50.9, C.dark, F); pb(-51.3, 2.6, -51.0, -48.7, 2.75, -50.88, C.frame, F);
+  pb(-52.2, 3.0, -51.0, -47.8, 3.25, -49.6, C.frame); solid(-52.2, 3.0, -51.0, -47.8, 3.25, -49.6);
+  flatBand('x', -58.06, -41.94, -51, 1, 6.6, 7.0, C.frame); flatBand('x', -58.06, -41.94, -60, -1, 6.6, 7.0, C.frame);
+  flatBand('z', -60.06, -50.94, -58, -1, 6.6, 7.0, C.frame); flatBand('z', -60.06, -50.94, -42, 1, 6.6, 7.0, C.frame);
+  for (const [x, z] of [[-55.5, -57.6], [-45, -58.4]]) { bx(x, 7, z, 2.2, 0.42, 1.5, 0xc9d1da); cyl(x + 0.4, 7.42, z, 0.5, 0.5, 0.04, C.dark, 12, F); wall(x - 1.1, 7, z - 0.75, x + 1.1, 7.42, z + 0.75); }
+  cyl(-57, 7, -52, 0.12, 0.12, 4.6, C.white); solid(-57.15, 7, -52.15, -56.85, 11.6, -51.85); beam(-57, 11, -52, -55.9, 11.4, -52.4, 0.12, C.white);
+  sph(0.55, C.white, -55.7, 11.4, -52.5, F, 1, 1, 0.35); sph(0.14, 0xff3b3b, -57, 11.75, -52, BL);
+  // customs (x -56..-44, z 15..24, roof 3.6)
+  pb(-44.0, 0, 21.8, -43.92, 2.4, 23.4, C.dark, F); pb(-44.0, 2.4, 21.6, -43.9, 2.55, 23.6, C.frame, F);
+  flatBand('x', -56.06, -43.94, 24, 1, 3.25, 3.6, C.frame); flatBand('x', -56.06, -43.94, 15, -1, 3.25, 3.6, C.frame);
+  flatBand('z', 14.94, 24.06, -56, -1, 3.25, 3.6, C.frame); flatBand('z', 14.94, 24.06, -44, 1, 3.25, 3.6, C.frame);
+  cyl(-55.3, 3.6, 23.3, 0.08, 0.08, 5.4, C.white); solid(-55.42, 3.6, 23.18, -55.18, 9, 23.42); pb(-55.25, 7.7, 23.27, -53.5, 8.8, 23.33, C.blue, F);
+
+  // ---- 3) tanks (x 56.5; colliders are the octagons in buildDocks): drums, bands, domes, ladders, a pipe between them
+  for (const z of DKT.map(t => t[1])) {
+    cyl(56.5, 0, z, 3.75, 3.75, 8, C.white, 28); sph(3.75, C.white, 56.5, 8, z, D, 1, 0.32, 1, 28, 6);
+    for (const y of [2.6, 5.3]) cyl(56.5, y, z, 3.8, 3.8, 0.25, 0x9fb4c8, 28, F);
+    cyl(56.5, 0, z, 3.82, 3.82, 0.5, C.conc, 28, F);
+    for (const dz of [-0.3, 0.3]) pb(52.62, 0, z + dz - 0.04, 52.7, 8.6, z + dz + 0.04, C.dark, F);
+    for (let y = 0.4; y < 8.4; y += 0.4) pb(52.62, y, z - 0.3, 52.7, y + 0.06, z + 0.3, C.dark, F);
+  }
+  if (DKT.length > 1) { const z0 = Math.min(...DKT.map(t => t[1])), z1 = Math.max(...DKT.map(t => t[1])); beam(56.5, 6.6, z0, 56.5, 6.6, z1, 0.5, 0x9fb4c8); }
+
+  // ---- 4) containers (every 'contA'/'contB' block of the greybox, recolored in buildDocks): corner castings, the seam between
+  //      stacked boxes, door bars on one end
+  const DARKER = { contA: 0x553cb8, contB: 0x22806a, dkContR: 0x9e3022, dkContO: 0xb85f18, dkContU: 0x234f8f };
+  for (const [x, y, z, sx, sy, sz, key] of DKC) {
+    const lx = sx >= sz, L = lx ? sx : sz, W = lx ? sz : sx, lv = Math.max(1, Math.round(sy / 2.6)), hy = sy / lv, dk = DARKER[key] || C.dark;
+    for (let k = 0; k < lv; k++) { const y0 = y + k * hy, y1 = y0 + hy;
+      for (const a of [-1, 1]) for (const b of [-1, 1]) for (const yy of [y0, y1 - 0.22]) bx(x + a * (sx / 2 - 0.11), yy, z + b * (sz / 2 - 0.11), 0.26, 0.22, 0.26, C.dark, F);
+      if (k > 0) pb(x - sx / 2 - 0.02, y0 - 0.05, z - sz / 2 - 0.02, x + sx / 2 + 0.02, y0 + 0.05, z + sz / 2 + 0.02, C.dark, F);
+      if (L < 5) continue;
+      const e = (lx ? x + sx / 2 : z + sz / 2), np = Math.max(1, Math.round(W / 2.5)), w = W / np, c0 = (lx ? z : x) - W / 2;
+      for (let i = 0; i < np; i++) { const cc = c0 + w * (i + 0.5);
+        for (const o of [-0.85, -0.3, 0.3, 0.85]) { const u = cc + o * w / 2.5;
+          if (lx) pb(e, y0 + 0.3, u - 0.04, e + 0.06, y1 - 0.3, u + 0.04, dk, F); else pb(u - 0.04, y0 + 0.3, e, u + 0.04, y1 - 0.3, e + 0.06, dk, F); }
+        if (lx) pb(e, y0 + 0.2, cc - 0.015, e + 0.03, y1 - 0.2, cc + 0.015, C.dark, F); else pb(cc - 0.015, y0 + 0.2, e, cc + 0.015, y1 - 0.2, e + 0.03, C.dark, F);
+      }
+    }
+  }
+
+  // ---- 5) the gantry crane (legs at x +-13, z -7 / -1; beam on top at 12; cabin floor 8.9): feet, stripes, braces, ties, trolley,
+  //      a ladder, warning lamps
+  for (const lx of [-13, 13]) for (const lz of [-7, -1]) {
+    bx(lx, 0, lz, 2.8, 0.14, 2.8, C.steel); wall(lx - 1.4, 0, lz - 1.4, lx + 1.4, 0.14, lz + 1.4);
+    for (const y of [0.5, 1.3, 2.1]) bx(lx, y, lz, 2.06, 0.4, 2.06, C.dark, F);
+    beam(lx - Math.sign(lx) * 0.9, 9.6, lz, lx - Math.sign(lx) * 3.8, 12, lz, 0.45, C.yel);
+  }
+  for (const lx of [-13, 13]) pb(lx - 0.45, 11.1, -7, lx + 0.45, 12, -1, C.yel);
+  pb(7.7, 11.5, -5.4, 10.3, 13.7, -2.6, C.orange); pb(7.6, 13.7, -5.5, 10.4, 13.9, -2.5, C.dark, F);
+  for (const dz of [-0.4, 0.4]) pb(14.0, 0.14, -1 + dz - 0.04, 14.08, 9.2, -1 + dz + 0.04, C.dark, F);
+  for (let y = 0.5; y < 9; y += 0.4) pb(14.0, y, -1.4, 14.08, y + 0.06, -0.6, C.dark, F);
+  for (const x of [-15.2, 15.2]) sph(0.32, 0xff3b3b, x, 13.5, -4, BL);
+
+  // ---- 6) quay and ship
+  for (const [a, b] of [[-S, -28.6], [-25.6, 4], [6.8, 36], [44, S]]) pb(a, 0, 36.0, b, 0.22, 36.35, C.conc);   // kerb behind the railing
+  for (const x of [-54, -40, -2, 22, 52]) { cyl(x, 0.8, 35.1, 0.62, 0.5, 0.2, C.dark, 12, F); cyl(x, 0, 35.1, 0.56, 0.56, 0.06, C.yel, 12, F); }
+  for (const x of [-40, -2, 22]) beam(x, 0.95, 35.1, x + 3.5, 5.0, 40.1, 0.09, C.rope);
+  for (let x = -38; x <= 33; x += 7) { const t = mk(new THREE.TorusGeometry(0.55, 0.2, 6, 12), C.rubber, x, 1.7, 39.78, F); t.rotation.y = 0; }
+  pb(-42.05, 0, 39.95, 36.05, 0.9, 54.05, C.dark, F); pb(-42.05, 4.55, 39.95, 36.05, 4.95, 54.05, C.white, F);   // boot-top and sheer bands
+  for (let x = -38; x <= 34; x += 3.6) for (const [z, r] of [[39.94, -Math.PI / 2], [54.06, Math.PI / 2]]) {
+    mk(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 12), C.white, x, 3.3, z, F).rotation.x = r; mk(new THREE.CylinderGeometry(0.3, 0.3, 0.09, 12), C.glass, x, 3.3, z, F).rotation.x = r; }
+  { // the bow, west of the deck rail: a wedge in layers (dark, red, white, deck)
+    const sh = new THREE.Shape(); sh.moveTo(-42, -40); sh.lineTo(-50, -47); sh.lineTo(-42, -54); sh.closePath();
+    const lay = (y0, y1, c, ins) => { const s2 = ins ? new THREE.Shape([new THREE.Vector2(-42, -40 - ins), new THREE.Vector2(-50 + ins * 1.4, -47), new THREE.Vector2(-42, -54 + ins)]) : sh;
+      const g = new THREE.ExtrudeGeometry(s2, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); mk(g, c, 0, y0, 0, D); };
+    lay(0, 0.9, C.dark); lay(0.9, 4.55, 0xc4503f); lay(4.55, 5.0, C.white); lay(5.0, 5.05, 0xa8463a, 0.3);
+    for (const [x0, z0, x1, z1] of [[-42, 40.2, -49.6, 47], [-42, 53.8, -49.6, 47]]) { beam(x0, 6.0, z0, x1, 6.0, z1, 0.1, C.orange);
+      for (let t = 0; t <= 1.001; t += 0.25) pb(x0 + (x1 - x0) * t - 0.05, 5, z0 + (z1 - z0) * t - 0.05, x0 + (x1 - x0) * t + 0.05, 6.0, z0 + (z1 - z0) * t + 0.05, C.orange, F); }
+    cyl(-45.5, 5.05, 47, 0.55, 0.55, 0.9, C.steel, 10, F); pb(-46.4, 5.05, 46.2, -44.6, 5.3, 47.8, C.dark, F);   // windlass
+    pb(-44.4, 1.6, 39.86, -43.6, 3.6, 39.95, C.dark, F); beam(-45.2, 1.9, 39.9, -42.8, 1.9, 39.9, 0.2, C.dark);   // anchor
+  }
+  // superstructure (x 22..32, z 42..52, 5..9): bridge windows, small windows below, radar mast, lifeboat, funnel colours
+  for (const [ax, a, b, f, out] of [['x', 22, 32, 42, -1], ['x', 22, 32, 52, 1], ['z', 42, 52, 22, -1], ['z', 42, 52, 32, 1]]) {
+    strip(ax, a, b, f, out, 7.3, 8.5, 1.8, 1.4, C.glass, C.frame); strip(ax, a, b, f, out, 5.9, 6.7, 2.2, 0.7, C.glass, 0xeef0f2);
+    flatBand(ax, a - 0.06, b + 0.06, f, out, 8.75, 9.0, C.orange); }
+  cyl(24.5, 9, 44.5, 0.12, 0.12, 3.4, C.white); solid(24.35, 9, 44.35, 24.65, 12.4, 44.65); pb(23.4, 11.6, 44.45, 25.6, 11.72, 44.55, C.dark, F);
+  pb(23.5, 12.4, 44.35, 25.5, 12.55, 44.65, C.dark, F); sph(0.16, 0xff3b3b, 24.5, 12.55, 44.5, BL);
+  { const z = 53.0; pb(24.2, 7.0, z - 0.75, 29.8, 7.75, z + 0.75, C.orange, F); pb(24.5, 7.75, z - 0.6, 29.5, 8.15, z + 0.6, C.white, F);
+    for (const x of [24.8, 29.2]) { pb(x - 0.07, 7.6, 52.0, x + 0.07, 8.6, 52.1, C.dark, F); pb(x - 0.07, 8.5, 52.0, x + 0.07, 8.6, z, C.dark, F); } }
+  pb(28.66, 10.4, 48.66, 31.34, 11.1, 51.34, C.white, F); pb(28.64, 10.62, 48.64, 31.36, 10.88, 51.36, C.blue, F);
+  // pier piles and gangway handrails
+  for (let z = 37; z <= 53; z += 4) for (const x of [35.7, 44.3]) cyl(x, -0.2, z, 0.3, 0.3, 0.75, C.wood, 8, F);
+  for (const T of [-18.4, 13.6]) for (const zs of [36.25, 39.75]) { beam(T + 0.4, 6.0, zs, T - 10.4, 1.0, zs, 0.08, C.white);
+    for (const [x, y] of [[T + 0.4, 5], [T - 10.4, 0]]) pb(x - 0.05, y, zs - 0.05, x + 0.05, y + 1.0, zs + 0.05, C.white, F); }
+  for (const xs of [36.15, 39.05]) { beam(xs, 6.0, 53.0, xs, 1.0, 42.6, 0.08, C.white); pb(xs - 0.05, 0, 42.55, xs + 0.05, 1.0, 42.65, C.white, F); }
+
+  // ---- 7) depot (roof 34..58 x -61..-51 at 6.4): trusses under the roof, a fascia; station: pictogram boards on the canopy
+  for (const z of [-60.5, -51.5]) { pb(34.5, 5.3, z - 0.1, 57.5, 5.5, z + 0.1, C.steel, F);
+    for (let x = 34.5; x < 57.4; x += 2.875) beam(x, 5.4, z, x + 2.875, 6.0, z, 0.12, C.steel); }
+  flatBand('x', 33.94, 58.06, -51, 1, 6.0, 6.4, C.steel); flatBand('x', 33.94, 58.06, -61, -1, 6.0, 6.4, C.steel);
+  flatBand('z', -61.06, -50.94, 34, -1, 6.0, 6.4, C.steel); flatBand('z', -61.06, -50.94, 58, 1, 6.0, 6.4, C.steel);
+  const PZ = TRK.z + TRK.hw + 0.55 + 1.7;
+  for (const x of [-7, 7]) { pb(x - 1.7, 4.5, PZ - 0.16, x + 1.7, 5.4, PZ - 0.04, C.dark); }
+
+  // ---- 8) floodlight masts along the outer walls (pole collider only), lamps glowing
+  for (const [x, z] of [[-59.6, 31.5], [59.6, 31.5], [59.6, -41.5], [-59.6, -42.5]]) {
+    cyl(x, 0, z, 0.22, 0.3, 15, C.steel, 8); solid(x - 0.3, 0, z - 0.3, x + 0.3, 15, z + 0.3); cyl(x, 0, z, 0.5, 0.55, 0.5, C.conc, 8, F);
+    const s = -Math.sign(x), H = new THREE.Group(); H.position.set(x + s * 0.4, 15.2, z); H.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; H.rotation.x = 0; D.add(H);
+    pb(-1.6, -0.1, -0.1, 1.6, 0.1, 0.1, C.steel, H); pb(-1.6, 0.9, -0.1, 1.6, 1.1, 0.1, C.steel, H);
+    for (const u of [-1.05, -0.35, 0.35, 1.05]) for (const v of [0.05, 0.95]) { pb(u - 0.32, v - 0.05, -0.05, u + 0.32, v + 0.45, 0.25, C.dark, H); }
+    const G2 = new THREE.Group(); G2.position.copy(H.position); G2.rotation.copy(H.rotation); GL.add(G2);
+    for (const u of [-1.05, -0.35, 0.35, 1.05]) for (const v of [0.05, 0.95]) pb(u - 0.26, v + 0.01, 0.25, u + 0.26, v + 0.39, 0.29, C.lamp, G2);
+  }
+
+  // ---- 9) the open sea: water to the horizon is the greybox plane (made big); a breakwater with a lighthouse, a ship at anchor,
+  //      far headlands. The port outside the walls: container rows, sheds, two ship-to-shore cranes on each side, silos, a stack.
+  let sd = 20261129; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // same port for every player
+  const PALC = [0x8a6cff, 0x3fc49a, 0xe8553f, 0xff9a3c, 0x3a7bd5, 0xf2c230, 0xeef0f2];
+  { const g = new THREE.PlaneGeometry(760, 380); g.rotateX(-Math.PI / 2); mk(g, 0xc9c3b6, 0, -0.06, 36 - 190, FAR); }
+  pb(-300, -1, 150, 50, 2.4, 157, 0xa9a49a, FAR); for (let x = -290; x < 50; x += 9) pb(x, 2.4, 151, x + 4, 3.2, 156, 0x9a958b, FAR);
+  for (let k = 0; k < 8; k++) cyl(52, k * 2.8, 153.5, 2.3 - k * 0.09, 2.35 - k * 0.09, 2.8, k % 2 ? C.white : C.red, 14, FAR);
+  cyl(52, 22.4, 153.5, 1.7, 1.7, 0.4, C.dark, 14, FAR); cyl(52, 22.8, 153.5, 1.3, 1.3, 2.0, C.lamp, 14, GL); mk(new THREE.ConeGeometry(1.9, 1.6, 14), C.red, 52, 25.6, 153.5, FAR);
+  sph(0.5, 0xff3b3b, 52, 26.6, 153.5, BL);
+  { const X = -150, Z = 235; pb(X - 40, -1, Z - 7, X + 40, 9, Z + 7, 0x8a2f2a, FAR); pb(X - 40, 9, Z - 7, X + 40, 9.6, Z + 7, C.white, FAR); pb(X + 26, 9.6, Z - 6, X + 36, 22, Z + 6, C.white, FAR);
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 2 + (i % 3); k++) pb(X - 36 + i * 6.4, 9.6 + k * 2.6, Z - 6, X - 30.4 + i * 6.4, 12.1 + k * 2.6, Z + 6, PALC[(i * 3 + k) % 6], FAR); }
+  for (const [x, z, sx, sz] of [[-230, 260, 90, 30], [210, 250, 110, 34], [330, 120, 60, 80]]) sph(1, 0x9fb2bf, x, -2, z, FAR, sx, 18, sz, 16, 6);
+  // container rows around the land walls
+  const stack = (x, z, along) => { const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const c = PALC[Math.floor(rnd() * 6)];
+    if (along === 'x') pb(x - 3, k * 2.6, z - 1.25, x + 3, k * 2.6 + 2.5, z + 1.25, c, FAR); else pb(x - 1.25, k * 2.6, z - 3, x + 1.25, k * 2.6 + 2.5, z + 3, c, FAR); } };
+  for (let x = -104; x <= 104; x += 6.6) for (const z of [-70, -73, -76.5, -80]) if (rnd() > 0.22) stack(x, z, 'x');
+  for (const sx of [-1, 1]) for (let z = -100; z <= 26; z += 6.6) for (const d of [70, 73, 76.5]) if (rnd() > 0.22) stack(sx * d, z, 'z');
+  const shed = (x, z, w, h, d, c) => { pb(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, c, FAR);
+    const R = w * 0.58, r = mk(new THREE.CylinderGeometry(R, R, d, 3), 0x8e99a6, x, h + 0.5 * R * 0.35, z, FAR); r.rotation.x = -Math.PI / 2; r.scale.set(1, 1, 0.35); };   // a prism roof
+  shed(-60, -100, 36, 12, 18, 0xd7a46a); shed(-12, -104, 30, 10, 20, 0x6fa8a0); shed(40, -98, 40, 14, 18, 0xc77b5b); shed(96, -60, 18, 11, 30, 0x7d9bc9); shed(-98, -40, 18, 12, 34, 0xd7c49a);
+  for (let i = 0; i < 4; i++) { cyl(-104 + (i % 2) * 11, 0, -101 - Math.floor(i / 2) * 11, 5, 5, 26, 0xcfd6dd, 16, FAR); sph(5, 0xb6c0ca, -104 + (i % 2) * 11, 26, -101 - Math.floor(i / 2) * 11, FAR, 1, 0.4, 1, 16, 6); }
+  cyl(104, 0, -104, 3.2, 3.8, 46, 0xd7cfc4, 14, FAR); cyl(104, 40, -104, 3.25, 3.3, 3, C.red, 14, FAR); cyl(104, 34, -104, 3.4, 3.45, 3, C.red, 14, FAR);
+  const sts = (x, c) => { for (const dx of [-7, 7]) for (const z of [20, 33]) pb(x + dx - 0.8, 0, z - 0.8, x + dx + 0.8, 34, z + 0.8, c, FAR);
+    for (const z of [20, 33]) pb(x - 7.8, 17, z - 0.7, x + 7.8, 18.4, z + 0.7, c, FAR);
+    for (const dx of [-7, 7]) pb(x + dx - 0.8, 32.6, 14, x + dx + 0.8, 34.2, 40, c, FAR);
+    pb(x - 1.4, 34.2, -4, x + 1.4, 36.8, 92, C.white, FAR); pb(x - 4.5, 36.8, 2, x + 4.5, 41, 14, C.white, FAR);
+    for (const dx of [-3, 3]) pb(x + dx - 0.6, 36.8, 26, x + dx + 0.6, 52, 27.2, c, FAR);
+    beam(x, 52, 26.6, x, 36.8, 90, 0.5, C.dark, FAR); beam(x, 52, 26.6, x, 36.8, -2, 0.5, C.dark, FAR); pb(x - 2.2, 31, 60, x + 2.2, 34.2, 64, C.dark, FAR); };
+  sts(86, C.red); sts(110, 0x3a7bd5); sts(-90, C.red); sts(-114, 0xf2c230);
+
+  // ---- 10) life on the water: four buoys and a tug moored south of the ship bob gently
+  const bob = FX21.dkBob = [];
+  const buoy = (x, z, c) => { const G = new THREE.Group(); cyl(0, -0.4, 0, 0.62, 0.7, 1.3, c, 12, G); cyl(0, 0.4, 0, 0.64, 0.64, 0.28, C.white, 12, G);
+    mk(new THREE.ConeGeometry(0.4, 1.0, 10), c, 0, 1.4, 0, G); const m = new THREE.Mesh(bake(G), vcMat); m.position.set(x, 0, z); scene.add(m); bob.push({ m, ph: x * 0.37 + z, a: 0.12 }); };
+  buoy(52, 46, C.red); buoy(57, 58.5, 0x3ee08a); buoy(-56, 44.5, C.red); buoy(-50, 58.5, 0x3ee08a);
+  { const G = new THREE.Group(); pb(-4.5, -0.6, -1.7, 4.5, 1.0, 1.7, 0x2f4f7a, G); pb(-4.55, 0.7, -1.75, 4.55, 1.05, 1.75, C.red, G);
+    mk(new THREE.CylinderGeometry(1.7, 1.7, 1.6, 12, 1, false, 0, Math.PI), 0x2f4f7a, 4.5, 0.2, 0, G).rotation.y = 0;
+    pb(-2.6, 1.05, -1.2, 0.8, 2.9, 1.2, C.white, G); pb(-2.65, 2.1, -1.25, 0.85, 2.6, 1.25, C.glass, G); pb(-1.4, 2.9, -0.3, -0.8, 4.8, 0.3, C.dark, G);
+    for (let x = -3.6; x <= 3.6; x += 1.8) { const t = mk(new THREE.TorusGeometry(0.35, 0.14, 6, 10), C.rubber, x, 0.5, -1.72, G); }
+    const m = new THREE.Mesh(bake(G), vcMat); m.position.set(-22, 0, 58.6); scene.add(m); bob.push({ m, ph: 1.3, a: 0.1, roll: 0.025 }); }
+
+  // ---- signs: train pictograms on the station canopy and the depot, an anchor on the harbour office, the line's logo on the funnel
+  const atlas = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    // 0 train
+    x.fillStyle = '#2f6fd0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(36, 100); x.lineTo(36, 34); x.quadraticCurveTo(36, 20, 50, 20); x.lineTo(78, 20); x.quadraticCurveTo(92, 20, 92, 34); x.lineTo(92, 100); x.closePath(); x.fill();
+    x.fillStyle = '#2f6fd0'; x.fillRect(44, 30, 40, 26); x.beginPath(); x.arc(48, 80, 6, 0, 7); x.arc(80, 80, 6, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(24, 108, 80, 6); x.fillRect(40, 100, 6, 10); x.fillRect(82, 100, 6, 10);
+    // 1 anchor
+    x.fillStyle = '#1f3b6e'; x.fillRect(128, 0, 128, 128); x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 8;
+    x.beginPath(); x.arc(192, 26, 9, 0, 7); x.stroke(); x.beginPath(); x.moveTo(192, 36); x.lineTo(192, 104); x.stroke(); x.beginPath(); x.moveTo(170, 48); x.lineTo(214, 48); x.stroke();
+    x.beginPath(); x.arc(192, 70, 34, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke();
+    // 2 hazard chevrons
+    x.fillStyle = '#f2c230'; x.fillRect(0, 128, 128, 128); x.fillStyle = '#2a2440'; for (let i = -128; i < 256; i += 40) { x.beginPath(); x.moveTo(i, 256); x.lineTo(i + 20, 256); x.lineTo(i + 148, 128); x.lineTo(i + 128, 128); x.fill(); }
+    // 3 the shipping line's logo: waves in a circle
+    x.fillStyle = '#f3f4f6'; x.fillRect(128, 128, 128, 128); x.fillStyle = '#2f6fd0'; x.beginPath(); x.arc(192, 192, 50, 0, 7); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 7; for (const y of [180, 202]) { x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(156 + i * 3.6, y + Math.sin(i / 20 * Math.PI * 3) * 6); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
+  const SGG = new THREE.Group(), sign = (t, x, y, z, w, h, ry) => { const g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv;
+    for (let i = 0; i < U.count; i++) U.setXY(i, ((t % 2) + 0.03 + U.getX(i) * 0.94) / 2, (1 - Math.floor(t / 2) + 0.03 + U.getY(i) * 0.94) / 2);
+    const m = new THREE.Mesh(g); m.position.set(x, y, z); m.rotation.y = ry; SGG.add(m); };
+  for (const x of [-7, 7]) { sign(0, x, 4.95, PZ - 0.17, 0.8, 0.8, Math.PI); sign(0, x, 4.95, PZ - 0.03, 0.8, 0.8, 0); }
+  sign(0, 40.2, 1.5, -55.36, 1.6, 1.6, 0); sign(0, 51.8, 1.5, -55.36, 1.6, 1.6, 0); sign(1, -45.4, 5.0, -50.92, 1.4, 1.4, 0); sign(1, -43.9, 2.9, 17.6, 0.9, 0.9, Math.PI / 2);
+  sign(3, 30, 9.9, 48.63, 1.0, 1.0, Math.PI); sign(3, 30, 9.9, 51.37, 1.0, 1.0, 0);
+  for (const s of [-1, 1]) sign(2, s * 15.01, 12.6, -4, 2.2, 1.2, s * Math.PI / 2);
+  for (const [x, z, ry] of [[-48, -34.06, Math.PI], [-40, 8.06, 0]]) sign(2, x, 5.45, z, 4, 0.5, ry);
+
+  // ---- bake and place; the fine mesh follows the quality tier (off on the low tier)
+  const mD = new THREE.Mesh(bake(D), vcMat), mF = new THREE.Mesh(bake(F), vcMat), mFar = new THREE.Mesh(bake(FAR), vcMat);
+  const mGL = new THREE.Mesh(bake(GL), new THREE.MeshBasicMaterial({ vertexColors: true })), blM = new THREE.MeshBasicMaterial({ color: 0xff3b3b }), mBL = new THREE.Mesh(bake(BL), blM);
+  const mSG = new THREE.Mesh(bake(SGG), new THREE.MeshToonMaterial({ map: atlas, gradientMap: gradTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  scene.add(mD, mF, mFar, mGL, mBL, mSG);
+  window.__dk3 = { mD, mF, mFar, mGL, mBL, mSG, n: () => [mD, mF, mFar, mGL, mBL, mSG].map(m => m.geometry.attributes.position.count) };
+  let t = 0;
+  FX21.list.push(dt => {
+    t += dt; const on = TQ.tier !== 'low'; if (mF.visible !== on) mF.visible = on;
+    blM.color.setHex(Math.sin(t * 3.2) > 0.2 ? 0xff3b3b : 0x5a1a22);
+    for (const b of bob) { b.m.position.y = Math.sin(t * 1.3 + b.ph) * b.a; if (b.roll) b.m.rotation.x = Math.sin(t * 0.9 + b.ph) * b.roll; }
+  });
+  mF.visible = TQ.tier !== 'low';
+  for (const m of tmpMats.values()) m.dispose();
+})();
 window.__v21 = { FX21, HZ, KEEP, update21, hzKill, keepOut };   // test hook
 // called every frame from update(): open/close secret panels, lava burns, bed bounces, the train runs and knocks people over
 function updateMapFx(dt) {
@@ -9141,6 +9487,8 @@ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fals
   fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){ gl_FragColor = vec4(mix(bottom, top, smoothstep(0.0, 0.5, h)), 1.0); }' });
 const sky = new THREE.Mesh(skyGeo, skyMat); scene.add(sky);
 if (MAP === 'bunker') { skyMat.uniforms.top.value.setHex(0x1b1036); skyMat.uniforms.bottom.value.setHex(0x5b3f7a); }
+if (DOCKS) { skyMat.uniforms.top.value.setHex(0x3f93f2); skyMat.uniforms.bottom.value.setHex(0xdcedf6); scene.fog.color.setHex(0xd6e9f2); scene.fog.near = 70; scene.fog.far = 300;   // patch_docks3
+  hemi.groundColor.setHex(0x7f8c98); }
 if (MAP === 'desert') { skyMat.uniforms.top.value.setHex(0x3a8cff); skyMat.uniforms.bottom.value.setHex(0xffd7a3); scene.fog.color.setHex(0xf6dcb0); scene.fog.near = 75; scene.fog.far = 240;
   sun.color.setHex(0xfff0d2); sun.intensity = 1.0; hemi.groundColor.setHex(0xa9875a); }   // v50: warm desert light
 // low-poly trees outside the walls, visible over them
@@ -9243,7 +9591,7 @@ function updatePads(dt, now) {
   if (typeof trees !== 'undefined') { trees.visible = false; trunks.visible = false; }
   const ring = ['module', 'turbine', 'rocksB', 'tower', 'moduleC', 'water', 'rocks', 'turbine', 'depot', 'rocksB'];
   const SC = { module: 6, moduleC: 6, tower: 6.5, turbine: 6, water: 21, rocks: 9, rocksB: 7, depot: 6 };
-  for (let i = 0; i < (MAP === 'room' || MAP === 'desert' ? 0 : 44); i++) {
+  for (let i = 0; i < (MAP === 'room' || MAP === 'desert' || DOCKS ? 0 : 44); i++) {
     const a = i / 44 * Math.PI * 2 + (Math.random() - .5) * 0.06, k = ring[i % ring.length];
     let x = Math.cos(a), z = Math.sin(a); const kk = (S + 7 + Math.random() * 12) / Math.max(Math.abs(x), Math.abs(z)); x *= kk; z *= kk;
     if (DOCKS && z > S - 4) continue;   // patch_docks2: open sea to the south
@@ -22000,6 +22348,11 @@ body:not(.playing) #fxCoach, body.dead #fxCoach { display: none !important; }
     goalT += DT; if (goalT > 4.5) finish();
   }, 100);
 })();
+
+
+/* v74i: first-match coach plate inside the plate rule, 16 px max text inset */
+(function () { const st = document.createElement('style'); st.id = 'v74i'; st.textContent = `html:root body:not(.touch) #fxCoach#fxCoach { padding-right: 16px !important; }
+html:root body #fxCoach#fxCoach.goal { padding-left: 16px !important; }`; document.head.appendChild(st); })();
 
 frame();
 })();
