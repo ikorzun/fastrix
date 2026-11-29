@@ -217,6 +217,13 @@ def main():
     if 'playgama-bridge.js' not in html:
         notes.append('TODO 1.1.1 Playgama Bridge script not added yet (stage 1)')
 
+    if not use_bridge and os.path.isdir(os.path.join(VENDOR, 'home_icon')):
+        tags = ('<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" sizes="180x180" href="icons/fastrix-180.png">\n'
+                '<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icons/fastrix-192.png">\n'
+                '<meta name="apple-mobile-web-app-title" content="FASTRIX">\n<meta name="application-name" content="FASTRIX">\n'
+                '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
+                '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="theme-color" content="#1b1036">\n')
+        html = re.sub(r'<head>\s*', lambda m: m.group(0) + tags, html, count=1)
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
@@ -225,6 +232,11 @@ def main():
     if nf:
         shutil.copy(os.path.join(VENDOR, 'fonts.css'), out)
         shutil.copytree(os.path.join(VENDOR, 'fonts'), os.path.join(out, 'fonts'))
+    hi = os.path.join(VENDOR, 'home_icon')
+    if not use_bridge and os.path.isdir(hi):   # the tester page (Pages): square icon and name when added to a phone's home screen (Ivan 29.11 12:44)
+        os.makedirs(os.path.join(out, 'icons'))
+        for f in os.listdir(hi):
+            shutil.copy(os.path.join(hi, f), out if f.endswith('.webmanifest') else os.path.join(out, 'icons'))
     cfg = os.path.join(HERE, 'playgama-bridge-config.json')
     if os.path.exists(cfg):
         shutil.copy(cfg, out)
