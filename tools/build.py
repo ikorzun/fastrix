@@ -169,6 +169,10 @@ def main():
         if 'FX_TESTER' in html or '__fxTester' in html:
             sys.exit('bridge: tester mode code is still in the build after cutting its spans: stop')
         html, nparked = inject_bridge(html)
+        # the game's browser storage is rewritten to window.__fxStore: the boot layer must create it, or nothing saves
+        for need in ('window.__fxStore = {', 'getItem: function', 'store._d = o', "e.key === 'Escape'"):
+            if need not in html:
+                sys.exit('bridge: boot layer lost %r (saves / Esc rule): stop' % need)
 
     problems = []
     for rx, what in ((EXTERNAL_RE, 'src/href to the network'), (CSS_URL_RE, 'css url() to the network'),

@@ -6,6 +6,33 @@
 (function () {
   var SAVE_KEY = 'fastrix_save';
 
+  // Browser-storage stand-in: the build rewrites the game's browser-storage calls to
+  // window.__fxStore. All settings and progress live in one Bridge storage key,
+  // written at most once a second and when the page is hidden.
+  var store = window.__fxStore = {
+    _d: {}, _t: 0, _dirty: false,
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(this._d, k) ? this._d[k] : null; },
+    setItem: function (k, v) { v = String(v); if (this._d[k] === v) return; this._d[k] = v; this._queue(); },
+    removeItem: function (k) { if (!(k in this._d)) return; delete this._d[k]; this._queue(); },
+    _queue: function () { var s = this; s._dirty = true; clearTimeout(s._t); s._t = setTimeout(function () { s.flush(); }, 1000); },
+    flush: function () {
+      if (!this._dirty) return; this._dirty = false; clearTimeout(this._t);
+      try { return window.bridge.storage.set(SAVE_KEY, JSON.stringify(this._d)).catch(function () {}); } catch (e) {}
+    }
+  };
+  // For the game: call before a page reload so the last change is not lost.
+  // Returns a promise that settles when Bridge storage has the data.
+  window.__fxBridge = true;
+  window.__fxSaveNow = function () { return Promise.resolve(store.flush()); };
+  addEventListener('pagehide', function () { store.flush(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) store.flush(); });
+
+  // Rule 1.5.2: the browser reserves Esc for leaving full screen, so the game never
+  // reacts to it here (P pauses; every popup has its own close button). Registered
+  // before any game script, so it runs first and stops the game's Esc handlers.
+  // Leaving pointer lock with Esc still pauses through the game's pointerlockchange.
+  addEventListener('keydown', function (e) { if (e.code === 'Escape' || e.key === 'Escape') e.stopImmediatePropagation(); }, true);
+
   // Loading order (Ivan 29.11): the Bridge loading screen plays first and alone, then ours. Our screen
   // (#fxLoad) is in the page from the first paint, so the whole page except Bridge's own elements stays
   // invisible until Bridge has removed its overlay (#loading-overlay, it goes ~0.7 s after initialize plus
