@@ -15660,24 +15660,114 @@ function build(wid, look) {
   const dead = []; r.root.traverse(o => { if (o.isMesh && !o.visible) dead.push(o); }); dead.forEach(o => o.parent && o.parent.remove(o));
   toSlots(r.root);
   const g = new THREE.Group(); g.userData.gs = wid; g.add(r.root);
-  r.root.scale.set(s * 1.35, s, s);   // a bit wider than the model: from behind (aiming) the gun reads as a solid body, not a thin plate (Ivan 14:27) r.root.position.set(0, 0.02 - r.boreY * s, H.z - gz * s);
+  r.root.scale.set(s * 1.35, s, s);   // a bit wider than the model: from behind (aiming) the gun reads as a solid body, not a thin plate (Ivan 14:27)
+  r.root.position.set(0, 0.02 - r.boreY * s, H.z - gz * s);   // v82 fix: this call sat inside the comment above since v65, so no gun was placed at the hand
   const toG = v => new THREE.Vector3(v.x * s, 0.02 + (v.y - r.boreY) * s, H.z + (v.z - gz) * s);
   const muz = toG(r.A.muz), grip = toG(new THREE.Vector3(0, gy, gz)), rc = r.rb.getCenter(new THREE.Vector3());
   const port = toG(new THREE.Vector3(r.rb.max.x, r.rb.max.y - (r.rb.max.y - r.rb.min.y) * .25, rc.z - (r.rb.max.z - r.rb.min.z) * (r.fam === 'pistol' ? .1 : .15)));
+  try { WS.apply(wid, look, g); } catch (e) { console.warn('workshop', e); }
   g.traverse(o => o.layers.set(1));
-  return { g, mag, slide: r.slideM.length ? slide : null, flashZ: muz.z, R: [0.01, grip.y, grip.z], port, len: (r.root ? 1 : 1) };
+  return { g, mag, slide: r.slideM.length ? slide : null, flashZ: g.userData.wsMuz != null ? Math.min(muz.z, g.userData.wsMuz) : muz.z, R: [0.01, grip.y, grip.z], port, len: (r.root ? 1 : 1) };
 }
 // ---- stats: base x parts; the game's spread is the constructor's / 30 (Striker: 0.3 -> 0.01 like today's rifle)
 function look(wid) { const p = prog.gs = prog.gs || {}; const o = p[wid] = p[wid] || {}; if (!o.form) o.form = 'base'; return o; }
 function partFx(wid, lk) { const fx = { body: 1, kick: 1, range: 1, spread: 1, zoom: 1, hand: 1, mag: 1, reload: 1 };
   for (const sl of SLOTS) { const p = PARTS[sl].find(x => x.id === lk[sl]); if (p && p.fx && (!p.fam || p.fam === BASE[wid].fam) && slotOk(sl, wid)) for (const k in p.fx) fx[k] *= p.fx[k]; } return fx; }
-function stats(wid, lk) { const B = BASE[wid], f = partFx(wid, lk || look(wid));
+function stats(wid, lk) { return WS.stats(wid, lk, stats0(wid, lk)); }
+function stats0(wid, lk) { const B = BASE[wid], f = partFx(wid, lk || look(wid));
   return { body: Math.round(B.body * f.body), head: Math.round(B.head * f.body), rate: B.rate, mag: Math.round(B.mag * f.mag), reload: +(B.reload * f.reload).toFixed(2), range: Math.round(B.range * f.range),
     kick: +(B.kick * f.kick).toFixed(2), s0: B.s0 * f.spread, bl: B.bl * f.spread, cap: B.cap * f.spread, hand: +(B.hand * f.hand).toFixed(2), zoom: f.zoom, burst: B.burst || 0, mode: B.mode }; }
 
 /* ---- forms: ownership, prices (economy thread 22:42: r1 1500, r2 4000, r3 9000 coins, r4 400 gems from level 10; never for money) ---- */
+const WS_DESIGNS = [];
+/* ---- Workshop builds (weapons thread, Ivan 29.11 12:44/12:57): owner-made designs from the «Мастерская» editor become extra forms
+   of their base gun. A design = source form + hidden base meshes + added parts + rarity + stats. Stats stay inside the economy rules
+   (checked in the editor and again by the economy thread before a design is listed in WS_DESIGNS). Opponents read wsStatK(). ---- */
+const WS = (function () {
+  const LIST = (typeof WS_DESIGNS !== 'undefined' ? WS_DESIGNS : []);
+  const RN = { common: 1, rare: 2, epic: 3, legend: 4 };
+  const KEYS = ['body', 'rate', 'mag', 'reload', 'range', 'kick', 's0', 'hand'];
+  const geoMerge = list => { let n = 0; const gs = list.map(([g, m]) => { g = g.index ? g.toNonIndexed() : g.clone(); if (m) g.applyMatrix4(m); if (!g.attributes.normal) g.computeVertexNormals(); g.deleteAttribute('uv'); n += g.attributes.position.count; return g; });
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0; for (const g of gs) { P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); o += g.attributes.position.count * 3; }
+    const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return r; };
+  const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
+  const alongZ = g => { g.rotateX(Math.PI / 2); return g; };
+  const C = (a, b, h, s) => new THREE.CylinderGeometry(a, b, h, s);
+  function roundBox(w, h, d, r) { const s = new THREE.Shape(), x = w / 2, y = h / 2; r = Math.min(r, x * .9, y * .9); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
+    const g = new THREE.ExtrudeGeometry(s, { depth: d - r, bevelEnabled: true, bevelThickness: r / 2, bevelSize: r / 2, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -(d - r) / 2); return g; }
+  // the editor's part library, same sizes (gun space: the rifle is about 1.2 long, muzzle toward -Z)
+  const LIB = {
+    box: () => new THREE.BoxGeometry(.06, .06, .06),
+    rbox: () => roundBox(.07, .04, .1, .012),
+    wedge: () => { const s = new THREE.Shape([new THREE.Vector2(-.04, -.03), new THREE.Vector2(.04, -.03), new THREE.Vector2(.04, .03), new THREE.Vector2(-.01, .03)]); const g = new THREE.ExtrudeGeometry(s, { depth: .06, bevelEnabled: false }); g.translate(0, 0, -.03); g.rotateY(Math.PI / 2); return g; },
+    cyl: () => alongZ(C(.025, .025, .1, 24)),
+    tube: () => alongZ(new THREE.LatheGeometry([[.02, -.05], [.03, -.05], [.03, .05], [.02, .05], [.02, -.05]].map(p => new THREE.Vector2(p[0], p[1])), 28)),
+    hex: () => alongZ(C(.03, .03, .06, 6)),
+    cone: () => { const g = C(.008, .032, .07, 24); g.rotateX(-Math.PI / 2); return g; },
+    ball: () => new THREE.SphereGeometry(.03, 20, 14),
+    ring: () => new THREE.TorusGeometry(.035, .007, 10, 32),
+    spike: () => { const g = C(0, .012, .05, 4); g.rotateX(-Math.PI / 2); return g; },
+    plate: () => roundBox(.008, .08, .16, .003),
+    rail: () => { const L = .22, l = [[new THREE.BoxGeometry(.034, .01, L), M4(0, .005, 0)]]; for (let i = 0; i < 14; i++) l.push([new THREE.BoxGeometry(.04, .008, .008), M4(0, .014, -L / 2 + (i + .5) * L / 14)]); return geoMerge(l); },
+    fins: () => { const l = [[alongZ(C(.018, .018, .16, 16)), null]]; for (let i = 0; i < 7; i++) l.push([alongZ(C(.034, .034, .006, 24)), M4(0, 0, -.066 + i * .022)]); return geoMerge(l); },
+    brake: () => { const l = [[alongZ(C(.022, .022, .02, 20)), M4(0, 0, .04)]]; for (let i = 0; i < 3; i++) l.push([new THREE.BoxGeometry(.07, .04, .012), M4(0, 0, .02 - i * .028)]); l.push([alongZ(C(.016, .022, .02, 20)), M4(0, 0, -.07)]); l.push([new THREE.BoxGeometry(.03, .045, .1), M4(0, 0, -.015)]); return geoMerge(l); },
+    scope: () => { const l = [[alongZ(C(.018, .018, .2, 24)), null], [alongZ(C(.028, .02, .05, 24)), M4(0, 0, -.115)], [alongZ(C(.02, .025, .04, 24)), M4(0, 0, .11)], [C(.012, .012, .03, 16), M4(0, .025, 0)], [C(.012, .012, .03, 16), M4(.025, 0, 0, 0, 0, Math.PI / 2)]]; for (const z of [-.05, .05]) l.push([new THREE.BoxGeometry(.03, .03, .016), M4(0, -.026, z)]); return geoMerge(l); },
+    sup: () => geoMerge([[alongZ(C(.03, .03, .24, 24)), null], [alongZ(C(.033, .033, .02, 24)), M4(0, 0, -.115)], [alongZ(C(.033, .033, .02, 24)), M4(0, 0, .115)], [alongZ(C(.012, .012, .01, 16)), M4(0, 0, -.128)]]),
+    fgrip: () => geoMerge([[C(.016, .018, .09, 16), M4(0, -.045, 0)], [C(.021, .021, .012, 16), M4(0, -.094, 0)], [new THREE.BoxGeometry(.03, .012, .05), M4(0, .002, 0)]]),
+    bolt: () => geoMerge([[C(.008, .008, .006, 6), M4(0, 0, 0, 0, 0, Math.PI / 2)], [C(.004, .004, .01, 8), M4(-.006, 0, 0, 0, 0, Math.PI / 2)]]),
+    vent: () => { const l = []; for (let i = 0; i < 5; i++) l.push([roundBox(.006, .012, .04, .003), M4(0, 0, -.05 + i * .025)]); return geoMerge(l); },
+  };
+  const GEO = {}, geoOf = t => { if (GEO[t]) return GEO[t]; let g = (LIB[t] || LIB.box)(); g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); boxUV(g); g.computeBoundingBox(); return (GEO[t] = g); };
+  const MATS = {};
+  function partMat(d) {
+    if (d.slot === 'body') return gm; if (d.slot === 'light') return gmLight; if (d.slot === 'chrome') return gmDark; if (d.slot === 'glow') return glowMat;
+    if (d.skin >= 0 && SKINS[d.skin]) { const key = 'sk' + d.skin; if (MATS[key]) return MATS[key]; const k = SKINS[d.skin];
+      if (k.tex && !k.map && !k.mcOnly) k.map = skinTex(k.tex);
+      return (MATS[key] = new THREE.MeshMatcapMaterial({ color: k.map ? 0xffffff : k.body, map: k.map || null, matcap: matcapTex(k.mc || 'gloss'), side: THREE.DoubleSide })); }
+    const key = (d.fin || 'metal') + d.c; if (MATS[key]) return MATS[key];
+    if (d.fin === 'glow') return (MATS[key] = new THREE.MeshBasicMaterial({ color: d.c, side: THREE.DoubleSide }));
+    return (MATS[key] = new THREE.MeshMatcapMaterial({ color: d.c, matcap: matcapTex(d.fin === 'chrome' ? 'chrome' : d.fin === 'warm' ? 'matte' : 'gloss'), side: THREE.DoubleSide }));
+  }
+  const slugId = id => 'ws_' + String(id).split('--').pop().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+  function inject() {   // before FORM_LIST is built: designs become forms of their base
+    for (const D of LIST) { try {
+      const cid = CID[D.base]; if (!cid || !BASE[D.base]) continue; const fl = FORMS[cid] = FORMS[cid] || [];
+      const src = fl.find(f => f.id === D.form); const id = slugId(D.id || D.name); if (fl.some(f => f.id === id)) continue;
+      fl.push({ id, n: D.name, r: RN[D.rarity] || 1, t: D.t || 'Workshop build', c: src ? src.c.slice() : [], ws: D, hold: !!D.hold });
+    } catch (e) { console.warn('workshop', e); } }
+  }
+  const wsOf = (wid, lk) => { const f = formOf(wid, (lk || look(wid)).form); return f && f.ws ? f.ws : null; };
+  function apply(wid, lk, g) {   // after the base model is built: hide base meshes by visible order, add the parts
+    const D = wsOf(wid, lk); if (!D) return;
+    const hid = new Set(D.hidden || []); let i = 0; const vis = [];
+    g.traverse(o => { if (o.isMesh && o.visible) vis.push(o); });
+    for (const o of vis) { if (hid.has(i)) o.visible = false; i++; }
+    let muz = null; const flip = new THREE.Matrix4().makeScale(-1, 1, 1), bb = new THREE.Box3();
+    for (const d of D.parts || []) { const geo = geoOf(d.t), mat = partMat(d);
+      const m = new THREE.Mesh(geo, mat); m.position.fromArray(d.p); m.rotation.set(d.r[0], d.r[1], d.r[2]); m.scale.fromArray(d.s); m.userData.ws = 1; g.add(m);
+      if (d.mir) { m.updateMatrix(); const t = new THREE.Mesh(geo, mat); new THREE.Matrix4().multiplyMatrices(flip, m.matrix).decompose(t.position, t.quaternion, t.scale); t.userData.ws = 1; g.add(t); }
+      m.updateMatrix(); bb.copy(geo.boundingBox).applyMatrix4(m.matrix);   // a part in front of the bore (suppressor, brake) moves the flash forward
+      if (bb.min.y < 0.05 && bb.max.y > -0.01 && bb.min.x < 0.01 && bb.max.x > -0.01) muz = muz == null ? bb.min.z : Math.min(muz, bb.min.z); }
+    g.userData.wsMuz = muz;
+  }
+  function stats(wid, lk, s) {   // the design's numbers replace the base's, the player's slot parts still multiply on top
+    const D = wsOf(wid, lk); if (!D || !D.stats) return s; const B = BASE[wid], f = partFx(wid, lk || look(wid)), q = D.stats;
+    const k = x => +x || 0;
+    s.body = Math.round(k(q.body) * f.body); s.head = Math.round(B.head * k(q.body) / B.body * f.body); s.rate = k(q.rate) || B.rate;
+    s.mag = Math.round(k(q.mag) * f.mag); s.reload = +(k(q.reload) * f.reload).toFixed(2); s.range = Math.round(k(q.range) * f.range);
+    s.kick = +(k(q.kick) * f.kick).toFixed(2); const sp = k(q.s0) / B.s0; s.s0 = B.s0 * sp * f.spread; s.bl = B.bl * sp * f.spread; s.cap = B.cap * sp * f.spread;
+    s.hand = +(k(q.hand) * f.hand).toFixed(2); return s;
+  }
+  function statK(wid) {   // opponents thread: body DPS of the equipped form vs the base, 1 without a build and in the Ladder
+    try { if (typeof LD !== 'undefined' && LD && LD.act) return 1; } catch (e) {}
+    try { const D = wsOf(wid); if (!D || !D.stats) return 1; const B = BASE[wid]; return (D.stats.body / D.stats.rate) / (B.body / B.rate); } catch (e) { return 1; }
+  }
+  return { inject, apply, stats, statK, list: LIST };
+})();
+WS.inject();
+window.wsStatK = WS.statK;
 const FORM_LIST = [];
-for (const wid of IDS) for (const f of FORMS[CID[wid]] || []) FORM_LIST.push({ wid, form: f.id, name: f.n, r: f.r, t: f.t });
+for (const wid of IDS) for (const f of FORMS[CID[wid]] || []) FORM_LIST.push(Object.assign({ wid, form: f.id, name: f.n, r: f.r, t: f.t }, f.hold ? { hold: true } : {}));
 function formOf(wid, id) { return (FORMS[CID[wid]] || []).find(f => f.id === id) || null; }
 function ownForm(wid, id) { if (!id || id === 'base') return true; const o = (prog.gsF = prog.gsF || {})[wid]; return !!o && o.includes(id); }
 function giveForm(wid, id) { if (!formOf(wid, id)) return false; const F = prog.gsF = prog.gsF || {}; const o = F[wid] = F[wid] || []; if (o.includes(id)) return false; o.push(id); saveProg(); return true; }
@@ -23222,6 +23312,14 @@ function gcState() {
 function gcOff() { return typeof LD !== 'undefined' && LD && LD.act; }
 function gcStars(id) { try { return m3Star(id); } catch (e) { return 1; } }
 function gcGear(id) { return gcOff() || !id ? 0 : ddClamp((gcStars(id) - 1) / 9, 0, 1); }
+// workshop builds (weapons thread, Ivan 29.11 12:57): a build's body-DPS gain over its base also earns credit; +15 % (legendary
+// cap) counts as half of ★10. Only the credit and the kill / rating damping read it; the extra damage multiplier stays stars-only.
+function gcBuild(id) {
+  if (gcOff() || !id || typeof wsStatK !== 'function') return 0;
+  let k = 1; try { k = +wsStatK(id) || 1; } catch (e) {}
+  return ddClamp((k - 1) / 0.30, 0, 0.5);
+}
+function gcAll(id) { return ddClamp(gcGear(id) + gcBuild(id), 0, 1); }
 function gcHoney(id) { const n = (gcState().honey || {})[id] | 0; return n >= 3 ? 0.08 : n === 2 ? 0.05 : n === 1 ? 0.03 : 0; }
 // a new match: count down the fresh-star matches, then start them for guns that got a star since the last match
 function gcMatchStart() {
@@ -23231,7 +23329,7 @@ function gcMatchStart() {
   // the count-down above ran before the new ones: a fresh star counts 3, 2, 1 over its next three matches
   try { localStorage.setItem(GC_KEY, JSON.stringify(st)); } catch (e) {}
   GCR.sum = 0; GCR.t = 0;
-  const id = W && W.id; GCR.k = gcGear(id); GCR.c = 0.12 * GCR.k + (gcOff() ? 0 : gcHoney(id));   // from the first second
+  const id = W && W.id; GCR.k = gcAll(id); GCR.c = 0.12 * GCR.k + (gcOff() ? 0 : gcHoney(id));   // from the first second
 }
 function gcCredit() { return GCR.c; }
 {
@@ -23239,7 +23337,7 @@ function gcCredit() { return GCR.c; }
   ddTick = function (dt) {
     const r = tick0.apply(this, arguments);
     if (DD.S && GCR.S !== DD.S) { GCR.S = DD.S; gcMatchStart(); }
-    const id = W && W.id, k = gcGear(id), want = 0.12 * k + (gcOff() ? 0 : gcHoney(id));
+    const id = W && W.id, k = gcAll(id), want = 0.12 * k + (gcOff() ? 0 : gcHoney(id));
     GCR.k += ddClamp(k - GCR.k, -0.5 * dt, 0.5 * dt);                 // swaps ease in over a couple of seconds
     GCR.c += ddClamp(want - GCR.c, -0.05 * dt, 0.05 * dt);
     if (!(typeof matchOver !== 'undefined' && matchOver > 0)) { GCR.sum += GCR.k * dt; GCR.t += dt; diff = Math.max(0.05, diff - GCR.c); }
