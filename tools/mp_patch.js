@@ -116,6 +116,7 @@
     if (host) { for (const p of NET.npcs.values()) if (p.b) toAI(p.b); NET.npcs.clear(); fillRoom(); }
     else for (const b of bots.slice()) if (!b.net) toNpc(b);
     rebuildBoard();
+    if (!host) setTimeout(clockAsk, 50);
   }
   function elect() {                              // the earliest in the room among those in a match hosts the opponents
     let best = myPl() ? { id: myId(), si: since } : null;
@@ -145,6 +146,7 @@
     for (const p of [...NET.npcs.values()]) if (p.b) toAI(p.b);
     NET.npcs.clear();
     ON = false; NET.on = false; NET.host = false; NET.hostId = null;
+    clkOff = 0; clkHost = null; clkS = []; NET.clock = null;
     document.body.classList.remove('fxNetOn');
     try { AA_ONLINE = false; } catch (e) {}
     const back = savedMode && savedMode !== 'dm';
@@ -316,7 +318,27 @@
     } else if (m.type === 'ping') T && T.send('pong', { id: m.data.id }, m.from);
     else if (m.type === 'pong' && pings[m.data.id]) { NET.rtt = Math.round(performance.now() - pings[m.data.id]); delete pings[m.data.id]; }
     else if (m.type === 'bye') { const p = NET.peers.get(m.from); if (p) removePeer(p); }
+    else if (m.type === 'tq') { if (NET.host && T) T.send('ta', { id: m.data.id, c: m.data.c, h: window.netNow() }, m.from); }
+    else if (m.type === 'ta') clockSample(m);
   }
+  // ----- shared clock: window.netNow() is the host's clock in ms (Date.now() offline or before the first answer) -----
+  // guests ask the host every 2 s; of the last 6 answers the one with the shortest round trip sets the offset
+  let clkOff = 0, clkHost = null, clkS = [];
+  window.netNow = function () { return Date.now() + (ON ? clkOff : 0); };
+  function clockSample(m) {
+    if (NET.host || m.from !== NET.hostId) return;
+    const now = Date.now(), d = m.data, rtt = now - d.c;
+    if (!(rtt >= 0 && rtt < 3000) || typeof d.h !== 'number') return;
+    clkS.push({ rtt, off: d.h + rtt / 2 - now }); if (clkS.length > 6) clkS.shift();
+    let best = clkS[0]; for (const q of clkS) if (q.rtt < best.rtt) best = q;
+    clkOff = best.off; NET.clock = { off: Math.round(clkOff), rtt: best.rtt };
+  }
+  function clockAsk() {
+    if (!ON || !T || NET.host || !NET.hostId || !NET.peers.has(NET.hostId)) return;
+    if (clkHost !== NET.hostId) { clkHost = NET.hostId; clkS = []; }   // a new host: its clock, its samples (offset kept until the first answer)
+    T.send('tq', { id: Math.random().toString(36).slice(2, 8), c: Date.now() }, NET.hostId);
+  }
+  setInterval(clockAsk, 2000);
   const pings = {};
   setInterval(() => { if (!ON || !T || !NET.peers.size) return; const id = Math.random().toString(36).slice(2, 8); pings[id] = performance.now(); const p = NET.peers.values().next().value; T.send('ping', { id }, p.id); }, 2000);
 
