@@ -176,6 +176,29 @@
   window.__fxPaused = false;
   function applyAudio() { if (window.__fx) window.__fx.audio(audioOn && !paused); }
 
+  // Return from an ad (Ivan 29.11 18:05: «после рекламы … мёртвое»). Bridge keeps the game paused and muted
+  // while any source says so (platform, interstitial). If the host never sends the closing state or the
+  // resume, the frame hook stays frozen for good. So: 1.2 s after our ad gate has finished, a pause or mute
+  // still left on a visible page is lifted; and any tap or key on the game while paused lifts the pause
+  // (a player touching the game means nothing covers it). Each forced lift is counted in telemetry.
+  var adEndAt = 0, adOpenAt = 0, adFinishFn = null;
+  function unstick(why) {
+    var muteFromAd = !audioOn && Date.now() - adEndAt < 60000;
+    if (!paused && !muteFromAd) return;
+    paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
+    try { T.send('ad_resume_forced', { reason: why, game_version: '__FX_VER__' }); } catch (e) {}
+  }
+  function adEnded() {
+    adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
+    setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('timer'); }, 1200);
+  }
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () {
+      if (window.__fxAdOpen) { if (adOpenAt && Date.now() - adOpenAt > 1500 && adFinishFn) adFinishFn('tap'); return; }
+      if (paused && !document.hidden) unstick('tap');
+    }, true);
+  });
+
   function runGame() {
     var parked = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-fastrix"]'));
     var i = 0;
@@ -219,11 +242,11 @@
   // While it runs the platform pause freezes the game without opening our pause menu (window.__fxAdOpen).
   window.__fxAdGate = function (cb) {
     var B = window.bridge, done = false, t = null;
-    var finish = function () { if (done) return; done = true; clearTimeout(t); window.__fxAdOpen = false; try { B && B.advertisement.off && B.advertisement.off(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); } catch (e) {} cb(); };
+    var finish = function () { if (done) return; done = true; clearTimeout(t); window.__fxAdOpen = false; try { B && B.advertisement.off && B.advertisement.off(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, on); } catch (e) {} adEnded(); cb(); };
     var arm = function (ms) { clearTimeout(t); t = setTimeout(finish, ms); };
     var on = function (st) {
       if (st === 'loading') arm(8000);
-      else if (st === 'opened') { clearTimeout(t); t = setTimeout(finish, 90000); }
+      else if (st === 'opened') { clearTimeout(t); t = setTimeout(finish, 90000); adOpenAt = Date.now(); adFinishFn = function () { setTimeout(finish, 0); }; }
       else if (st === 'closed' || st === 'failed') setTimeout(finish, 150);
     };
     if (!B || !B.advertisement) return cb();

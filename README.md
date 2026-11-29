@@ -70,6 +70,7 @@ cdnjs и Google Fonts (требование 1.2.5), добавляет `<!doctyp
 - `match_started`, `match_ended`, `match_abandoned` (how: left|restart), `first_kill`, `tutorial_completed`, `level_up`,
   `chest_opened`, `meta_action` {action, coins_delta, gems_delta};
 - `error_occurred` {kind: js|rej|gl|asset, phase: load|menu|match}, до 12 за сессию;
+- `ad_resume_forced` {reason: timer|tap}: после рекламы пауза/звук Bridge остались включены и игра сняла их сама (1,2 с после конца рекламы на видимой странице или касание игры при паузе). Иван 29.11 18:05: зависание после Play again.
 - `performance_sample` раз в 30 с только в живом матче (контракт Playgama: fps_avg, fps_p10, перцентили кадра, кадры > 50…1000 мс,
   long tasks, память, счётчики ошибок окна). Ко всем событиям игры добавлены map, online, level, quality, device, game_version
   (`vNN+<коммит tools>`). Тест: scratchpad teltest.js (window.__fxTelTap — только для тестов).
