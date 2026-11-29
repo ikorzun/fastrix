@@ -128,7 +128,7 @@
   function enable() {
     if (ON) return; ON = true; NET.on = true; aloneMs = 0;
     try { AA_ONLINE = true; } catch (e) {}        // capped aim help (core v47 AA_ONLINE_CFG)
-    try { SLOWMO_ON = false; } catch (e) {}       // nobody slows the world for real people
+    // slow motion stays on (Ivan 29.11 10:56): it slows the computer opponents only, never real players
     try { mdInit(); savedMode = MD.mode; MD.mode = 'dm'; MD.cur = 'dm'; MD.win = null; MD.sc.A = 0; MD.sc.B = 0; } catch (e) {}
     try { if (typeof ldOff === 'function') ldOff(); } catch (e) {}   // core v66 Ladder is offline only
     document.body.classList.add('fxNetOn');
@@ -147,7 +147,6 @@
     ON = false; NET.on = false; NET.host = false; NET.hostId = null;
     document.body.classList.remove('fxNetOn');
     try { AA_ONLINE = false; } catch (e) {}
-    try { SLOWMO_ON = true; } catch (e) {}
     const back = savedMode && savedMode !== 'dm';
     try { if (savedMode) MD.mode = savedMode; MD.boardMode = null; _mdApply(); } catch (e) {}
     fillRoom();
@@ -288,7 +287,7 @@
     if (m.type === 'hi') { sendState(); return; } // answer at once: the newcomer is still counting 3-2-1
     if (m.type === 'st') {
       const d = m.data, p = peerFor(m.from, d.n);
-      p.last = performance.now(); p.si = d.si || 0; p.pl = d.pl == null ? 1 : d.pl;
+      p.last = performance.now(); p.si = d.si || 0; p.pl = d.pl == null ? 1 : d.pl; p.sm = +d.sm || 0;
       if (p.b && d.kk != null) { p.b.sk = d.kk; p.b.sd = d.dk; }   // its own score
       p.buf.push({ t: p.last, x: d.p[0], y: d.p[1], z: d.p[2], yw: d.y, w: d.w, dd: d.d, hp: d.hp, g: d.g });
       if (p.buf.length > 30) p.buf.shift();
@@ -333,7 +332,7 @@
     if (!T) return;
     const P = player.pos;
     T.send('st', { n: myName, p: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2)], y: +yaw.toFixed(3), w: W.id, d: deadT > 0 ? 1 : 0, hp: Math.max(0, Math.round(hp)), g: player.onGround ? 1 : 0, s: shots,
-      si: since, pl: myPl(), kk: meF ? meF.sk : 0, dk: meF ? meF.sd : 0 });
+      si: since, pl: myPl(), kk: meF ? meF.sk : 0, dk: meF ? meF.sd : 0, sm: mySlow() });
     shots = []; NET.sent++;
   }
   function sendBots() {                           // host: our opponents, with the shots they fired since the last packet
@@ -514,7 +513,7 @@
         camera.getWorldDirection(spotFwd);
         spotted = (dx * spotFwd.x + dy * spotFwd.y + dz * spotFwd.z) / sd > spotCos(sd);
       }
-      if (spotted) b.spotT = 6;
+      if (spotted) b.spotT = (typeof spotDur === 'function' ? spotDur() : 3);   // online spotting lasts 3 s (Ivan 29.11 10:56)
       b.spotT = (b.spotT || 0) - dt;
     }
   }
@@ -540,7 +539,20 @@
     const keep = bots.splice(0);
     if (NET.host) for (const b of keep) if (!b.net) bots.push(b);
     try { _updateBots(dt); } finally { bots.length = 0; bots.push(...keep); }
-    netTick(dt);
+    netTick(worldK > 0.01 ? dt / worldK : dt);    // the core passes world time; the network and the puppets run on real time
+  };
+  // slow motion online: whoever presses it slows the computer opponents, which the host runs, so the host
+  // takes the slowest wish in the room; real players, their puppets and the network keep real time
+  function mySlow() { try { return slowT > 0 ? SLOW_K : 0; } catch (e) { return 0; } }
+  let netK = 1, ownK = 1;
+  const _slowTick = slowTick;
+  slowTick = function (dt) {
+    if (netK < 1) worldK = ownK;                  // the core eases its own slow motion; the room's wish is laid on top
+    _slowTick(dt); ownK = worldK;
+    let want = 1;
+    if (ON && NET.host) for (const p of NET.peers.values()) if (p.sm > 0 && p.pl) want = Math.min(want, p.sm);
+    netK += (want - netK) * Math.min(1, dt * (want < netK ? 9 : 4)); if (Math.abs(netK - want) < 0.004) netK = want;
+    if (netK < worldK) worldK = netK;             // own vignette and sound stay with the one who pressed
   };
   // the menu stays open until the player presses «Play»; keep sending state anyway
   // and while the world stands still (menu, 3-2-1 countdown, pause) nobody runs the AI loop
