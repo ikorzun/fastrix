@@ -54,6 +54,34 @@ window.__fx = {
     if (rwState && rwState.after === 'menu') window.__fxAdOwed = false;
     return rc.apply(this, arguments);
   };
+  // Own analytics events (review of v75, item 6): where new players drop off. Bridge records game_ready, ads and
+  // sessions by itself; these are only what the game knows. Names stay fixed, values go into the data.
+  var A = function (name, data) { try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} };
+  var aMap = function () { try { return String(MAP) + (window.__fxDocks && MAP === 'arena' ? '_docks' : ''); } catch (e) { return ''; } };
+  var aMode = function () { try { return String(MD.mode || 'dm'); } catch (e) { return ''; } };
+  var aLvl = function () { try { return prog.lvl | 0; } catch (e) { return 0; } };
+  var aOn = function () { return !!(window.__net && window.__net.on); };
+  var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
+  if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
+    if (fresh) { aN++; if (!aT0) aT0 = Date.now(); A('match_started', { map: aMap(), mode: aMode(), match_n: aN, level: aLvl() }); } return r; }; }
+  var em2 = endMatch; endMatch = function () {
+    var was = matchOver > 0, r = em2.apply(this, arguments);
+    if (!was && matchOver > 0) try {
+      var place = typeof boardOrder === 'function' && meF ? boardOrder().indexOf(meF) + 1 : 0;
+      A('match_ended', { map: aMap(), mode: aMode(), online: aOn(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
+        duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN, level: aLvl() });
+    } catch (e) {}
+    return r;
+  };
+  if (typeof addXp === 'function') { var ax = addXp; addXp = function () { var l0 = aLvl(), r = ax.apply(this, arguments), l1 = aLvl(); if (l1 > l0) A('level_up', { level: l1 }); return r; }; }
+  if (typeof chOpenStart === 'function') { var co = chOpenStart; chOpenStart = function (i) { var t = ''; try { t = META.slots[i] ? META.slots[i].t : ''; } catch (e) {} var r = co.apply(this, arguments); if (t) A('chest_opened', { chest: String(t), source: 'slot', level: aLvl() }); return r; }; }
+  if (typeof chOpenFree === 'function') { var cf = chOpenFree; chOpenFree = function (t) { var r = cf.apply(this, arguments); A('chest_opened', { chest: String(t), source: 'free', level: aLvl() }); return r; }; }
+  setInterval(function () {
+    try {
+      if (!aFirstKill && meF && meF.sk > 0 && playing) { aFirstKill = true; A('first_kill', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0, match_n: aN, level: aLvl() }); }
+      var tut = !!(prog && prog.tut); if (aTut === false && tut) A('tutorial_completed', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0 }); aTut = tut;
+    } catch (e) {}
+  }, 1000);
   var fr = frame; frame = function () { if (window.__fxPaused) { requestAnimationFrame(frame); return; } return fr.apply(this, arguments); };
   var ia = initAudio; initAudio = function () { var r = ia.apply(this, arguments); if (window.__fxAudioOn === false && actx) { try { actx.suspend(); } catch (e) {} } return r; };
 })();
