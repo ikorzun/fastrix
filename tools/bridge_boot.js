@@ -44,7 +44,7 @@
     gs.textContent = 'html.' + GATE + ':root #fxLoad#fxLoad#fxLoad{visibility:hidden!important}html.' + GATE + ' body{background:#000}'
       + 'html.' + GATE + ' body>*:not(#loading-overlay):not([id^="bridge-"]){visibility:hidden!important}';
     (document.head || document.documentElement).appendChild(gs); } catch (e) {}
-  function openGate() { document.documentElement.classList.remove(GATE); }
+  function openGate() { document.documentElement.classList.remove(GATE); try { window.__fxT.mark('bridge_loader_gone'); } catch (e) {} }
   function afterBridgeLoader(cb) {
     var done = false, mo = null;
     var go = function () { if (done) return; done = true; if (mo) mo.disconnect(); openGate(); cb(); };
@@ -55,6 +55,121 @@
       mo.observe(document.body, { childList: true }); } catch (e) {}
     setTimeout(go, 8000);                          // never wait longer than that (slow phones stretch Bridge's timers)
   }
+
+  // ---- Telemetry (Ivan 29.11 12:19: see where players drop off, how the game loads, errors, FPS) ----
+  // Session-level, so it lives through arena switches; the game-side hooks (build.py HOOKS_JS) feed it.
+  // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
+  // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
+  var T = window.__fxT = (function () {
+    var t0 = performance.now(), VER = '__FX_VER__', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
+    var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
+    function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
+    function dev() { try { var B = window.bridge; return String((B && B.device && B.device.type) || ''); } catch (e) { return ''; } }
+    function ctx() { var o = {}; try { o = api.ctx() || {}; } catch (e) {} o.device = dev(); o.game_version = VER; return o; }
+    function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
+    function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
+    api.send = function (name, data) { send(name, merge(ctx(), data || {})); };
+    api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
+
+    // errors: one event per error up to 12 a session, counts per window in performance_sample
+    function err(kind) {
+      win[kind] = (win[kind] || 0) + 1;
+      if (errN >= ERR_CAP) return; errN++;
+      send('error_occurred', { kind: kind, phase: phase(), device: dev(), game_version: VER });
+    }
+    addEventListener('error', function (e) {
+      var t = e && e.target; if (t && t !== window && t.nodeType === 1) {   // a failed file; an <img> with an empty src (the page's own URL) is not one
+        var u = String(t.currentSrc || t.src || t.href || ''), pg = location.href.split('#')[0];
+        if (u && u.split('#')[0] !== pg && u.indexOf('data:') !== 0 && /^(IMG|SCRIPT|LINK|AUDIO|VIDEO|SOURCE)$/.test(t.tagName)) err('asset'); return; }
+      err('js');
+    }, true);
+    addEventListener('unhandledrejection', function () { err('rej'); });
+    document.addEventListener('webglcontextlost', function () { err('gl'); }, true);
+
+    // player-level state in the save: funnel steps done, sessions, first and last day
+    function day() { return Math.floor(Date.now() / 864e5); }
+    function telSave() { try { store.setItem('fxTel', JSON.stringify(tel)); } catch (e) {} }
+    api.init = function () {
+      if (telReady) return;
+      try { tel = JSON.parse(store.getItem('fxTel') || 'null'); } catch (e) { tel = null; }
+      if (!tel || typeof tel !== 'object') {
+        var vet = 0; try { var p = JSON.parse(store.getItem('arenaProg') || 'null'); vet = p && (p.lvl | 0) > 1 ? 1 : 0; } catch (e) {}
+        tel = { f: {}, s: 0, d0: day(), dl: day(), ms: 0, mc: 0, vet: vet };   // vet: played before telemetry, no newbie funnel
+      }
+      var d = day(), since = d - (tel.dl || d); tel.s = (tel.s | 0) + 1;
+      send('session_started', { session_n: Math.min(tel.s, 100), days_since_first: Math.min(d - (tel.d0 || d), 90), days_since_last: Math.min(since, 90), device: dev(), game_version: VER });
+      if (tel.s > 1 && since >= 1) api.step('returned_next_day');
+      tel.dl = d; telReady = true; telSave();
+    };
+    var STEPS = ['menu_shown', 'match1_started', 'tut_move', 'tut_look', 'tut_shoot', 'tut_jump', 'tut_goal', 'tutorial_done',
+      'first_kill', 'match1_completed', 'match2_started', 'match2_completed', 'match5_completed', 'returned_next_day'];
+    api.step = function (id) {
+      if (!telReady || tel.vet || tel.f[id]) return; var i = STEPS.indexOf(id); if (i < 0) return;
+      tel.f[id] = 1; telSave(); api.send('progression_completed', { step_id: id, step_index: i + 1 });
+    };
+    api.matchStart = function (info) {
+      api.n++; if (telReady) { tel.ms = (tel.ms | 0) + 1; telSave(); }
+      if (api.match && !api.match.end) api.send('match_abandoned', { how: 'restart', sec: Math.round((Date.now() - api.match.t) / 1000), match_n: api.match.n });
+      api.match = { t: Date.now(), n: api.n, end: false };
+      if (telReady && tel.ms === 1) api.step('match1_started'); if (telReady && tel.ms === 2) api.step('match2_started');
+      return api.n;
+    };
+    api.matchEnd = function () {
+      if (api.match) api.match.end = true; if (!telReady) return; tel.mc = (tel.mc | 0) + 1; telSave();
+      if (tel.mc === 1) api.step('match1_completed'); if (tel.mc === 2) api.step('match2_completed'); if (tel.mc === 5) api.step('match5_completed');
+    };
+    addEventListener('pagehide', function () {
+      if (!window.__fxReady) { send('load_abandoned', { stage: lastMark, sec: Math.round((performance.now() - t0) / 1000), device: dev(), game_version: VER }); return; }
+      if (api.match && !api.match.end && phase() === 'match') api.send('match_abandoned', { how: 'left', sec: Math.round((Date.now() - api.match.t) / 1000), match_n: api.match.n });
+    });
+
+    // loading: one event when the menu is usable, with the time of each stage since the page started
+    api.loaded = function () {
+      api.mark('ready');
+      send('load_completed', { bridge_init_ms: marks.bridge_init | 0, save_ms: marks.save_loaded | 0, scripts_ms: marks.scripts_run | 0,
+        loader_gone_ms: marks.bridge_loader_gone | 0, ready_ms: marks.ready | 0, returning: tel && tel.s > 1 ? 1 : 0, device: dev(), game_version: VER });
+      api.step('menu_shown');
+    };
+
+    // tutorial steps, read from the coach on screen (patch74t): 1 move, 2 look, 3 shoot, 4 jump, then the goal
+    var TUT = [null, 'tut_move', 'tut_look', 'tut_shoot', 'tut_jump', 'tut_goal'];
+    setInterval(function () {
+      if (!telReady || tel.vet) return;
+      var el = document.getElementById('fxCoach'); if (!el || !el.classList.contains('on')) return;
+      var k = el.classList.contains('goal') ? 5 : parseInt((el.querySelector('.n b') || {}).textContent, 10) || 0;
+      for (var j = 1; j <= k && j < TUT.length; j++) api.step(TUT[j]);
+    }, 500);
+
+    // performance_sample: frames during visible, unpaused gameplay only, one aggregate about every 30 s
+    var ft = [], wStart = performance.now(), active = 0, prev = 0, lt = { n: 0, ms: 0, max: 0 };
+    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { lt.n++; lt.ms += e.duration; if (e.duration > lt.max) lt.max = e.duration; }); }).observe({ type: 'longtask', buffered: false }); lt.ok = true; } catch (e) {}
+    function live() { try { return window.__fxReady && !document.hidden && !window.__fxPaused && !window.__fxAdOpen && document.body.classList.contains('playing'); } catch (e) { return false; } }
+    function pct(a, p) { if (!a.length) return 0; var i = Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1)))); return a[i]; }
+    function flush(now) {
+      var n = ft.length, wnd = now - wStart;
+      if (n >= 30 && active >= 5000) {
+        var s = ft.slice().sort(function (a, b) { return a - b; }), sum = 0, o = [0, 0, 0, 0, 0], fps = [];
+        for (var i = 0; i < n; i++) { var d = ft[i]; sum += d; if (d > 50) o[0]++; if (d > 100) o[1]++; if (d > 250) o[2]++; if (d > 500) o[3]++; if (d > 1000) o[4]++; fps.push(1000 / d); }
+        fps.sort(function (a, b) { return a - b; });
+        var r = function (x) { return Math.round(x * 10) / 10; };
+        var data = { target_fps: 60, window_ms: Math.round(wnd), active_ms: Math.round(active), frame_count: n, fps_avg: r(n * 1000 / sum), fps_p10: r(pct(fps, 0.1)),
+          frame_time_p50_ms: r(pct(s, 0.5)), frame_time_p95_ms: r(pct(s, 0.95)), frame_time_p99_ms: r(pct(s, 0.99)), frame_time_max_ms: r(s[n - 1]),
+          frames_over_50ms: o[0], frames_over_100ms: o[1], frames_over_250ms: o[2], frames_over_500ms: o[3], frames_over_1000ms: o[4],
+          js_error_count: win.js, unhandled_rejection_count: win.rej, webgl_context_loss_count: win.gl, asset_load_error_count: win.asset };
+        if (lt.ok) { data.long_task_count = lt.n; data.long_task_total_ms = Math.round(lt.ms); data.long_task_max_ms = Math.round(lt.max); }
+        try { if (performance.memory) { data.memory_used_mb = Math.round(performance.memory.usedJSHeapSize / 1048576); data.memory_measurement_supported = true; data.memory_measurement_type = 'js_heap'; } } catch (e) {}
+        api.send('performance_sample', data);
+      }
+      ft = []; active = 0; wStart = now; lt.n = 0; lt.ms = 0; lt.max = 0; win = { js: 0, rej: 0, gl: 0, asset: 0 };
+    }
+    (function tick(now) {
+      if (live()) { if (prev) { var d = now - prev; ft.push(d); active += d; } prev = now; } else prev = 0;   // a gap while not live is never a frame
+      if (now - wStart >= 30000) flush(now);
+      requestAnimationFrame(tick);
+    })(performance.now());
+    return api;
+  })();
 
   // Game hooks (window.__fx) are defined at the end of the game script.
   var paused = false, audioOn = true;
@@ -73,6 +188,7 @@
   }
 
   function started() {
+    T.mark('scripts_run');
     applyAudio();
     var B = window.bridge;
     try {
@@ -89,6 +205,7 @@
     var ready = function () {
       if (sent) return; sent = true;
       try { B.platform.sendMessage('game_ready'); window.__fxReady = true; } catch (e) { console.warn('[fastrix] game_ready failed', e); }
+      try { T.loaded(); } catch (e) {}
     };
     (function wait() {
       if ((window.__fxL && window.__fxL.on) && Date.now() - t0 < 12000) { setTimeout(wait, 100); return; }
@@ -145,14 +262,16 @@
         try { var dt = B.device.type; if (dt) window.__fxTouch = (dt === 'mobile' || dt === 'tablet'); } catch (e) {}
         audioOn = B.platform.isAudioEnabled !== false;
         setupRewarded(B);
+        T.mark('bridge_init');
         return B.storage.get([SAVE_KEY]);
       })
       .then(function (v) {
         var raw = Array.isArray(v) ? v[0] : v;
         if (raw) { try { var o = typeof raw === 'string' ? JSON.parse(raw) : raw; if (o && typeof o === 'object') store._d = o; } catch (e) {} }
+        T.mark('save_loaded'); try { T.init(); } catch (e) {}
       })
       .catch(function (e) { console.warn('[fastrix] bridge init/storage failed', e); })
-      .then(function () { afterBridgeLoader(function () {}); runGame(); });
+      .then(function () { try { T.init(); } catch (e) {} afterBridgeLoader(function () {}); runGame(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

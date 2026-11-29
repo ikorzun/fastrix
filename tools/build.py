@@ -17,7 +17,7 @@ no external resources) and checks the result; it never edits game code.
   - reports anything still loaded from the network and other known blockers
   - writes out_dir/ and out_dir.zip (index.html at the archive root)
 """
-import os, re, shutil, sys, zipfile
+import subprocess, os, re, shutil, sys, zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(HERE, 'vendor')
@@ -29,6 +29,7 @@ EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)
 BRIDGE_CDN = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
+GAME_VER = 'dev'
 # Names the hooks rely on in the main game script; the build stops if one is gone.
 HOOK_NAMES = ('function endMatch', 'function frame', 'function initAudio', 'function showStart',
               'function rwCollect', 'rwState', 'rw', 'playing', 'matchOver', 'actx')
@@ -56,30 +57,45 @@ window.__fx = {
   };
   // Own analytics events (review of v75, item 6): where new players drop off. Bridge records game_ready, ads and
   // sessions by itself; these are only what the game knows. Names stay fixed, values go into the data.
-  var A = function (name, data) { try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} };
+  var T = window.__fxT || null;
+  var A = function (name, data) { try { if (T) return T.send(name, data); var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} };
   var aMap = function () { try { return String(MAP) + (window.__fxDocks && MAP === 'arena' ? '_docks' : ''); } catch (e) { return ''; } };
   var aMode = function () { try { return String(MD.mode || 'dm'); } catch (e) { return ''; } };
   var aLvl = function () { try { return prog.lvl | 0; } catch (e) { return 0; } };
   var aOn = function () { return !!(window.__net && window.__net.on); };
+  if (T) T.ctx = function () { var o = { map: aMap(), online: aOn(), level: aLvl() }; try { o.quality = String(TQ.tier || ''); } catch (e) {} return o; };
   var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
   if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
-    if (fresh) { aN++; if (!aT0) aT0 = Date.now(); A('match_started', { map: aMap(), mode: aMode(), match_n: aN, level: aLvl() }); } return r; }; }
+    if (fresh) { aN = T ? T.matchStart() : aN + 1; if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }
   var em2 = endMatch; endMatch = function () {
     var was = matchOver > 0, r = em2.apply(this, arguments);
     if (!was && matchOver > 0) try {
       var place = typeof boardOrder === 'function' && meF ? boardOrder().indexOf(meF) + 1 : 0;
-      A('match_ended', { map: aMap(), mode: aMode(), online: aOn(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
-        duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN, level: aLvl() });
+      A('match_ended', { mode: aMode(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
+        duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN });
+      if (T) T.matchEnd();
     } catch (e) {}
     return r;
   };
   if (typeof addXp === 'function') { var ax = addXp; addXp = function () { var l0 = aLvl(), r = ax.apply(this, arguments), l1 = aLvl(); if (l1 > l0) A('level_up', { level: l1 }); return r; }; }
-  if (typeof chOpenStart === 'function') { var co = chOpenStart; chOpenStart = function (i) { var t = ''; try { t = META.slots[i] ? META.slots[i].t : ''; } catch (e) {} var r = co.apply(this, arguments); if (t) A('chest_opened', { chest: String(t), source: 'slot', level: aLvl() }); return r; }; }
-  if (typeof chOpenFree === 'function') { var cf = chOpenFree; chOpenFree = function (t) { var r = cf.apply(this, arguments); A('chest_opened', { chest: String(t), source: 'free', level: aLvl() }); return r; }; }
+  if (typeof chOpenStart === 'function') { var co = chOpenStart; chOpenStart = function (i) { var t = ''; try { t = META.slots[i] ? META.slots[i].t : ''; } catch (e) {} var r = co.apply(this, arguments); if (t) A('chest_opened', { chest: String(t), source: 'slot' }); return r; }; }
+  if (typeof chOpenFree === 'function') { var cf = chOpenFree; chOpenFree = function (t) { var r = cf.apply(this, arguments); A('chest_opened', { chest: String(t), source: 'free' }); return r; }; }
+  // meta actions (telemetry 29.11): a call counts as done when it saved progress or moved coins/gems; nope() paths do neither
+  if (typeof saveProg === 'function') { var svp = saveProg; saveProg = function () { if (T) T.saves++; return svp.apply(this, arguments); }; }
+  var META_ACT = { skinBuy: 'skin_buy', whSpin: 'wheel_spin', lgClaim: 'login_reward', q4Claim: 'quest_claim',
+    s4Buy: 'shop_buy', m5Claim: 'pass_claim', m5Buy: 'pass_premium_buy', w6Buy: 'shop_roll_buy', s6Craft: 'craft', s6Claim: 'collection_set_claim',
+    m3Up: 'weapon_star_up', ngUp: 'grenade_star_up', kfEquip: 'killfx_equip' };
+  var metaWrap = function (fn, id) { return function () {
+    var c0 = 0, g0 = 0, s0 = T ? T.saves : 0; try { c0 = coins; g0 = gems; } catch (e) {}
+    var r = fn.apply(this, arguments);
+    try { var dc = coins - c0, dg = gems - g0; if ((T && T.saves !== s0) || dc || dg) A('meta_action', { action: id, coins_delta: dc | 0, gems_delta: dg | 0 }); } catch (e) {}
+    return r; }; };
+  for (var mk in META_ACT) { try { if (typeof eval(mk) === 'function') eval(mk + ' = metaWrap(' + mk + ', META_ACT[mk])'); } catch (e) {} }
+  if (typeof window.gsBuyForm === 'function' && !window.gsBuyForm.__fxT) { window.gsBuyForm = metaWrap(window.gsBuyForm, 'weapon_form_buy'); window.gsBuyForm.__fxT = 1; }   // the weapon constructor keeps buyForm private
   setInterval(function () {
     try {
-      if (!aFirstKill && meF && meF.sk > 0 && playing) { aFirstKill = true; A('first_kill', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0, match_n: aN, level: aLvl() }); }
-      var tut = !!(prog && prog.tut); if (aTut === false && tut) A('tutorial_completed', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0 }); aTut = tut;
+      if (!aFirstKill && meF && meF.sk > 0 && playing) { aFirstKill = true; A('first_kill', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0, match_n: aN }); if (T) T.step('first_kill'); }
+      var tut = !!(prog && prog.tut); if (aTut === false && tut) { A('tutorial_completed', { sec: aT0 ? Math.round((Date.now() - aT0) / 1000) : 0 }); if (T) T.step('tutorial_done'); } aTut = tut;
     } catch (e) {}
   }, 1000);
   var fr = frame; frame = function () { if (window.__fxPaused) { requestAnimationFrame(frame); return; } return fr.apply(this, arguments); };
@@ -124,7 +140,7 @@ def inject_bridge(html):
     tail = re.search(r'\}\s*\)\s*\(\s*\)\s*;?\s*$', main)
     main = main[:tail.start()] + HOOKS_JS + main[tail.start():] if tail else main + HOOKS_JS
     html = html[:a] + main + html[b:]
-    boot = open(BOOT_JS, encoding='utf-8').read()
+    boot = open(BOOT_JS, encoding='utf-8').read().replace('__FX_VER__', GAME_VER)
     head = '<script src="%s"></script>\n<script>%s</script>\n' % (BRIDGE_CDN, boot)
     html = re.sub(r'<head>\s*', lambda m: m.group(0) + head, html, count=1)
     html = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % STORE_TITLE, html, count=1)
@@ -140,6 +156,11 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     use_bridge = '--no-bridge' not in sys.argv
     src = args[0]
+    global GAME_VER   # telemetry game_version: arena version from the file name + tools commit, e.g. v80+e6ab95a
+    mv = re.search(r'_v(\d+[a-z]?)\.html$', os.path.basename(src))
+    try: rev = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception: rev = ''
+    GAME_VER = ('v' + mv.group(1) if mv else 'dev') + ('+' + rev if rev else '')
     out = args[1] if len(args) > 1 else os.path.join(HERE, 'dist')
     html = open(src, encoding='utf-8').read()
 

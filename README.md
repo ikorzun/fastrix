@@ -56,5 +56,17 @@ cdnjs и Google Fonts (требование 1.2.5), добавляет `<!doctyp
 сеть и чужие игроки идут в реальном времени, виньетка и звук только у нажавшего. Подсветка соперников
 в онлайне 3 с (`spotDur()` ядра, иначе 3).
 
-Свои события аналитики Playgama (`build.py`, хуки): `match_started`, `match_ended` (место, убийства,
-длительность, онлайн), `first_kill`, `chest_opened`, `level_up`, `tutorial_completed`.
+Телеметрия (Иван 29.11 12:19, `bridge_boot.js` window.__fxT + хуки `build.py`), всё через `bridge.analytics.send`,
+фиксированные имена, без текстов, адресов и id. Playgama сама шлёт сессии, game_ready, gameplay_30s/60s, рекламу, комнаты.
+- `session_started` (session_n, days_since_first, days_since_last), `load_completed` (мс этапов: bridge_init, save, scripts,
+  loader_gone, ready), `load_abandoned` (stage, sec) — ушёл до меню;
+- воронка новичка `progression_completed` {step_id, step_index}: menu_shown, match1_started, tut_move, tut_look, tut_shoot,
+  tut_jump, tut_goal, tutorial_done, first_kill, match1_completed, match2_started, match2_completed, match5_completed,
+  returned_next_day (один раз на игрока; игроки до телеметрии с уровнем > 1 в воронку не идут);
+- `match_started`, `match_ended`, `match_abandoned` (how: left|restart), `first_kill`, `tutorial_completed`, `level_up`,
+  `chest_opened`, `meta_action` {action, coins_delta, gems_delta};
+- `error_occurred` {kind: js|rej|gl|asset, phase: load|menu|match}, до 12 за сессию;
+- `performance_sample` раз в 30 с только в живом матче (контракт Playgama: fps_avg, fps_p10, перцентили кадра, кадры > 50…1000 мс,
+  long tasks, память, счётчики ошибок окна). Ко всем событиям игры добавлены map, online, level, quality, device, game_version
+  (`vNN+<коммит tools>`). Тест: scratchpad teltest.js (window.__fxTelTap — только для тестов).
+
