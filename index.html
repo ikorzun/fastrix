@@ -8703,7 +8703,7 @@ if (MAP === 'arena') (function railway() {
   // a stop of TS s at the centre (hop on), on into the other wall, a wait of TW s, back the other way.
   const TW = 5, TS = 3, DC = S + 0.3 + T.len / 2, DR = 2 * S + 0.8 + T.len, HC = TW + TS + DR / T.v;
   const trainClock = () => {
-    const tt = Date.now() / 1000, k = Math.floor(tt / HC), u = tt - k * HC, dir = (k % 2) ? -1 : 1;
+    const tt = (typeof window.netNow === 'function' ? window.netNow() : Date.now()) / 1000, k = Math.floor(tt / HC)   /* patch85n: room clock online */, u = tt - k * HC, dir = (k % 2) ? -1 : 1;
     if (u < TW) {
       if (T.st !== 'wait') { T.st = 'wait'; g.visible = false; g.position.x = -S - 400; T.horn = 0; place(); }
       T.dir = dir; T.t = TW - u; signals(T.t < 4);
