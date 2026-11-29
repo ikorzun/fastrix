@@ -22921,6 +22921,20 @@ html:root body:is(#v78z#v78z#v78z#v78z#v78z, body) #lobby.v76mh :is(#chRow, #map
     try { tryOn(r, () => { try { chOpenClose(); } catch (e) {} }); } catch (e) {} return v; };
 })();
 
+
+/* v79a: the try-on card fits low landscape screens */
+(function () { const st = document.createElement('style'); st.id = 'v79a'; st.textContent = `@media (max-height: 520px) {
+  #chOpen .stg.v78on { gap: 6px !important; max-height: calc(100vh - 20px); box-sizing: border-box; }
+  #chOpen .stg.v78on > .mini { display: none !important; }
+  #chOpen .stg.v78on > .cnt { margin: 0 !important; }
+  #chOpen .stg.v78on .chc.v78t { min-height: 0 !important; padding: 8px 12px 10px !important; gap: 2px !important; }
+  #chOpen .stg.v78on .chc.v78t > .v78w { width: auto !important; max-width: 100%; height: min(150px, 34vh) !important; margin: 0 auto !important; }
+  #chOpen .stg.v78on .chc.v78t.v78b > :first-child { transform: none !important; margin: 4px 0 !important; }
+  #chOpen .stg.v78on .chc.v78t b { font-size: 22px !important; line-height: 26px !important; }
+  #chOpen .stg.v78on .v78k { margin-top: 2px !important; }
+  #chOpen .stg.v78on .v78k > button { min-height: 48px !important; }
+}`; document.head.appendChild(st); })();
+
 frame();
 })();
 </script>
