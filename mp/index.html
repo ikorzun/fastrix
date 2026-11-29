@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v85+6015df6', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v86+6015df6', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -190,7 +190,7 @@
     var muteFromAd = !audioOn && Date.now() - adEndAt < 60000;
     if (!paused && !muteFromAd) return;
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v85+6015df6' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v86+6015df6' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -426,7 +426,7 @@ html:root body.touch.hudm #hudv #aimBtn { left: calc(50% - 38px - 2 * (var(--ds-
    Switching the language saves it and reloads the page. */
 (function () {
   if (window.__i18n) return;
-  var D = {"ДВОЙНОЙ СЛАЙД":"DOUBLE SLIDE","Подкат, ещё нажатие в подкате: двойной слайд, в воздухе рывок":"Slide, press again while sliding for a double slide, dash in the air","Надеть":"Equip","Закрыть":"Close","Новое!":"New!","Ещё матч":"Play again","Ещё арены":"More arenas","Не хватает монет на возрождение":"Not enough coins to respawn now","оборотов":"spins","оборота":"spins","оборот":"spin","Доки":"Docks","гавань, контейнеры":"harbour, containers","Пять побед":"Five Wins","10 + 1 в подарок":"10 + 1 free","нажми, чтобы начать":"tap to start","WASD — двигайся":"WASD to move","Мышь — осмотрись":"Move the mouse to look around","Клик — огонь":"Click to shoot","Пробел — прыжок":"Space to jump","Левый палец — двигайся":"Left thumb to move","Правый палец — осмотрись":"Right thumb to look around","Держи кнопку огня — стреляй":"Hold the fire button to shoot","Наведи прицел на соперника: оружие стреляет само":"Aim at an opponent: the weapon fires by itself","Кнопка прыжка — прыгай":"Tap the jump button to jump","Больше всех убийств к концу времени — победа":"Most kills when the time runs out wins","Синие — твоя команда. Побеждай красных":"Blue is your team. Beat the red team","Убей каждым оружием, чтобы подняться по Лесенке":"Get a kill with each weapon to climb the Ladder","Дезматч: побеждает тот, у кого больше всего убийств через 8 минут.":"Deathmatch: whoever has the most kills after 8 minutes wins.","Дезматч: побеждает тот, у кого больше всего убийств через 8 минут. Выбитый соперник роняет аптечку и монеты.":"Deathmatch: whoever has the most kills after 8 minutes wins. A knocked-out opponent drops a medkit and coins.","СВОЯ ГРАНАТА РАНИЛА!":"YOUR GRENADE HIT YOU!","Солнцепёк":"Sunbake","пустынный город":"desert town","По северной улице ходит караван верблюдов: на нём можно прокатиться, а стоящих на пути он расталкивает.":"A camel caravan walks the north street: you can ride it, and it shoves whoever stands in its way.","Батуты ведут на башни у ворот, на акведук и на крыши, а с крыши на водонапорную башню.":"Pads take you onto the gate towers, the aqueduct and the roofs, and from a roof up the water tower.","Помощь в прицеливании":"Aim assist","Батуты у мишки ведут к нему на колени, а оттуда на голову.":"The pads by the teddy take you onto its lap and from there up to its head.","Чёртик из коробки раз в 15 секунд подбрасывает того, кто стоит на крышке.":"Every 15 seconds the jack-in-the-box throws whoever stands on its lid.","Выстрел":"Shot","Лазурь":"Azure","Токсин":"Toxin","Неон-розовый":"Hot Pink","Пустота":"Void","Инферно":"Inferno","Мороз":"Frost","Радуга":"Rainbow","Конфетти":"Confetti","Нужно ★5 у этого оружия":"Needs ★5 on this weapon","Эффект":"Effect","Аура":"Aura","Голограмма":"Hologram","Плазма":"Plasma","Пиксельная волна":"Pixel Wave","Огненный корпус":"Fire Coat","Звёздная пыль":"Stardust","Пиксельное пламя":"Pixel Flame","Молнии":"Lightning","Аура мастера":"Master Aura","Нужно ★3 у этого оружия":"Needs ★3 on this weapon","Нужно ★10 у этого оружия":"Needs ★10 on this weapon","Из сундуков и пропуска":"From chests and the pass","Нужно":"Needs","у этого оружия":"on this weapon","Заводная жесть":"Wind-Up Tin","Пластилин":"Modeling Clay","Конструктор":"Toy Bricks","Плюш":"Plush","Конвейер игрушек":"Toy Conveyor","Деревянная игрушка":"Painted Wood","Подарочная бумага":"Gift Wrap","Часовой механизм":"Clockwork","Конфетти-бум":"Confetti Blast","Гаечный ключ":"Wrench","Шестерёнка":"Cog","Мишка":"Teddy","Бантик":"Bow","Звёздочка":"Star","Попрыгун из коробки":"Jack-in-the-Box","Заводной ключик":"Wind-Up Key","Резиновая уточка":"Rubber Duck","Мячик-попрыгунчик":"Bouncy Ball","Мини-подарок":"Tiny Gift","Йо-йо":"Yo-yo","Кубик":"Cube","Матрёшка":"Nesting dolls","Пиньята":"Piñata","Сезон 1 · Игрушечная фабрика":"Season 1 · Toy Factory","Игрушечная фабрика":"Toy Factory","Сезон 1":"Season 1","Декор":"Decor","Наклейка":"Sticker","Брелок":"Keychain","Нет":"None","Награда сезона":"Season reward","Нажми, чтобы надеть на оружие в руках":"Tap to put it on the weapon in hand","Для этого оружия декора нет":"No decor for this weapon","Наклейки":"Stickers","Брелоки":"Keychains","Загружаю игру…":"Loading game…","Загружаю арену…":"Loading arena…","Загружаю движок…":"Loading engine…","Загружаю звуки…":"Loading sounds…","Загружаю модели…":"Loading models…","Загружаю оружие…":"Loading weapons…","Загружаю персонажей…":"Loading characters…","Загрузка…":"Loading…","загрузка…":"loading…","Готовлю эффекты…":"Preparing effects…","Прогреваю эффекты…":"Warming up effects…","Рисую интерфейс…":"Drawing the interface…","Рисую портреты…":"Drawing portraits…","Строю арену…":"Building the arena…","Новый матч…":"New match…","В меню…":"To menu…","Секунду":"One sec","Готово!":"Done!","Совет":"Tip","Играть":"Play","Играть:":"Play:","Бой":"Battle","Арсенал":"Arsenal","Настройки":"Settings","Магазин":"Shop","Задания":"Quests","Скины":"Skins","Эмодзи":"Emoji","Оружие":"Weapons","Меню":"Menu","В меню":"Menu","Назад":"Back","Закрыть":"Close","Продолжить":"Continue","Выйти":"Leave","Выйти из матча":"Leave match","Выйти из матча?":"Leave the match?","Остаться":"Stay","Отмена":"Cancel","Награда за матч сгорит.":"You will lose the reward for this match.","Пауза":"Pause","пауза":"pause","Бой стоит, пока ты здесь":"The match is on hold while you are here","· дезматч · бой стоит":"· deathmatch · on hold","Как играть":"How to play","Управление и правила":"Controls and rules","Помощь":"Assist","Управление":"Controls","Сбросить":"Reset","Сбросить прогресс":"Reset progress","Сбросить прогресс?":"Reset progress?","Уровень, монеты, кристаллы, оружие и задания начнутся заново.":"Level, coins, gems, weapons and quests will start over.","Выбрать":"Select","Взять":"Take","Взять в руки":"Equip","В руках":"In hand","Купить ·":"Buy ·","Купить за":"Buy for","Купить можно в Арсенале, в меню":"You can buy it in the Arsenal, in the menu","Не хватает":"Need","Ещё":"Need","НОВОЕ":"NEW","Новое":"New","Летят":"Equipped","Уже летят":"Equipped","Послушать":"Listen","Потяни, чтобы повернуть":"Drag to rotate","Забрать":"Claim","×2 за рекламу":"×2 for an ad","×2 получено":"×2 claimed","ЕЩЁ МАТЧ":"PLAY AGAIN","НАГРАДЫ":"REWARDS","ОПЫТ":"XP","Топ-10":"Top 10","Лидер":"Leader","Ты":"You","Ты сам":"Yourself","Игрок":"Player","2-й":"2nd","Монеты":"Coins","Монеты:":"Coins:","МОНЕТЫ":"COINS","Кристаллы":"Gems","КРИСТАЛЛЫ":"GEMS","Звук":"Sound","Звуки":"Sounds","Музыка":"Music","Включить звук":"Sound on","Выключить звук":"Sound off","Вибрация":"Vibration","Графика":"Graphics","Графика:":"Graphics:","Стиль":"Style","Качество":"Quality","Кнопки":"Buttons","Чувствительность":"Sensitivity","Прицеливание":"Aim assist","Движение":"Movement","Микс":"Mix","микс":"mix","Пиксели":"Pixels","Обычная":"Plain","обычная":"plain","пиксель-чернила":"pixel ink","Авто":"Auto","Плавно":"Smooth","Красиво":"Pretty","Мелкие":"Fine","Средние":"Medium","Крупные":"Coarse","Малые":"Small","Большие":"Large","Сильно":"Strong","Мягко":"Soft","Выкл":"Off","вкл":"on","выкл":"off","Тест: всё оружие":"Test: all weapons","Поверни устройство горизонтально":"Turn your device sideways","Кликни мышкой, чтобы управлять":"Click to take control","Клик!":"Click!","Погнали!":"Let's go!","3D-модели: Quaternius, Kay Lousberg, gobkit (CC0). Эмодзи: Fluent Emoji © Microsoft (MIT). Шрифты: Bangers, Nunito, Fira Sans Extra Condensed (SIL OFL 1.1).":"3D models: Quaternius, Kay Lousberg, gobkit (CC0). Emoji: Fluent Emoji © Microsoft (MIT). Fonts: Bangers, Nunito, Fira Sans Extra Condensed (SIL OFL 1.1).","Арена":"Arena","Бункер":"Bunker","Детская":"Playroom","Арены: нажми, чтобы начать бой":"Arenas: tap one to start a match","открытая, батуты":"open, trampolines","ближний бой":"close quarters","огромная комната":"a giant room","Дезматч":"Deathmatch","до":"to","до 30":"to 30","минут":"minutes","Соперники:":"Opponents:","соперники:":"opponents:","очень лёгкие":"very easy","лёгкие":"easy","средние":"medium","сильные":"strong","очень сильные":"very strong","Дезматч: побеждает тот, кто первым сделает":"Deathmatch: the winner is the first to get","убийств или лидирует через":"kills or whoever leads after","минут. Выбитый соперник роняет аптечку и монеты.":"minutes. A knocked-out opponent drops a medkit and coins.","ПОБЕДА!":"VICTORY!","· победитель:":"· winner:","из":"out of","НОВЫЙ МАТЧ!":"NEW MATCH!","Убийства":"Kills","Хедшоты":"Headshots","Лучшая серия":"Best streak","Урон":"Damage","убийство":"kill","убийства":"kills","убийств":"kills","монета":"coin","монеты":"coins","монет":"coins","кристалл":"gem","кристалла":"gems","кристаллов":"gems","кристаллы":"gems","игрока":"players","игроков":"players","хедшот":"headshot","хедшота":"headshots","хедшотов":"headshots","раз":"times","раза":"times","уровень":"level","с":"s","м":"m",", 6 с":", 6 s","Замедление":"Slow-mo","Замедление времени":"Slow motion","Замедление времени (X)":"Slow motion (X)","ЗАМЕДЛЕНИЕ":"SLOW-MO","ЗАМЕДЛЕНИЕ НА 5 СЕКУНД":"SLOW-MO FOR 5 SECONDS","Замедли время на 5 секунд":"Slow time for 5 seconds","замедлить время на 5 секунд":"slow time for 5 seconds","Суперпрыжок (E)":"Super jump (E)","Супер-прыжок":"Super jump","СУПЕР-ПРЫЖОК":"SUPER JUMP","СУПЕР-ПРЫЖОК!":"SUPER JUMP!","суперпрыжок":"super jump","Скорострельность":"Fire rate","СКОРОСТРЕЛЬНОСТЬ":"RAPID FIRE","СКОРОСТРЕЛЬНОСТЬ НА 10 СЕКУНД!":"RAPID FIRE FOR 10 SECONDS!","Двойной урон":"Double damage","ДВОЙНОЙ УРОН":"DOUBLE DAMAGE","ДВОЙНОЙ УРОН НА 10 СЕКУНД!":"DOUBLE DAMAGE FOR 10 SECONDS!","Ускорение":"Speed boost","УСКОРЕНИЕ":"SPEED BOOST","Магнит":"Magnet","МАГНИТ: МОНЕТЫ ЛЕТЯТ К ТЕБЕ":"MAGNET: COINS FLY TO YOU","Всё в огне":"On fire","ВСЁ В ОГНЕ!":"ON FIRE!","Прыжки без конца":"Endless jumps","ПРЫЖКИ БЕЗ КОНЦА 10 СЕКУНД!":"ENDLESS JUMPS FOR 10 SECONDS!","Месть:":"Revenge:","Месть: ×2 урон по":"Revenge: ×2 damage to","МЕСТЬ: ×2 ПО":"REVENGE: ×2 ON","МЕСТЬ! НАГРАДА ×3":"REVENGE! REWARD ×3","Охота на тебя":"Hunted","НА ТЕБЯ ОХОТА!":"YOU ARE HUNTED!","Серия ×":"Streak ×","СЕРИЯ ×":"STREAK ×","Комбо ×":"Combo ×","КОМБО ×":"COMBO ×","· серия":"· streak","За эту жизнь:":"This life:","×2 урон":"×2 damage","ХЕДШОТ":"HEADSHOT","ХЕДШОТ!":"HEADSHOT!","В ГОЛОВУ!":"HEADSHOT!","В ПОДКАТЕ":"SLIDING","В ПРЫЖКЕ":"MID-AIR","В РЫВКЕ":"DASHING","С БАТУТА":"OFF A TRAMPOLINE","УБИТ!":"KILLED!","ДВОЙНОЕ!":"DOUBLE!","ТРОЙНОЕ!":"TRIPLE!","УЛЬТРА!":"ULTRA!","МЕГА-УБИЙСТВО!":"MEGA KILL!","НЕ ОСТАНОВИТЬ!":"UNSTOPPABLE!","ПЕРВАЯ КРОВЬ!":"FIRST BLOOD!","ДАЛЬНИЙ ВЫСТРЕЛ!":"LONG SHOT!","ФИНАЛЬНЫЙ УДАР!":"FINAL BLOW!","УВЕРНУЛСЯ!":"DODGED!","КОРОНА СБИТА!":"CROWN TAKEN!","ГОРЯЧИЙ СТВОЛ!":"HOT BARREL!","ПЕРЕГРЕВ!":"OVERHEAT!","ГРАНАТА!":"GRENADE!","СЕКРЕТ!":"SECRET!","КВЕСТ ВЫПОЛНЕН!":"QUEST COMPLETE!","ЛОВУШКА! НАГРАДА ×2":"TRAP! REWARD ×2","НЕСЧАСТНЫЙ СЛУЧАЙ":"ACCIDENT","ОПАСНАЯ ЗОНА":"DANGER ZONE","ЛАВА ПОДНИМАЕТСЯ!":"LAVA RISING!","ЗОЛОТОЙ СУНДУК!":"GOLDEN CHEST!","СУНДУК ВЫПАЛ!":"CHEST DROPPED!","СУНДУК ИСЧЕЗ":"CHEST GONE","СУНДУК У СОПЕРНИКА: ОТБЕРИ!":"AN OPPONENT HAS THE CHEST: TAKE IT!","СОПЕРНИК ОТКРЫЛ СУНДУК":"AN OPPONENT OPENED THE CHEST","Отбери ·":"Take it ·","РУЛЕТКА ЗА 10 УБИЙСТВ":"ROULETTE FOR 10 KILLS","УРОВЕНЬ":"LEVEL","ОТКРЫТ:":"UNLOCKED:","СКИН:":"SKIN:","— В АРСЕНАЛЕ":"— IN THE ARSENAL","+1 БРИЛЛИАНТ":"+1 GEM","+25 ЗДОРОВЬЯ":"+25 HEALTH","+ПАТРОНЫ":"+AMMO",": ПАТРОНЫ КОНЧИЛИСЬ":": OUT OF AMMO","ПАТРОНЫ КОНЧИЛИСЬ — СОБИРАЙ С СОПЕРНИКОВ":"OUT OF AMMO: GRAB SOME FROM OPPONENTS","ТЕБЯ ПОБЕДИЛ ИГРОК":"TAKEN OUT BY","У соперника осталось":"Opponent still has","· ты нанёс":"· you dealt","Оружие на следующую жизнь":"Weapon for your next life","Возрождение":"Respawn","Возрождение через":"Respawn in","Возродиться сразу":"Respawn now","Возродиться сразу за":"Respawn now for","монет, чтобы возродиться сразу":"more coins to respawn now","Кто тебя победил, по тому 6 секунд идёт двойной урон: это месть.":"Whoever took you out takes double damage from you for 6 seconds: that is revenge.","Граната":"Grenade","граната":"grenade","Ловушка":"Trap","Лава":"Lava","Поезд":"Train","Пресс":"Press","Лазер":"Laser","Автомат":"Rifle","Пистолет":"Pistol","Дробовик":"Shotgun","Снайперка":"Sniper","Меч":"Sword","Огонь":"Fire","огонь":"fire","Огонь, пока держишь":"Fires while held","Перезарядка":"Reload","перезарядка":"reload","Прицел":"Aim","прицел":"aim","Прицел: приблизить, ещё раз: отпустить":"Aim: zoom in, again: zoom out","Сменить оружие":"Switch weapon","оружие":"weapon","прошлое оружие":"previous weapon","Ур.":"Lv","УР.":"LV","Дальность":"Range","Универсал":"All-rounder","Запасной":"Backup","Вблизи":"Close range","Ближний бой":"Close range","Дальний бой":"Long range","Луч":"Beam","Очередь":"Burst","энергия":"energy","не нужен":"not needed","12 патронов":"12 rounds","30 патронов":"30 rounds","5 патронов":"5 rounds","6 патронов":"6 rounds","Стартовый":"Starter","Обычный":"Common","Редкий":"Rare","Эпический":"Epic","Легендарный":"Legendary","Чёрный мат":"Matte black","Золото":"Gold","Хром":"Chrome","Неон":"Neon","Лёд":"Ice","Тигр":"Tiger","Глитч":"Glitch","Галактика":"Galaxy","Камуфляж":"Camo","Кибер-зебра":"Cyber zebra","Ржавый":"Rusty","Токсик":"Toxic","Гипноз":"Hypno","Клякса":"Splat","Конфета":"Candy","Сердечки":"Hearts","Черепа":"Skulls","Прыжок":"Jump","Подкат и рывок":"Slide and dash","Подкат, в воздухе рывок":"Slide, dash in the air","подкат, в воздухе рывок":"slide, dash in the air","Ходьба":"Move","ходьба":"move","обзор":"look","бег":"run","скин":"skin","Мышь":"Mouse","Пробел":"Space","ЛКМ":"LMB","ПКМ":"RMB","1–6, колесо":"1–6, wheel","Прыжок, в воздухе ещё раз — двойной прыжок":"Jump, again in the air for a double jump","прыжок, в воздухе ещё раз — двойной прыжок":"jump, again in the air for a double jump","Прыжок, в воздухе ещё раз: двойной прыжок, в третий раз: суперпрыжок":"Jump, again in the air: double jump, a third time: super jump","прыжок, в воздухе ещё раз: двойной, в третий раз: суперпрыжок":"jump, again in the air: double, a third time: super jump","Левая половина экрана: ходьба":"Left half of the screen: move","Правая половина: обзор":"Right half: look","Веди пальцем справа, чтобы смотреть":"Drag on the right to look","Двигай мышью, чтобы смотреть":"Move the mouse to look","Наведи прицел на соперника — оружие стреляет само":"Aim at an opponent: the weapon fires by itself","Нажми на оружие, чтобы перезарядить":"Tap the weapon to reload","Нажми на оружие: перезарядка. Свайп: смена. Удержи: колесо":"Tap the weapon: reload. Swipe: switch. Hold: wheel","Двойной прыжок: нажми прыжок ещё раз прямо в воздухе.":"Double jump: press jump again in mid-air.","WASD — ходьба, Shift — бег, пробел — прыжок, E — супер-прыжок (и в воздухе), C — подкат, а в воздухе рывок, R — перезарядка, 1–6 или колесо — оружие, Q — прошлое оружие, F — граната, T — скин, мышь — обзор, P — пауза. Дезматч: побеждает тот, у кого больше всего убийств через 8 минут.":"WASD: move, Shift: run, Space: jump, E: super jump (in the air too), C: slide, a dash in the air, R: reload, 1–6 or wheel: weapon, Q: previous weapon, F: grenade, T: skin, mouse: look, P: pause. Deathmatch: whoever has the most kills after 8 minutes wins.","Левый палец — ходьба, правый — обзор. ОГОНЬ стреляет, пока держишь. Внизу — оружие, оранжевая кнопка — граната. ПОДКАТ на земле, а в воздухе это рывок. СУПЕР-ПРЫЖОК работает и в воздухе, даже после батута. Дезматч: побеждает тот, у кого больше всего убийств через 8 минут. Магнит притягивает монеты издалека.":"Left thumb moves, right thumb looks. FIRE shoots while you hold it. Weapons are at the bottom, the orange button is the grenade. SLIDE on the ground, a dash in the air. SUPER JUMP works in the air too, even after a trampoline. Deathmatch: whoever has the most kills after 8 minutes wins. The magnet pulls coins from far away.","Замедление времени даёт 5 секунд, чтобы прицелиться и уйти от пуль.":"Slow motion gives you 5 seconds to aim and dodge bullets.","Попадание в голову наносит больше всего урона, в ноги меньше.":"Headshots deal the most damage, leg shots the least.","Падает золотой сундук? Беги по стрелке. Схватил соперник? Догони и отбери.":"A golden chest is falling? Follow the arrow. An opponent grabbed it? Chase them and take it back.","Соперник погиб в ловушке после твоего попадания? Это твоё убийство, и монет вдвое больше.":"An opponent died in a trap after you hit them? That is your kill, and you get double coins.","Запрыгни на вагон поезда: он провезёт тебя через всю Арену и сбросит перед тоннелем.":"Jump onto a train car: it carries you across the whole Arena and drops you before the tunnel.","Мигают красные огни у путей? Уходи с рельсов: идёт поезд.":"Red lights blinking by the tracks? Get off the rails: a train is coming.","В цеху конвейер везёт под прессы. Красная лампа мигает перед ударом.":"In the workshop the conveyor carries you under the presses. A red lamp blinks before each slam.","Завыла тревога? Уходи из зала или поднимайся на балкон: зал зальёт лавой.":"Alarm going off? Leave the hall or climb to the balcony: lava will flood it.","Лазеры в северной и южной комнатах идут на уровне колен: перепрыгни луч.":"Lasers in the north and south rooms run at knee height: jump over the beam.","Прыжковые площадки закидывают на крыши, балконы и башни.":"Jump pads launch you onto roofs, balconies and towers.","Кровать подбрасывает очень высоко.":"The bed bounces you very high.","На роботе-пылесосе можно кататься: встань сверху.":"You can ride the vacuum cleaner: stand on top of it.","Не стой перед паровозиком: он не тормозит.":"Do not stand in front of the toy train: it does not brake.","Вылетают из поверженных соперников, у каждого эмодзи свой звук.":"They pop out of defeated opponents, and each emoji has its own sound.",". Сменить можно во вкладке «Скины».":". You can change it in the Skins tab.","Выбей":"Take out","Сделай":"Get","Собери":"Collect","Найди":"Find","Прыгни на батут":"Bounce on a trampoline","Двойное убийство":"Double kill","Найди секретный проход":"Find the secret passage","Залезь на башню":"Climb the tower","Залезь на полку":"Climb onto the shelf","Вжик":"Zoom","Болтик":"Bolt","Пиксель":"Pixel","Хрум":"Crunch","Зум":"Zap","Трещотка":"Rattle","Бублик":"Bagel","Шуруп":"Screw","Искра":"Spark","Шнырь":"Sneaky","Хрящ":"Gristle","Гвоздь":"Nail","Кривой":"Crooked","Мякиш":"Doughy","Сухарь":"Cracker","Шипа":"Thorn","Пугало":"Scarecrow","Жвачка":"Gum","Шалун":"Prankster","Гоблик":"Goblin","Кислый":"Sour","Зубило":"Chisel","Бяка":"Meanie","Тихоня":"Quiet","Сквозняк":"Draft","Крош":"Crumb","Хохотун":"Giggles","Липучка":"Sticky","Грымза":"Grumpy","Шмель":"Bumblebee","Тесак":"Cleaver","Шов":"Stitch","Бинт":"Bandage","Клык":"Fang","Козломех":"Goatmech","Сварщик":"Welder","Тыквоголов":"Pumpkinhead","Простыня":"Bedsheet","Графиня":"Countess","Жестянка":"Tin can","Шрам":"Scar","Кирпич":"Brick","Окатыш":"Pebble","Столбик":"Tall","Злой":"Angry","Оскал":"Snarl","Пустые глаза":"Hollow eyes","Циклоп":"Cyclops","Зомби":"Zombie","Молния":"Lightning","Ухмылка":"Smirk","Маска":"Mask","Улыбка":"Smile","Спокойный":"Calm","Подмигивает":"Wink","Кудри":"Curls","Ёжик":"Spiky","Каре":"Bob","Пучок":"Bun","Хвост":"Tail","Ирокез":"Mohawk","Волосы":"Hair","Без рубашки":"No shirt","Футболка":"T-shirt","Лонгслив":"Long sleeve","Худи":"Hoodie","Куртка":"Jacket","Тельняшка":"Striped tee","Жилет":"Vest","Пиджак":"Blazer","Спортивка":"Tracksuit","Майка":"Tank top","Без штанов":"No pants","Джинсы":"Jeans","Шорты":"Shorts","Карго":"Cargo","Треники":"Sweatpants","Комбинезон":"Overalls","Без принта":"No print","Череп":"Skull","Звезда":"Star","Сердце":"Heart","Номер":"Number","Смайл":"Smiley","Мишень":"Target","Шляпа":"Hat","На лицо":"Face","Шея":"Neck","Плечи":"Shoulders","Грудь":"Chest","Спина":"Back","Пояс":"Waist","Ура":"Cheer","Привет":"Hi","Туда":"That way","Честь":"Salute","Не знаю":"Dunno","Смех":"Laugh","Танец":"Dance","Робот":"Droid","Пружинка":"Springy","Кепка":"Cap","Шапка":"Beanie","Каска":"Helmet","Нимб":"Halo","Рога":"Horns","Ушки":"Ears","Ведро":"Bucket","Цилиндр":"Top hat","Колпак":"Party hat","Корона":"Crown","Бандана":"Bandana","Повязка":"Headband","Очки":"Glasses","Гогглы":"Goggles","Усы":"Mustache","Наушники":"Headphones","Шарф":"Scarf","Цепь":"Chain","Бабочка":"Bow tie","Ошейник":"Collar","Наплечники":"Shoulder pads","Броня на плечо":"Shoulder armor","Значок":"Badge","Медаль":"Medal","Бронежилет":"Armor vest","Патронташ":"Bandolier","Плащ":"Cape","Рюкзак":"Backpack","Джетпак":"Jetpack","Баллоны":"Tanks","Крылья":"Wings","Меч за спиной":"Sword on back","Кобура":"Holster","Пояс с подсумками":"Utility belt","Длинные":"Long","Птичка":"Birdie","Пончик":"Donut","Клоуны":"Clowns","Умники":"Nerds","Ниндзя":"Ninja","Скин":"Skin","Скин:":"Skin:","Язык":"Language","Открыть":"Open","подробнее":"details","Прыжки":"Jumps","Откроется на":"Unlocks at level","откроется на":"unlocks at level","уровне":"","уровня ·":"·","УРОВНЯ":"","— С":"— FROM LEVEL","Сундуки":"Chests","Сундук":"Chest","сундук":"chest","СУНДУК":"CHEST","Деревянный":"Wooden","Серебряный":"Silver","Золотой":"Golden","Волшебный":"Magic","Ч":"H","ч":"h","−1 ч за рекламу":"−1 h for an ad","ПОТЕРЯН":"LOST","СЛОТЫ ЗАНЯТЫ":"SLOTS FULL","Пусто":"Empty","сундук за матч":"win one in a match","ждёт":"waiting","Открыть!":"Open!","Все слоты заняты: новый сундук пропадёт":"All slots are full: a new chest will be lost","Начать открытие":"Start opening","Открыть сейчас":"Open now","Сейчас открывается другой сундук":"Another chest is opening now","Шансы":"Odds","Нажми, чтобы открыть":"Tap to open","Дальше":"Next","НОВОЕ!":"NEW!","Повтор":"Duplicate","осколков":"shards","оск.":"shards","Осколки":"Shards","Создать":"Craft","предмет":"item","предмета":"items","предметов":"items","легендарный":"legendary","· 1 легендарный":"· 1 legendary","Предметы: обычный 62 %, редкий 28 %, эпический 9 %, легендарный 1 %. Шанс легендарного растёт после 150-го предмета, 200-й точно легендарный. Сейчас:":"Items: common 62%, rare 28%, epic 9%, legendary 1%. The legendary chance grows after the 150th item, and the 200th is always legendary. Now:","Колесо удачи":"Lucky wheel","Награды за вход":"Login rewards","Крутить бесплатно":"Spin for free","Крутить за рекламу":"Spin for an ad","Крутить":"Spin","Сегодня":"Spins today:","На сегодня всё, приходи завтра":"That is all for today, come back tomorrow","Супер-оборот через":"Super spin in","Супер-оборот!":"Super spin!","Супер-оборот":"Super spin","Монеты 250: 24 %, 500: 19 %. Кристаллы 25: 15 %, 125: 5 %. Деревянный сундук 12 %, серебряный 10 %, волшебный 3 %. Предмет 12 %. Супер-оборот: серебряный сундук 60 %, 125 кристаллов 30 %, волшебный 10 %.":"Coins 250: 24%, 500: 19%. Gems 25: 15%, 125: 5%. Wooden chest 12%, silver 10%, magic 3%. Item 12%. Super spin: silver chest 60%, 125 gems 30%, magic 10%.","Подарок за первый оборот":"A gift for your first spin","День":"Day","Следующая награда завтра":"Next reward tomorrow","Серия прервалась":"Streak broken","Ты пропустил день. Вернуть серию и получить награду дня":"You missed a day. Restore the streak and get the reward for day","Вернуть":"Restore","Вернуть за рекламу":"Restore for an ad","Начать заново":"Start over","Вернуть серию можно раз в неделю":"You can restore a streak once a week","Каждый 4-й круг на 7-й день волшебный сундук":"Every 4th round, day 7 gives a magic chest","Дерево":"Wood","Серебро":"Silver","Магия":"Magic","Предмет":"Item","ПОМОЩЬ!":"ASSIST!","Команды 6 на 6":"Teams 6v6","убийств команды":"team kills","до 40":"to 40","Синие":"Blue","Красные":"Red","ПОРАЖЕНИЕ":"DEFEAT","НИЧЬЯ":"DRAW","Лесенка":"Ladder","Новое оружие":"New weapon","Последняя ступень":"Final rung","На последней ступени":"on the final rung","В зачёт только":"Only counts with","В лесенке оружие меняется за убийства":"In Ladder your weapon changes with each kill","Лесенка пройдена":"Ladder complete","Ступень":"Rung","победитель":"winner"};
+  var D = {"-0,3 с":"-0.3 s","МАКС":"MAX","Тапай, чтобы быстрее":"Tap to speed up","Кликай, чтобы быстрее":"Click to speed up","ОТСКОК ОТ СТЕНЫ!":"WALL JUMP!","ОТСКОК x2!":"WALL JUMP x2!","ОТСКОК x3!":"WALL JUMP x3!","отскок от стены":"wall jump","Прыжок у стены: отскок":"Jump by a wall: wall jump","в прыжке у стены: отскок и новый двойной прыжок":"in the air by a wall: wall jump plus a fresh double jump","Прыгни к стене и в воздухе жми прыжок: отскок и новый двойной прыжок":"Jump at a wall and press jump in the air: wall jump plus a fresh double jump","ДВОЙНОЙ СЛАЙД":"DOUBLE SLIDE","Подкат, ещё нажатие в подкате: двойной слайд, в воздухе рывок":"Slide, press again while sliding for a double slide, dash in the air","Надеть":"Equip","Закрыть":"Close","Новое!":"New!","Ещё матч":"Play again","Ещё арены":"More arenas","Не хватает монет на возрождение":"Not enough coins to respawn now","оборотов":"spins","оборота":"spins","оборот":"spin","Доки":"Docks","гавань, контейнеры":"harbour, containers","Пять побед":"Five Wins","10 + 1 в подарок":"10 + 1 free","нажми, чтобы начать":"tap to start","WASD — двигайся":"WASD to move","Мышь — осмотрись":"Move the mouse to look around","Клик — огонь":"Click to shoot","Пробел — прыжок":"Space to jump","Левый палец — двигайся":"Left thumb to move","Правый палец — осмотрись":"Right thumb to look around","Держи кнопку огня — стреляй":"Hold the fire button to shoot","Наведи прицел на соперника: оружие стреляет само":"Aim at an opponent: the weapon fires by itself","Кнопка прыжка — прыгай":"Tap the jump button to jump","Больше всех убийств к концу времени — победа":"Most kills when the time runs out wins","Синие — твоя команда. Побеждай красных":"Blue is your team. Beat the red team","Убей каждым оружием, чтобы подняться по Лесенке":"Get a kill with each weapon to climb the Ladder","Дезматч: побеждает тот, у кого больше всего убийств через 8 минут.":"Deathmatch: whoever has the most kills after 8 minutes wins.","Дезматч: побеждает тот, у кого больше всего убийств через 8 минут. Выбитый соперник роняет аптечку и монеты.":"Deathmatch: whoever has the most kills after 8 minutes wins. A knocked-out opponent drops a medkit and coins.","СВОЯ ГРАНАТА РАНИЛА!":"YOUR GRENADE HIT YOU!","Солнцепёк":"Sunbake","пустынный город":"desert town","По северной улице ходит караван верблюдов: на нём можно прокатиться, а стоящих на пути он расталкивает.":"A camel caravan walks the north street: you can ride it, and it shoves whoever stands in its way.","Батуты ведут на башни у ворот, на акведук и на крыши, а с крыши на водонапорную башню.":"Pads take you onto the gate towers, the aqueduct and the roofs, and from a roof up the water tower.","Помощь в прицеливании":"Aim assist","Батуты у мишки ведут к нему на колени, а оттуда на голову.":"The pads by the teddy take you onto its lap and from there up to its head.","Чёртик из коробки раз в 15 секунд подбрасывает того, кто стоит на крышке.":"Every 15 seconds the jack-in-the-box throws whoever stands on its lid.","Выстрел":"Shot","Лазурь":"Azure","Токсин":"Toxin","Неон-розовый":"Hot Pink","Пустота":"Void","Инферно":"Inferno","Мороз":"Frost","Радуга":"Rainbow","Конфетти":"Confetti","Нужно ★5 у этого оружия":"Needs ★5 on this weapon","Эффект":"Effect","Аура":"Aura","Голограмма":"Hologram","Плазма":"Plasma","Пиксельная волна":"Pixel Wave","Огненный корпус":"Fire Coat","Звёздная пыль":"Stardust","Пиксельное пламя":"Pixel Flame","Молнии":"Lightning","Аура мастера":"Master Aura","Нужно ★3 у этого оружия":"Needs ★3 on this weapon","Нужно ★10 у этого оружия":"Needs ★10 on this weapon","Из сундуков и пропуска":"From chests and the pass","Нужно":"Needs","у этого оружия":"on this weapon","Заводная жесть":"Wind-Up Tin","Пластилин":"Modeling Clay","Конструктор":"Toy Bricks","Плюш":"Plush","Конвейер игрушек":"Toy Conveyor","Деревянная игрушка":"Painted Wood","Подарочная бумага":"Gift Wrap","Часовой механизм":"Clockwork","Конфетти-бум":"Confetti Blast","Гаечный ключ":"Wrench","Шестерёнка":"Cog","Мишка":"Teddy","Бантик":"Bow","Звёздочка":"Star","Попрыгун из коробки":"Jack-in-the-Box","Заводной ключик":"Wind-Up Key","Резиновая уточка":"Rubber Duck","Мячик-попрыгунчик":"Bouncy Ball","Мини-подарок":"Tiny Gift","Йо-йо":"Yo-yo","Кубик":"Cube","Матрёшка":"Nesting dolls","Пиньята":"Piñata","Сезон 1 · Игрушечная фабрика":"Season 1 · Toy Factory","Игрушечная фабрика":"Toy Factory","Сезон 1":"Season 1","Декор":"Decor","Наклейка":"Sticker","Брелок":"Keychain","Нет":"None","Награда сезона":"Season reward","Нажми, чтобы надеть на оружие в руках":"Tap to put it on the weapon in hand","Для этого оружия декора нет":"No decor for this weapon","Наклейки":"Stickers","Брелоки":"Keychains","Загружаю игру…":"Loading game…","Загружаю арену…":"Loading arena…","Загружаю движок…":"Loading engine…","Загружаю звуки…":"Loading sounds…","Загружаю модели…":"Loading models…","Загружаю оружие…":"Loading weapons…","Загружаю персонажей…":"Loading characters…","Загрузка…":"Loading…","загрузка…":"loading…","Готовлю эффекты…":"Preparing effects…","Прогреваю эффекты…":"Warming up effects…","Рисую интерфейс…":"Drawing the interface…","Рисую портреты…":"Drawing portraits…","Строю арену…":"Building the arena…","Новый матч…":"New match…","В меню…":"To menu…","Секунду":"One sec","Готово!":"Done!","Совет":"Tip","Играть":"Play","Играть:":"Play:","Бой":"Battle","Арсенал":"Arsenal","Настройки":"Settings","Магазин":"Shop","Задания":"Quests","Скины":"Skins","Эмодзи":"Emoji","Оружие":"Weapons","Меню":"Menu","В меню":"Menu","Назад":"Back","Закрыть":"Close","Продолжить":"Continue","Выйти":"Leave","Выйти из матча":"Leave match","Выйти из матча?":"Leave the match?","Остаться":"Stay","Отмена":"Cancel","Награда за матч сгорит.":"You will lose the reward for this match.","Пауза":"Pause","пауза":"pause","Бой стоит, пока ты здесь":"The match is on hold while you are here","· дезматч · бой стоит":"· deathmatch · on hold","Как играть":"How to play","Управление и правила":"Controls and rules","Помощь":"Assist","Управление":"Controls","Сбросить":"Reset","Сбросить прогресс":"Reset progress","Сбросить прогресс?":"Reset progress?","Уровень, монеты, кристаллы, оружие и задания начнутся заново.":"Level, coins, gems, weapons and quests will start over.","Выбрать":"Select","Взять":"Take","Взять в руки":"Equip","В руках":"In hand","Купить ·":"Buy ·","Купить за":"Buy for","Купить можно в Арсенале, в меню":"You can buy it in the Arsenal, in the menu","Не хватает":"Need","Ещё":"Need","НОВОЕ":"NEW","Новое":"New","Летят":"Equipped","Уже летят":"Equipped","Послушать":"Listen","Потяни, чтобы повернуть":"Drag to rotate","Забрать":"Claim","×2 за рекламу":"×2 for an ad","×2 получено":"×2 claimed","ЕЩЁ МАТЧ":"PLAY AGAIN","НАГРАДЫ":"REWARDS","ОПЫТ":"XP","Топ-10":"Top 10","Лидер":"Leader","Ты":"You","Ты сам":"Yourself","Игрок":"Player","2-й":"2nd","Монеты":"Coins","Монеты:":"Coins:","МОНЕТЫ":"COINS","Кристаллы":"Gems","КРИСТАЛЛЫ":"GEMS","Звук":"Sound","Звуки":"Sounds","Музыка":"Music","Включить звук":"Sound on","Выключить звук":"Sound off","Вибрация":"Vibration","Графика":"Graphics","Графика:":"Graphics:","Стиль":"Style","Качество":"Quality","Кнопки":"Buttons","Чувствительность":"Sensitivity","Прицеливание":"Aim assist","Движение":"Movement","Микс":"Mix","микс":"mix","Пиксели":"Pixels","Обычная":"Plain","обычная":"plain","пиксель-чернила":"pixel ink","Авто":"Auto","Плавно":"Smooth","Красиво":"Pretty","Мелкие":"Fine","Средние":"Medium","Крупные":"Coarse","Малые":"Small","Большие":"Large","Сильно":"Strong","Мягко":"Soft","Выкл":"Off","вкл":"on","выкл":"off","Тест: всё оружие":"Test: all weapons","Поверни устройство горизонтально":"Turn your device sideways","Кликни мышкой, чтобы управлять":"Click to take control","Клик!":"Click!","Погнали!":"Let's go!","3D-модели: Quaternius, Kay Lousberg, gobkit (CC0). Эмодзи: Fluent Emoji © Microsoft (MIT). Шрифты: Bangers, Nunito, Fira Sans Extra Condensed (SIL OFL 1.1).":"3D models: Quaternius, Kay Lousberg, gobkit (CC0). Emoji: Fluent Emoji © Microsoft (MIT). Fonts: Bangers, Nunito, Fira Sans Extra Condensed (SIL OFL 1.1).","Арена":"Arena","Бункер":"Bunker","Детская":"Playroom","Арены: нажми, чтобы начать бой":"Arenas: tap one to start a match","открытая, батуты":"open, trampolines","ближний бой":"close quarters","огромная комната":"a giant room","Дезматч":"Deathmatch","до":"to","до 30":"to 30","минут":"minutes","Соперники:":"Opponents:","соперники:":"opponents:","очень лёгкие":"very easy","лёгкие":"easy","средние":"medium","сильные":"strong","очень сильные":"very strong","Дезматч: побеждает тот, кто первым сделает":"Deathmatch: the winner is the first to get","убийств или лидирует через":"kills or whoever leads after","минут. Выбитый соперник роняет аптечку и монеты.":"minutes. A knocked-out opponent drops a medkit and coins.","ПОБЕДА!":"VICTORY!","· победитель:":"· winner:","из":"out of","НОВЫЙ МАТЧ!":"NEW MATCH!","Убийства":"Kills","Хедшоты":"Headshots","Лучшая серия":"Best streak","Урон":"Damage","убийство":"kill","убийства":"kills","убийств":"kills","монета":"coin","монеты":"coins","монет":"coins","кристалл":"gem","кристалла":"gems","кристаллов":"gems","кристаллы":"gems","игрока":"players","игроков":"players","хедшот":"headshot","хедшота":"headshots","хедшотов":"headshots","раз":"times","раза":"times","уровень":"level","с":"s","м":"m",", 6 с":", 6 s","Замедление":"Slow-mo","Замедление времени":"Slow motion","Замедление времени (X)":"Slow motion (X)","ЗАМЕДЛЕНИЕ":"SLOW-MO","ЗАМЕДЛЕНИЕ НА 5 СЕКУНД":"SLOW-MO FOR 5 SECONDS","Замедли время на 5 секунд":"Slow time for 5 seconds","замедлить время на 5 секунд":"slow time for 5 seconds","Суперпрыжок (E)":"Super jump (E)","Супер-прыжок":"Super jump","СУПЕР-ПРЫЖОК":"SUPER JUMP","СУПЕР-ПРЫЖОК!":"SUPER JUMP!","суперпрыжок":"super jump","Скорострельность":"Fire rate","СКОРОСТРЕЛЬНОСТЬ":"RAPID FIRE","СКОРОСТРЕЛЬНОСТЬ НА 10 СЕКУНД!":"RAPID FIRE FOR 10 SECONDS!","Двойной урон":"Double damage","ДВОЙНОЙ УРОН":"DOUBLE DAMAGE","ДВОЙНОЙ УРОН НА 10 СЕКУНД!":"DOUBLE DAMAGE FOR 10 SECONDS!","Ускорение":"Speed boost","УСКОРЕНИЕ":"SPEED BOOST","Магнит":"Magnet","МАГНИТ: МОНЕТЫ ЛЕТЯТ К ТЕБЕ":"MAGNET: COINS FLY TO YOU","Всё в огне":"On fire","ВСЁ В ОГНЕ!":"ON FIRE!","Прыжки без конца":"Endless jumps","ПРЫЖКИ БЕЗ КОНЦА 10 СЕКУНД!":"ENDLESS JUMPS FOR 10 SECONDS!","Месть:":"Revenge:","Месть: ×2 урон по":"Revenge: ×2 damage to","МЕСТЬ: ×2 ПО":"REVENGE: ×2 ON","МЕСТЬ! НАГРАДА ×3":"REVENGE! REWARD ×3","Охота на тебя":"Hunted","НА ТЕБЯ ОХОТА!":"YOU ARE HUNTED!","Серия ×":"Streak ×","СЕРИЯ ×":"STREAK ×","Комбо ×":"Combo ×","КОМБО ×":"COMBO ×","· серия":"· streak","За эту жизнь:":"This life:","×2 урон":"×2 damage","ХЕДШОТ":"HEADSHOT","ХЕДШОТ!":"HEADSHOT!","В ГОЛОВУ!":"HEADSHOT!","В ПОДКАТЕ":"SLIDING","В ПРЫЖКЕ":"MID-AIR","В РЫВКЕ":"DASHING","С БАТУТА":"OFF A TRAMPOLINE","УБИТ!":"KILLED!","ДВОЙНОЕ!":"DOUBLE!","ТРОЙНОЕ!":"TRIPLE!","УЛЬТРА!":"ULTRA!","МЕГА-УБИЙСТВО!":"MEGA KILL!","НЕ ОСТАНОВИТЬ!":"UNSTOPPABLE!","ПЕРВАЯ КРОВЬ!":"FIRST BLOOD!","ДАЛЬНИЙ ВЫСТРЕЛ!":"LONG SHOT!","ФИНАЛЬНЫЙ УДАР!":"FINAL BLOW!","УВЕРНУЛСЯ!":"DODGED!","КОРОНА СБИТА!":"CROWN TAKEN!","ГОРЯЧИЙ СТВОЛ!":"HOT BARREL!","ПЕРЕГРЕВ!":"OVERHEAT!","ГРАНАТА!":"GRENADE!","СЕКРЕТ!":"SECRET!","КВЕСТ ВЫПОЛНЕН!":"QUEST COMPLETE!","ЛОВУШКА! НАГРАДА ×2":"TRAP! REWARD ×2","НЕСЧАСТНЫЙ СЛУЧАЙ":"ACCIDENT","ОПАСНАЯ ЗОНА":"DANGER ZONE","ЛАВА ПОДНИМАЕТСЯ!":"LAVA RISING!","ЗОЛОТОЙ СУНДУК!":"GOLDEN CHEST!","СУНДУК ВЫПАЛ!":"CHEST DROPPED!","СУНДУК ИСЧЕЗ":"CHEST GONE","СУНДУК У СОПЕРНИКА: ОТБЕРИ!":"AN OPPONENT HAS THE CHEST: TAKE IT!","СОПЕРНИК ОТКРЫЛ СУНДУК":"AN OPPONENT OPENED THE CHEST","Отбери ·":"Take it ·","РУЛЕТКА ЗА 10 УБИЙСТВ":"ROULETTE FOR 10 KILLS","УРОВЕНЬ":"LEVEL","ОТКРЫТ:":"UNLOCKED:","СКИН:":"SKIN:","— В АРСЕНАЛЕ":"— IN THE ARSENAL","+1 БРИЛЛИАНТ":"+1 GEM","+25 ЗДОРОВЬЯ":"+25 HEALTH","+ПАТРОНЫ":"+AMMO",": ПАТРОНЫ КОНЧИЛИСЬ":": OUT OF AMMO","ПАТРОНЫ КОНЧИЛИСЬ — СОБИРАЙ С СОПЕРНИКОВ":"OUT OF AMMO: GRAB SOME FROM OPPONENTS","ТЕБЯ ПОБЕДИЛ ИГРОК":"TAKEN OUT BY","У соперника осталось":"Opponent still has","· ты нанёс":"· you dealt","Оружие на следующую жизнь":"Weapon for your next life","Возрождение":"Respawn","Возрождение через":"Respawn in","Возродиться сразу":"Respawn now","Возродиться сразу за":"Respawn now for","монет, чтобы возродиться сразу":"more coins to respawn now","Кто тебя победил, по тому 6 секунд идёт двойной урон: это месть.":"Whoever took you out takes double damage from you for 6 seconds: that is revenge.","Граната":"Grenade","граната":"grenade","Ловушка":"Trap","Лава":"Lava","Поезд":"Train","Пресс":"Press","Лазер":"Laser","Автомат":"Rifle","Пистолет":"Pistol","Дробовик":"Shotgun","Снайперка":"Sniper","Меч":"Sword","Огонь":"Fire","огонь":"fire","Огонь, пока держишь":"Fires while held","Перезарядка":"Reload","перезарядка":"reload","Прицел":"Aim","прицел":"aim","Прицел: приблизить, ещё раз: отпустить":"Aim: zoom in, again: zoom out","Сменить оружие":"Switch weapon","оружие":"weapon","прошлое оружие":"previous weapon","Ур.":"Lv","УР.":"LV","Дальность":"Range","Универсал":"All-rounder","Запасной":"Backup","Вблизи":"Close range","Ближний бой":"Close range","Дальний бой":"Long range","Луч":"Beam","Очередь":"Burst","энергия":"energy","не нужен":"not needed","12 патронов":"12 rounds","30 патронов":"30 rounds","5 патронов":"5 rounds","6 патронов":"6 rounds","Стартовый":"Starter","Обычный":"Common","Редкий":"Rare","Эпический":"Epic","Легендарный":"Legendary","Чёрный мат":"Matte black","Золото":"Gold","Хром":"Chrome","Неон":"Neon","Лёд":"Ice","Тигр":"Tiger","Глитч":"Glitch","Галактика":"Galaxy","Камуфляж":"Camo","Кибер-зебра":"Cyber zebra","Ржавый":"Rusty","Токсик":"Toxic","Гипноз":"Hypno","Клякса":"Splat","Конфета":"Candy","Сердечки":"Hearts","Черепа":"Skulls","Прыжок":"Jump","Подкат и рывок":"Slide and dash","Подкат, в воздухе рывок":"Slide, dash in the air","подкат, в воздухе рывок":"slide, dash in the air","Ходьба":"Move","ходьба":"move","обзор":"look","бег":"run","скин":"skin","Мышь":"Mouse","Пробел":"Space","ЛКМ":"LMB","ПКМ":"RMB","1–6, колесо":"1–6, wheel","Прыжок, в воздухе ещё раз — двойной прыжок":"Jump, again in the air for a double jump","прыжок, в воздухе ещё раз — двойной прыжок":"jump, again in the air for a double jump","Прыжок, в воздухе ещё раз: двойной прыжок, в третий раз: суперпрыжок":"Jump, again in the air: double jump, a third time: super jump","прыжок, в воздухе ещё раз: двойной, в третий раз: суперпрыжок":"jump, again in the air: double, a third time: super jump","Левая половина экрана: ходьба":"Left half of the screen: move","Правая половина: обзор":"Right half: look","Веди пальцем справа, чтобы смотреть":"Drag on the right to look","Двигай мышью, чтобы смотреть":"Move the mouse to look","Наведи прицел на соперника — оружие стреляет само":"Aim at an opponent: the weapon fires by itself","Нажми на оружие, чтобы перезарядить":"Tap the weapon to reload","Нажми на оружие: перезарядка. Свайп: смена. Удержи: колесо":"Tap the weapon: reload. Swipe: switch. Hold: wheel","Двойной прыжок: нажми прыжок ещё раз прямо в воздухе.":"Double jump: press jump again in mid-air.","WASD — ходьба, Shift — бег, пробел — прыжок, E — супер-прыжок (и в воздухе), C — подкат, а в воздухе рывок, R — перезарядка, 1–6 или колесо — оружие, Q — прошлое оружие, F — граната, T — скин, мышь — обзор, P — пауза. Дезматч: побеждает тот, у кого больше всего убийств через 8 минут.":"WASD: move, Shift: run, Space: jump, E: super jump (in the air too), C: slide, a dash in the air, R: reload, 1–6 or wheel: weapon, Q: previous weapon, F: grenade, T: skin, mouse: look, P: pause. Deathmatch: whoever has the most kills after 8 minutes wins.","Левый палец — ходьба, правый — обзор. ОГОНЬ стреляет, пока держишь. Внизу — оружие, оранжевая кнопка — граната. ПОДКАТ на земле, а в воздухе это рывок. СУПЕР-ПРЫЖОК работает и в воздухе, даже после батута. Дезматч: побеждает тот, у кого больше всего убийств через 8 минут. Магнит притягивает монеты издалека.":"Left thumb moves, right thumb looks. FIRE shoots while you hold it. Weapons are at the bottom, the orange button is the grenade. SLIDE on the ground, a dash in the air. SUPER JUMP works in the air too, even after a trampoline. Deathmatch: whoever has the most kills after 8 minutes wins. The magnet pulls coins from far away.","Замедление времени даёт 5 секунд, чтобы прицелиться и уйти от пуль.":"Slow motion gives you 5 seconds to aim and dodge bullets.","Попадание в голову наносит больше всего урона, в ноги меньше.":"Headshots deal the most damage, leg shots the least.","Падает золотой сундук? Беги по стрелке. Схватил соперник? Догони и отбери.":"A golden chest is falling? Follow the arrow. An opponent grabbed it? Chase them and take it back.","Соперник погиб в ловушке после твоего попадания? Это твоё убийство, и монет вдвое больше.":"An opponent died in a trap after you hit them? That is your kill, and you get double coins.","Запрыгни на вагон поезда: он провезёт тебя через всю Арену и сбросит перед тоннелем.":"Jump onto a train car: it carries you across the whole Arena and drops you before the tunnel.","Мигают красные огни у путей? Уходи с рельсов: идёт поезд.":"Red lights blinking by the tracks? Get off the rails: a train is coming.","В цеху конвейер везёт под прессы. Красная лампа мигает перед ударом.":"In the workshop the conveyor carries you under the presses. A red lamp blinks before each slam.","Завыла тревога? Уходи из зала или поднимайся на балкон: зал зальёт лавой.":"Alarm going off? Leave the hall or climb to the balcony: lava will flood it.","Лазеры в северной и южной комнатах идут на уровне колен: перепрыгни луч.":"Lasers in the north and south rooms run at knee height: jump over the beam.","Прыжковые площадки закидывают на крыши, балконы и башни.":"Jump pads launch you onto roofs, balconies and towers.","Кровать подбрасывает очень высоко.":"The bed bounces you very high.","На роботе-пылесосе можно кататься: встань сверху.":"You can ride the vacuum cleaner: stand on top of it.","Не стой перед паровозиком: он не тормозит.":"Do not stand in front of the toy train: it does not brake.","Вылетают из поверженных соперников, у каждого эмодзи свой звук.":"They pop out of defeated opponents, and each emoji has its own sound.",". Сменить можно во вкладке «Скины».":". You can change it in the Skins tab.","Выбей":"Take out","Сделай":"Get","Собери":"Collect","Найди":"Find","Прыгни на батут":"Bounce on a trampoline","Двойное убийство":"Double kill","Найди секретный проход":"Find the secret passage","Залезь на башню":"Climb the tower","Залезь на полку":"Climb onto the shelf","Вжик":"Zoom","Болтик":"Bolt","Пиксель":"Pixel","Хрум":"Crunch","Зум":"Zap","Трещотка":"Rattle","Бублик":"Bagel","Шуруп":"Screw","Искра":"Spark","Шнырь":"Sneaky","Хрящ":"Gristle","Гвоздь":"Nail","Кривой":"Crooked","Мякиш":"Doughy","Сухарь":"Cracker","Шипа":"Thorn","Пугало":"Scarecrow","Жвачка":"Gum","Шалун":"Prankster","Гоблик":"Goblin","Кислый":"Sour","Зубило":"Chisel","Бяка":"Meanie","Тихоня":"Quiet","Сквозняк":"Draft","Крош":"Crumb","Хохотун":"Giggles","Липучка":"Sticky","Грымза":"Grumpy","Шмель":"Bumblebee","Тесак":"Cleaver","Шов":"Stitch","Бинт":"Bandage","Клык":"Fang","Козломех":"Goatmech","Сварщик":"Welder","Тыквоголов":"Pumpkinhead","Простыня":"Bedsheet","Графиня":"Countess","Жестянка":"Tin can","Шрам":"Scar","Кирпич":"Brick","Окатыш":"Pebble","Столбик":"Tall","Злой":"Angry","Оскал":"Snarl","Пустые глаза":"Hollow eyes","Циклоп":"Cyclops","Зомби":"Zombie","Молния":"Lightning","Ухмылка":"Smirk","Маска":"Mask","Улыбка":"Smile","Спокойный":"Calm","Подмигивает":"Wink","Кудри":"Curls","Ёжик":"Spiky","Каре":"Bob","Пучок":"Bun","Хвост":"Tail","Ирокез":"Mohawk","Волосы":"Hair","Без рубашки":"No shirt","Футболка":"T-shirt","Лонгслив":"Long sleeve","Худи":"Hoodie","Куртка":"Jacket","Тельняшка":"Striped tee","Жилет":"Vest","Пиджак":"Blazer","Спортивка":"Tracksuit","Майка":"Tank top","Без штанов":"No pants","Джинсы":"Jeans","Шорты":"Shorts","Карго":"Cargo","Треники":"Sweatpants","Комбинезон":"Overalls","Без принта":"No print","Череп":"Skull","Звезда":"Star","Сердце":"Heart","Номер":"Number","Смайл":"Smiley","Мишень":"Target","Шляпа":"Hat","На лицо":"Face","Шея":"Neck","Плечи":"Shoulders","Грудь":"Chest","Спина":"Back","Пояс":"Waist","Ура":"Cheer","Привет":"Hi","Туда":"That way","Честь":"Salute","Не знаю":"Dunno","Смех":"Laugh","Танец":"Dance","Робот":"Droid","Пружинка":"Springy","Кепка":"Cap","Шапка":"Beanie","Каска":"Helmet","Нимб":"Halo","Рога":"Horns","Ушки":"Ears","Ведро":"Bucket","Цилиндр":"Top hat","Колпак":"Party hat","Корона":"Crown","Бандана":"Bandana","Повязка":"Headband","Очки":"Glasses","Гогглы":"Goggles","Усы":"Mustache","Наушники":"Headphones","Шарф":"Scarf","Цепь":"Chain","Бабочка":"Bow tie","Ошейник":"Collar","Наплечники":"Shoulder pads","Броня на плечо":"Shoulder armor","Значок":"Badge","Медаль":"Medal","Бронежилет":"Armor vest","Патронташ":"Bandolier","Плащ":"Cape","Рюкзак":"Backpack","Джетпак":"Jetpack","Баллоны":"Tanks","Крылья":"Wings","Меч за спиной":"Sword on back","Кобура":"Holster","Пояс с подсумками":"Utility belt","Длинные":"Long","Птичка":"Birdie","Пончик":"Donut","Клоуны":"Clowns","Умники":"Nerds","Ниндзя":"Ninja","Скин":"Skin","Скин:":"Skin:","Язык":"Language","Открыть":"Open","подробнее":"details","Прыжки":"Jumps","Откроется на":"Unlocks at level","откроется на":"unlocks at level","уровне":"","уровня ·":"·","УРОВНЯ":"","— С":"— FROM LEVEL","Сундуки":"Chests","Сундук":"Chest","сундук":"chest","СУНДУК":"CHEST","Деревянный":"Wooden","Серебряный":"Silver","Золотой":"Golden","Волшебный":"Magic","Ч":"H","ч":"h","−1 ч за рекламу":"−1 h for an ad","ПОТЕРЯН":"LOST","СЛОТЫ ЗАНЯТЫ":"SLOTS FULL","Пусто":"Empty","сундук за матч":"win one in a match","ждёт":"waiting","Открыть!":"Open!","Все слоты заняты: новый сундук пропадёт":"All slots are full: a new chest will be lost","Начать открытие":"Start opening","Открыть сейчас":"Open now","Сейчас открывается другой сундук":"Another chest is opening now","Шансы":"Odds","Нажми, чтобы открыть":"Tap to open","Дальше":"Next","НОВОЕ!":"NEW!","Повтор":"Duplicate","осколков":"shards","оск.":"shards","Осколки":"Shards","Создать":"Craft","предмет":"item","предмета":"items","предметов":"items","легендарный":"legendary","· 1 легендарный":"· 1 legendary","Предметы: обычный 62 %, редкий 28 %, эпический 9 %, легендарный 1 %. Шанс легендарного растёт после 150-го предмета, 200-й точно легендарный. Сейчас:":"Items: common 62%, rare 28%, epic 9%, legendary 1%. The legendary chance grows after the 150th item, and the 200th is always legendary. Now:","Колесо удачи":"Lucky wheel","Награды за вход":"Login rewards","Крутить бесплатно":"Spin for free","Крутить за рекламу":"Spin for an ad","Крутить":"Spin","Сегодня":"Spins today:","На сегодня всё, приходи завтра":"That is all for today, come back tomorrow","Супер-оборот через":"Super spin in","Супер-оборот!":"Super spin!","Супер-оборот":"Super spin","Монеты 250: 24 %, 500: 19 %. Кристаллы 25: 15 %, 125: 5 %. Деревянный сундук 12 %, серебряный 10 %, волшебный 3 %. Предмет 12 %. Супер-оборот: серебряный сундук 60 %, 125 кристаллов 30 %, волшебный 10 %.":"Coins 250: 24%, 500: 19%. Gems 25: 15%, 125: 5%. Wooden chest 12%, silver 10%, magic 3%. Item 12%. Super spin: silver chest 60%, 125 gems 30%, magic 10%.","Подарок за первый оборот":"A gift for your first spin","День":"Day","Следующая награда завтра":"Next reward tomorrow","Серия прервалась":"Streak broken","Ты пропустил день. Вернуть серию и получить награду дня":"You missed a day. Restore the streak and get the reward for day","Вернуть":"Restore","Вернуть за рекламу":"Restore for an ad","Начать заново":"Start over","Вернуть серию можно раз в неделю":"You can restore a streak once a week","Каждый 4-й круг на 7-й день волшебный сундук":"Every 4th round, day 7 gives a magic chest","Дерево":"Wood","Серебро":"Silver","Магия":"Magic","Предмет":"Item","ПОМОЩЬ!":"ASSIST!","Команды 6 на 6":"Teams 6v6","убийств команды":"team kills","до 40":"to 40","Синие":"Blue","Красные":"Red","ПОРАЖЕНИЕ":"DEFEAT","НИЧЬЯ":"DRAW","Лесенка":"Ladder","Новое оружие":"New weapon","Последняя ступень":"Final rung","На последней ступени":"on the final rung","В зачёт только":"Only counts with","В лесенке оружие меняется за убийства":"In Ladder your weapon changes with each kill","Лесенка пройдена":"Ladder complete","Ступень":"Rung","победитель":"winner"};
   var CY = /[А-Яа-яЁё]/, LET = /[А-Яа-яЁё]/;
   var lang = 'ru', saved = null, q = null;
   try { saved = window.__fxStore.getItem('arenaLang'); } catch (e) {}
@@ -557,6 +557,11 @@ html.rot90 #rotate { display: none !important; }
   Object.defineProperty(window, 'innerHeight', { get: () => on ? RW() : RH(), configurable: true });
   const efp = Document.prototype.elementFromPoint; Document.prototype.elementFromPoint = function (x, y) { return on ? efp.call(this, RW() - y, x) : efp.call(this, x, y); };
   const gbr = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { const r = gbr.call(this); if (!on) return r; return new DOMRect(r.top, RW() - r.right, r.height, r.width); };
+  // v86r: text ranges and client-rect lists live in the same turned frame (the v44b label fitter measures with them)
+  { const T = r => new DOMRect(r.top, RW() - r.right, r.height, r.width);
+    const rbr = Range.prototype.getBoundingClientRect; Range.prototype.getBoundingClientRect = function () { const r = rbr.call(this); return on ? T(r) : r; };
+    const rcr = Range.prototype.getClientRects; Range.prototype.getClientRects = function () { const l = rcr.call(this); return on ? Array.prototype.map.call(l, T) : l; };
+    const ecr = Element.prototype.getClientRects; Element.prototype.getClientRects = function () { const l = ecr.call(this); return on ? Array.prototype.map.call(l, T) : l; }; }
   // stylesheets: vh <-> vw, safe-area sides follow the turn, width <-> height and portrait <-> landscape in media queries
   const orig = new Map(), SIDE = { left: 'top', right: 'bottom', top: 'right', bottom: 'left' };
   // never inside url(...): an inlined image's base64 can hold "1vw" (it did: the v29 loading cover broke on upright phones, Ivan 16:10)
@@ -579,8 +584,11 @@ html.rot90 #rotate { display: none !important; }
   // while the page is still parsing, every new stylesheet is turned before the next frame is drawn (the loading screen's among them)
   function cssNew() { if (!on) return; for (const sh of document.styleSheets) { if (seen.has(sh)) continue; let rs = null; try { rs = sh.cssRules; } catch (e) {} if (rs) { seen.add(sh); walk(rs, true); } } }
   (function tick() { cssNew(); if (document.readyState === 'loading') requestAnimationFrame(tick); })();
-  if (document.readyState === 'loading' && window.MutationObserver) { const mo = new MutationObserver(cssNew); mo.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener('DOMContentLoaded', () => mo.disconnect()); }
+  // v86r: keep turning new stylesheets for the whole life of the page. The Playgama build runs the game scripts only after Bridge is
+  // ready (after DOMContentLoaded), so the styles they add came after the one-time pass and stayed upright (Ivan 29.11 18:25).
+  if (window.MutationObserver) { const isSh = n => n && (n.nodeName === 'STYLE' || n.nodeName === 'LINK');
+    const mo = new MutationObserver(recs => { if (!on) return; for (const r of recs) { if (isSh(r.target)) { cssNew(); return; } const a = r.addedNodes; for (let i = 0; i < a.length; i++) if (isSh(a[i]) || (a[i].querySelector && a[i].querySelector('style, link'))) { cssNew(); return; } } });
+    mo.observe(document.documentElement, { childList: true, subtree: true }); }
   function apply() {
     const want = RH() > RW() * 1.05, de = document.documentElement;
     if (want) { de.style.setProperty('--rotW', RH() + 'px'); de.style.setProperty('--rotH', RW() + 'px'); de.style.setProperty('--rotX', RW() + 'px'); }
@@ -2044,7 +2052,7 @@ html:root #fxLoad#fxLoad .fl-tip { padding: 6px 14px; }
     <div id="kbCard"><span class="kav"><img id="deadAv" alt=""></span><div class="kbt"><small id="kbHead">ТЕБЯ ПОБЕДИЛ ИГРОК</small><b id="deadBy"></b></div><div id="kbW"></div><p id="kbLine"></p></div>
     <div id="revTag" hidden><img id="revIc" alt=""><span id="revSub"></span></div>
     <div id="dPick"><div class="dcol"><div class="nwT" id="nwT">Оружие на следующую жизнь</div><div id="nextWbar"></div></div><div id="respWrap"><div id="respRing"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rb" cx="60" cy="60" r="50"/><circle id="respArc" cx="60" cy="60" r="50"/></svg><b id="respN">5</b></div><div class="rlab">Возрождение</div></div></div>
-    <div id="dAct"><button type="button" id="dMenu" class="dab"><span>В меню</span><kbd class="desk-only">Esc</kbd></button><button type="button" id="dRev" class="dab"><span class="t">Возродиться сразу</span><span class="pr"><img alt="" src=""><b>1000</b></span><kbd class="desk-only">B</kbd></button><div id="dWait"><span>Возрождение через <b id="dWaitN">5</b></span><i><s id="dWaitBar"></s></i></div></div>
+    <div id="dAct"><button type="button" id="dMenu" class="dab"><span>В меню</span><kbd class="desk-only">Esc</kbd></button><button type="button" id="dRev" class="dab"><span class="t">Возродиться сразу</span><span class="pr"><img alt="" src=""><b>1000</b></span><kbd class="desk-only">B</kbd></button><div id="dWait"><em class="rsph" id="rspH">Тапай, чтобы быстрее</em><span>Возрождение через <b id="dWaitN">5</b></span><i><s id="dWaitBar"></s></i></div></div>
   </div>
 </div>
 <div id="results" class="hud" hidden><div class="kbox" id="resBox"><div id="resTitle"><b class="rt"></b><span id="resSub"></span></div><div id="resTbl"></div><div id="resTiles"></div><button type="button" id="resMenu">В меню</button><button type="button" id="resAgain">Ещё матч</button></div></div>
@@ -8087,6 +8095,25 @@ var DK_ON = false;   // patch_docks5: Docks only for the owner (tester mode card
 var DOCKS = MAP === 'arena' && DK_ON;   // patch_docks: grey mockup of «Доки»
 window.__fxDocks = DOCKS;
 ARENA2 = MAP === 'arena' && !DOCKS;
+// ===== patch_arena6 (level-design thread, Ivan 29.11 18:09 «арену обнови»): the new Arena becomes a sunny rail yard. Its own textures,
+// set before the map is built, only on the new Arena (ARENA2): concrete apron, brick yard wall, painted steel decks and legs.
+if (ARENA2) (function ar6Pal() {
+  Object.assign(PAL, {
+    floor: { tex: canvasTex((x, N) => { const h = N / 2, t = ['#c4b59c', '#bdae95', '#c1b299', '#b9aa91'];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = t[i * 2 + j]; x.fillRect(i * h, j * h, h, h); }
+      x.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.fillRect(i * h + 4, j * h + 4, h - 8, 2);
+      x.strokeStyle = '#94876e'; x.lineWidth = 3; x.strokeRect(0, 0, N, N); x.beginPath(); x.moveTo(h, 0); x.lineTo(h, N); x.moveTo(0, h); x.lineTo(N, h); x.stroke(); }), tile: 6 },
+    wall: { tex: canvasTex((x, N) => { x.fillStyle = '#a9563f'; x.fillRect(0, 0, N, N); const rows = 8, h = N / rows, w = N / 4;
+      const tone = ['#b25c43', '#a4513b', '#b86448', '#9e4c37'];
+      for (let r = 0; r < rows; r++) for (let i = -1; i < 5; i++) { const ox = (r % 2) * w / 2; x.fillStyle = tone[(r * 3 + i * 5 + 8) % 4]; x.fillRect(i * w + ox + 2, r * h + 2, w - 4, h - 4); }
+      x.fillStyle = 'rgba(255,255,255,.12)'; for (let r = 0; r < rows; r++) x.fillRect(0, r * h + 2, N, 2); }, 128), tile: 3 },
+    plat: { tex: canvasTex((x, N) => { x.fillStyle = '#88a0b8'; x.fillRect(0, 0, N, N); x.strokeStyle = '#6f89a3'; x.lineWidth = 5;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = (i + 0.5) * N / 4, cy = (j + 0.5) * N / 4, d = (i + j) % 2 ? 1 : -1;
+        x.beginPath(); x.moveTo(cx - 7, cy - 7 * d); x.lineTo(cx + 7, cy + 7 * d); x.stroke(); }
+      x.lineWidth = 4; x.strokeStyle = '#5f7892'; x.strokeRect(0, 0, N, N); }), tile: 1.5 },
+    pillar: { tex: patTex('#d2553f', '#a83f2e', 'panel'), tile: 1.5 },
+  });
+})();
 // ===== patch_desert3 (level-design thread, 29.11 «оформление Солнцепёка до уровня Доков»): the town's streets get flagstones.
 // Only in the desert. DSH collects the houses for the dressing pass (desert3).
 var DSH = [];
@@ -10529,6 +10556,228 @@ if (MAP === 'desert') (function desert3() {
   mF.visible = TQ.tier !== 'low';
   for (const m of tmpMats.values()) m.dispose();
 })();
+// ===== patch_arena6: the rail yard dressing of the new Arena (vertex colours, like docks3). D: always drawn, F: fine detail (off on the
+// low tier), FAR: the yard outside the walls, GL: lamps that glow, BL: red lamps that blink, SGG: pictogram signs, BEAM: the soft light
+// columns under the floating slabs. New things you can touch have a collider (catenary masts, light masts); the rest is flat on a face,
+// above head height or out of reach. The layout of patch_arena5 does not change.
+if (ARENA2) (function arena6() {
+  const vcMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex });
+  const tmpMats = new Map(), tm = c => { if (!tmpMats.has(c)) tmpMats.set(c, new THREE.MeshBasicMaterial({ color: c })); return tmpMats.get(c); };
+  const mk = (geo, c, x, y, z, p) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? tm(c) : c); m.position.set(x, y, z); p.add(m); return m; };
+  function bake(G) {
+    G.updateMatrixWorld(true);
+    const list = []; G.traverse(o => { if (o.isMesh) list.push(o); });
+    let nv = 0, ni = 0;
+    for (const m of list) { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+    const nm = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let vo = 0, io = 0;
+    for (const m of list) {
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index;
+      nm.getNormalMatrix(m.matrixWorld); if (m.material && m.material.color) c.copy(m.material.color); else c.setRGB(1, 1, 1);
+      for (let i = 0; i < P.count; i++) {
+        const o = (vo + i) * 3;
+        v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z;
+        col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+        if (U) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); }
+      }
+      if (I) for (let i = 0; i < I.count; i++) idx[io + i] = I.getX(i) + vo; else for (let i = 0; i < P.count; i++) idx[io + i] = vo + i;
+      vo += P.count; io += I ? I.count : P.count; g.dispose();
+    }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    bg.setIndex(new THREE.BufferAttribute(idx, 1)); bg.computeBoundingSphere(); bg.computeBoundingBox();
+    return bg;
+  }
+  const hidden = new THREE.MeshBasicMaterial({ visible: false }), hitBox = new THREE.BoxGeometry(1, 1, 1);
+  const rbox = (x0, y0, z0, x1, y1, z1) => { const m = new THREE.Mesh(hitBox, hidden); m.scale.set(x1 - x0, y1 - y0, z1 - z0); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); m.updateMatrixWorld(true); solidMeshList.push(m); return m; };
+  const wall = (x0, y0, z0, x1, y1, z1) => solids.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
+  const solid = (x0, y0, z0, x1, y1, z1) => { wall(x0, y0, z0, x1, y1, z1); rbox(x0, y0, z0, x1, y1, z1); };
+  const D = new THREE.Group(), F = new THREE.Group(), FAR = new THREE.Group(), GL = new THREE.Group(), BL = new THREE.Group();
+  const pb = (x0, y0, z0, x1, y1, z1, c, p = D) => mk(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, p);
+  const cyl = (x, y, z, r1, r2, h, c, seg = 12, p = D) => mk(new THREE.CylinderGeometry(r1, r2, h, seg), c, x, y + h / 2, z, p);
+  const sph = (r, c, x, y, z, p = D, sx = 1, sy = 1, sz = 1, ws = 12, hs = 8) => { const m = mk(new THREE.SphereGeometry(r, ws, hs), c, x, y, z, p); m.scale.set(sx, sy, sz); return m; };
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3();
+  const beam = (x0, y0, z0, x1, y1, z1, t, c, p = F) => { tA.set(x0, y0, z0); tB.set(x1, y1, z1); const L = tA.distanceTo(tB);
+    const m = mk(new THREE.BoxGeometry(t, t, L), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, p); m.lookAt(tB); return m; };
+  // turn a piece written for the north half (s = 1) round for the south half: (x, z) -> (-x, -z)
+  const M2 = f => { f(1); f(-1); };
+  const box2 = (s, x0, y0, z0, x1, y1, z1, c, p) => s > 0 ? pb(x0, y0, z0, x1, y1, z1, c, p) : pb(-x1, y0, -z1, -x0, y1, -z0, c, p);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const C = { dark: 0x2a2440, steel: 0x56708e, steelL: 0x8fa3b8, yel: 0xf2c230, red: 0xd94a38, white: 0xf3f4f6, conc: 0xb8ad98, concD: 0x968b77,
+    glass: 0x2f5a86, glassL: 0xbfe6f7, lamp: 0xfff1c4, brick: 0x9e4c37, brickL: 0xc27a5a, cyan: 0x5ff2ff, teal: 0x2b8f9a, rail: 0xc8d0dc, sleeper: 0x5a3a24 };
+  const hazard = (ax, a0, a1, f, out, y0, y1, p = F) => { const n = Math.max(2, Math.round((a1 - a0) / 0.5)), w = (a1 - a0) / n;
+    for (let k = 0; k < n; k++) { const c = k % 2 ? C.dark : C.yel, u0 = a0 + k * w, u1 = u0 + w, f0 = out > 0 ? f : f - 0.04, f1 = out > 0 ? f + 0.04 : f;
+      if (ax === 'x') pb(u0, y0, f0, u1, y1, f1, c, p); else pb(f0, y0, u0, f1, y1, u1, c, p); } };
+
+  // ---- 1) the yard wall: a stone cap, pilasters every 9 m, lamps on brackets; the tunnel portals
+  const E = S - 0.5;
+  for (const sz of [-1, 1]) { pb(-S - 0.5, 6.0, sz * E - 0.55, S + 0.5, 6.35, sz * E + 0.55, C.conc); pb(-S - 0.5, 0, sz * (E - 0.5) - 0.06, S + 0.5, 0.5, sz * (E - 0.5) + 0.06, C.concD); }
+  for (const sx of [-1, 1]) { pb(sx * E - 0.55, 6.0, -S - 0.5, sx * E + 0.55, 6.35, S + 0.5, C.conc); pb(sx * (E - 0.5) - 0.06, 0, -S - 0.5, sx * (E - 0.5) + 0.06, 0.5, S + 0.5, C.concD); }
+  for (let a = -45; a <= 45; a += 9) for (const sd of [-1, 1]) {
+    pb(a - 0.45, 0, sd * (E - 0.5) - (sd > 0 ? 0.25 : 0), a + 0.45, 6.0, sd * (E - 0.5) + (sd > 0 ? 0 : 0.25), C.brickL);           // north / south walls
+    if (Math.abs(a) > 5) pb(sd * (E - 0.5) - (sd > 0 ? 0.25 : 0), 0, a - 0.45, sd * (E - 0.5) + (sd > 0 ? 0 : 0.25), 6.0, a + 0.45, C.brickL);   // east / west (not over the tunnel)
+  }
+  for (let a = -40.5; a <= 40.5; a += 27) for (const sd of [-1, 1]) {
+    pb(a - 0.12, 4.6, sd * (E - 0.5) - (sd > 0 ? 0.7 : -0.0), a + 0.12, 4.75, sd * (E - 0.5) + (sd > 0 ? 0 : 0.7), C.dark, F);
+    pb(a - 0.35, 4.35, sd * (E - 1.2) - 0.18, a + 0.35, 4.62, sd * (E - 1.2) + 0.18, C.dark, F); pb(a - 0.28, 4.3, sd * (E - 1.2) - 0.13, a + 0.28, 4.38, sd * (E - 1.2) + 0.13, C.lamp, GL);
+  }
+  for (const sx of [-1, 1]) {   // portals: a concrete frame with a keystone, chevrons on both jambs, a «train» plate above
+    const f = sx * (E - 0.5), o = -sx;   // the inner face of the wall and the way into the yard
+    const P = (z0, y0, z1, y1, d, c, p = D) => pb(Math.min(f, f + o * d), y0, z0, Math.max(f, f + o * d), y1, z1, c, p);
+    P(-3.9, 0, -2.75, 5.6, 0.35, C.conc); P(2.75, 0, 3.9, 5.6, 0.35, C.conc); P(-3.9, 5.0, 3.9, 6.0, 0.35, C.conc); P(-0.7, 4.9, 0.7, 6.0, 0.5, C.concD);
+    for (let k = 0; k < 9; k++) { const c = k % 2 ? C.dark : C.yel; P(-3.75, 0.3 + k * 0.5, -2.9, 0.8 + k * 0.5, 0.4, c, F); P(2.9, 0.3 + k * 0.5, 3.75, 0.8 + k * 0.5, 0.4, c, F); }
+  }
+
+  // ---- 2) the railway: catenary masts on one side (colliders), arms over the track, the wire at 6.7 that stops at the bridge
+  M2(s => {
+    for (const x of [-46, -34, -22]) { const X = x * s, Z = 3.4 * s;
+      cyl(X, 0, Z, 0.16, 0.2, 7.6, C.steel, 8); cyl(X, 0, Z, 0.32, 0.36, 0.45, C.conc, 8); solid(X - 0.22, 0, Z - 0.22, X + 0.22, 7.6, Z + 0.22);
+      beam(X, 7.3, Z, X, 7.3, -0.4 * s, 0.14, C.steel, D); beam(X, 6.75, 0, X, 7.3, Z * 0.5, 0.06, C.steel, F); pb(X - 0.08, 6.7, -0.08, X + 0.08, 7.3, 0.08, C.steel, F);
+      pb(X - 0.1, 6.3, Z - 0.1 * s, X + 0.1, 6.65, Z, C.white, F);   // insulator
+    }
+    const x0 = s > 0 ? -E + 0.3 : 3.6, x1 = s > 0 ? -3.6 : E - 0.3;
+    pb(x0, 6.68, -0.025, x1, 6.73, 0.025, C.dark, D); pb(x0, 7.15, -0.02, x1, 7.19, 0.02, C.dark, F);
+  });
+  // platform edges: a yellow safety band and a white edge on the faces towards the track; the station's two pictogram posts sit on the bridge
+  M2(s => { const zf = 2.05 * s;
+    pb(-12, 0.62, zf - (s > 0 ? 0.04 : 0), 12, 0.98, zf + (s > 0 ? 0 : 0.04), C.yel, D); pb(-12, 0.98, zf - (s > 0 ? 0.04 : 0), 12, 1.02, zf + (s > 0 ? 0 : 0.04), C.white, D);
+    pb(-12, 0.0, 5.45 * s - (s > 0 ? 0 : 0.04), 12, 0.98, 5.45 * s + (s > 0 ? 0.04 : 0), C.concD, F);
+  });
+  // the bridge: girders under the deck (above the riders), a red fascia, hazard on the legs, lamps under the deck
+  for (const x of [-3.2, 3.2]) pb(x - 0.18, 5.72, -10, x + 0.18, 6.0, 10, C.red);
+  for (let z = -9; z <= 9; z += 3) pb(-3.4, 5.8, z - 0.12, 3.4, 6.0, z + 0.12, C.red, F);
+  for (const x of [-3.5, 3.5]) pb(x - (x > 0 ? 0 : 0.04), 6.0, -10, x + (x > 0 ? 0.04 : 0), 6.4, 10, C.red);
+  for (const [x, z] of [[-3, -9.4], [3, -9.4], [-3, 9.4], [3, 9.4]]) for (let k = 0; k < 3; k++) { const y = 0.2 + k * 0.6;
+    pb(x - 0.44, y, z - 0.44, x + 0.44, y + 0.3, z + 0.44, C.yel, F); pb(x - 0.44, y + 0.3, z - 0.44, x + 0.44, y + 0.6, z + 0.44, C.dark, F); }
+  for (const z of [-6, 0, 6]) { pb(-0.5, 5.66, z - 0.25, 0.5, 5.72, z + 0.25, C.lamp, GL); }
+
+  // ---- 3) decks on legs: kick bands round the slab, hazard at the foot of every leg; floating slabs: a glowing rim and a column of light
+  const legs = [];
+  M2(s => {
+    const decks = [[-28 * s, -20 * s, 14, 10, 2.0, 2.4], [30 * s, -30 * s, 10, 10, 4.4, 4.8]];
+    for (const [X, Z, w, d, y0, y1] of decks) {
+      for (const [ax, a0, a1, f, out] of [['x', X - w / 2, X + w / 2, Z - d / 2, -1], ['x', X - w / 2, X + w / 2, Z + d / 2, 1], ['z', Z - d / 2, Z + d / 2, X - w / 2, -1], ['z', Z - d / 2, Z + d / 2, X + w / 2, 1]])
+        hazard(ax, a0, a1, f, out, y0 + 0.05, y1 - 0.05, D);
+      const hx = w / 2 - 0.6, hz = d / 2 - 0.6;
+      for (const [dx, dz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) legs.push([X + dx, Z + dz]);
+    }
+    for (const [X, Z] of [[-44 * s, -12 * s], [13 * s, -28 * s]]) {
+      pb(X - 3.04, 3.2, Z - 3.04, X + 3.04, 3.36, Z + 3.04, C.cyan, GL);                          // the glowing lower rim
+      pb(X - 2.2, 3.08, Z - 2.2, X + 2.2, 3.2, Z + 2.2, 0x1d4c66);                                // the emitter plate underneath
+      cyl(X, 2.6, Z, 0.55, 0.3, 0.5, 0x1d4c66, 10); sph(0.32, C.cyan, X, 2.55, Z, GL);
+    }
+  });
+  for (const [x, z] of legs) for (let k = 0; k < 2; k++) { const y = 0.15 + k * 0.6; pb(x - 0.53, y, z - 0.53, x + 0.53, y + 0.3, z + 0.53, C.yel, F); pb(x - 0.53, y + 0.3, z - 0.53, x + 0.53, y + 0.6, z + 0.53, C.dark, F); }
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x7ff6ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const beams = [];
+  M2(s => { for (const [X, Z] of [[-44 * s, -12 * s], [13 * s, -28 * s]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.6, 2.55, 16, 1, true), beamMat); m.position.set(X, 1.28, Z); m.raycast = () => {}; scene.add(m); beams.push(m); } });
+
+  // ---- 4) the towers become signal boxes: a window band all round, a cornice, a door, a blinking lamp on a parapet corner
+  M2(s => { const X = -44 * s, Z = -38 * s, h = 3;
+    for (const [ax, a0, a1, f, out] of [['x', X - h, X + h, Z - h, -1], ['x', X - h, X + h, Z + h, 1], ['z', Z - h, Z + h, X - h, -1], ['z', Z - h, Z + h, X + h, 1]]) {
+      const P = (u0, y0, u1, y1, d, c, p = F) => { const f0 = out > 0 ? f : f - d, f1 = out > 0 ? f + d : f; return ax === 'x' ? pb(u0, y0, f0, u1, y1, f1, c, p) : pb(f0, y0, u0, f1, y1, u1, c, p); };
+      P(a0, 4.6, a1, 6.3, 0.05, C.white, D);
+      for (let k = 0; k < 4; k++) { const u = a0 + 0.35 + k * 1.35; P(u, 4.75, u + 1.15, 6.15, 0.09, C.glass, D); }
+      P(a0 - 0.1, 6.9, a1 + 0.1, 7.2, 0.18, C.white, D); P(a0, 0, a1, 0.5, 0.05, C.concD, F);
+    }
+    const df = Z + 3 * s; pb(X - 0.6 - (s > 0 ? 0 : 0), 0, Math.min(df, df + 0.06 * s), X + 0.6, 2.2, Math.max(df, df + 0.06 * s), C.dark, F);
+    pb(X - 2.9 * s - 0.15, 8.1, Z - 2.9 * s - 0.15, X - 2.9 * s + 0.15, 8.45, Z - 2.9 * s + 0.15, 0xff3b3b, BL);
+  });
+
+  // ---- 5) containers: doors on the ends (bars), corner castings; chevrons on the gate's top box facing the field
+  for (const b of solids) {
+    const sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z;
+    if (Math.abs(sy - 2.6) > 0.01 || !((Math.abs(sx - 7) < 0.01 && Math.abs(sz - 2.6) < 0.01) || (Math.abs(sz - 7) < 0.01 && Math.abs(sx - 2.6) < 0.01) || (Math.abs(sx - 15) < 0.01 && Math.abs(sz - 2.6) < 0.01))) continue;
+    const alongX = sx > sz;
+    for (const e of [0, 1]) { const y0 = b.min.y + 0.15, y1 = b.max.y - 0.15;
+      if (alongX) { const f = e ? b.max.x : b.min.x, o = e ? 1 : -1; for (const zz of [b.min.z + 0.7, b.max.z - 0.7]) pb(Math.min(f, f + o * 0.06), y0, zz - 0.05, Math.max(f, f + o * 0.06), y1, zz + 0.05, C.dark, F);
+        pb(Math.min(f, f + o * 0.05), y0, b.min.z + 0.15, Math.max(f, f + o * 0.05), y0 + 0.12, b.max.z - 0.15, C.dark, F); }
+      else { const f = e ? b.max.z : b.min.z, o = e ? 1 : -1; for (const xx of [b.min.x + 0.7, b.max.x - 0.7]) pb(xx - 0.05, y0, Math.min(f, f + o * 0.06), xx + 0.05, y1, Math.max(f, f + o * 0.06), C.dark, F);
+        pb(b.min.x + 0.15, y0, Math.min(f, f + o * 0.05), b.max.x - 0.15, y0 + 0.12, Math.max(f, f + o * 0.05), C.dark, F); }
+    }
+    for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) for (const y of [b.min.y, b.max.y - 0.25]) pb(x - 0.13, y, z - 0.13, x + 0.13, y + 0.25, z + 0.13, C.dark, F);
+  }
+
+  // ---- 6) light masts in the four corners (pole colliders), lamps glowing
+  for (const [x, z] of [[-51.5, -51.5], [51.5, 51.5], [-51.5, 51.5], [51.5, -51.5]]) {
+    cyl(x, 0, z, 0.2, 0.28, 13, C.steel, 8); cyl(x, 0, z, 0.45, 0.5, 0.5, C.conc, 8, F); solid(x - 0.3, 0, z - 0.3, x + 0.3, 13, z + 0.3);
+    const G = new THREE.Group(); pb(-1.4, 0, -0.1, 1.4, 0.18, 0.1, C.steel, G); for (const dx of [-0.9, 0, 0.9]) { pb(dx - 0.35, 0.18, -0.3, dx + 0.35, 0.75, 0.2, C.dark, G); }
+    G.position.set(x, 13, z); G.rotation.y = Math.atan2(-x, -z) + Math.PI; D.add(G);
+    const L = new THREE.Group(); for (const dx of [-0.9, 0, 0.9]) pb(dx - 0.28, 0.24, 0.2, dx + 0.28, 0.68, 0.24, C.lamp, L); L.position.copy(G.position); L.rotation.y = G.rotation.y; GL.add(L);
+  }
+
+  // ---- 7) outside: the line runs on into cuttings east and west; sidings with parked wagons north and south, a depot, a water tower,
+  //      a signal gantry, floodlight towers, and a town on the horizon
+  for (const sx of [-1, 1]) {
+    sph(1, 0xa08a6a, sx * 92, -6, 0, FAR, 34, 26, 70, 16, 10); sph(1, 0x8f7b5d, sx * 120, -4, 40, FAR, 30, 22, 40, 14, 8); sph(1, 0xb09a78, sx * 116, -4, -46, FAR, 34, 24, 44, 14, 8);
+    pb(sx * (S + 0.6) - (sx > 0 ? 0 : 6), 0, -2.4, sx * (S + 0.6) + (sx > 0 ? 6 : 0), 0.05, 2.4, 0x6b6478, FAR);
+  }
+  const wagon = (x, z, kind, p = FAR) => {
+    const G = new THREE.Group(); pb(-6.2, 0.5, -1.4, 6.2, 1.0, 1.4, C.dark, G);
+    for (const dx of [-4.6, 4.6]) pb(dx - 1.2, 0, -1.2, dx + 1.2, 0.6, 1.2, 0x3a3340, G);
+    const col = [0xc0533c, 0x3a7bd5, 0x3ee08a, 0xf2c230, 0x8a5fd0, 0xff8a3d][Math.floor(rnd() * 6)];
+    if (kind === 0) { pb(-6, 1.0, -1.45, 6, 4.2, 1.45, col, G); pb(-6.05, 4.2, -1.3, 6.05, 4.4, 1.3, 0xd8dde6, G); pb(-1.4, 1.2, -1.5, 1.4, 3.9, 1.5, C.dark, G); }
+    else if (kind === 1) { const t = mk(new THREE.CylinderGeometry(1.5, 1.5, 11, 14), col === 0xf2c230 ? 0xd8dde6 : col, 0, 2.6, 0, G); t.rotation.z = Math.PI / 2; cyl(0, 3.9, 0, 0.5, 0.5, 0.5, C.dark, 10, G); }
+    else { pb(-6, 1.0, -1.45, 6, 3.6, 1.45, col, G); for (const dx of [-3, 0, 3]) pb(dx - 1.3, 3.6, -1.45, dx + 1.3, 3.65, 1.45, C.dark, G); }
+    G.position.set(x, 0, z); p.add(G); };
+  M2(s => {
+    for (const z of [62, 69, 76, 83]) { pb(-120, 0, -z * s - 1.3, 120, 0.06, -z * s + 1.3, 0x6b6478, FAR);
+      let x = -110 + rnd() * 12; while (x < 110) { if (rnd() > 0.28) wagon(x * s, -z * s, Math.floor(rnd() * 3)); x += 13.2 + (rnd() > 0.8 ? 14 : 0); } }
+    for (const x of [-40, 40]) { for (const dx of [-0.6, 0.6]) pb(x * s + dx - 0.3, 0, -90 * s - 0.3, x * s + dx + 0.3, 11, -90 * s + 0.3, C.steel, FAR);
+      pb(x * s - 0.4, 10.4, -92 * s, x * s + 0.4, 11.2, -56 * s, C.steel, FAR); for (let z = 60; z <= 86; z += 7) { pb(x * s - 0.5, 9.4, -z * s - 0.3, x * s + 0.5, 10.4, -z * s + 0.3, C.dark, FAR); } }
+    for (const [x, z] of [[-75, 95], [70, 100]]) { for (const d of [-0.6, 0.6]) pb(x * s + d - 0.4, 0, -z * s - 0.4, x * s + d + 0.4, 26, -z * s + 0.4, C.steel, FAR);
+      pb(x * s - 3, 26, -z * s - 0.6, x * s + 3, 28.4, -z * s + 0.6, C.dark, FAR); pb(x * s - 2.8, 26.2, -z * s - (s > 0 ? -0.62 : 0.66), x * s + 2.8, 28.2, -z * s + (s > 0 ? 0.66 : -0.62), C.lamp, GL); }
+  });
+  // the depot: a long shed with a saw-tooth roof north-west, its twin south-east; a water tower north-east, its twin south-west
+  M2(s => { const X = -62 * s, Z = -104 * s;
+    pb(X - 26, 0, Z - 11, X + 26, 11, Z + 11, 0xc27a5a, FAR); pb(X - 26.3, 11, Z - 11.3, X + 26.3, 11.6, Z + 11.3, C.conc, FAR);
+    for (let k = 0; k < 6; k++) { const x = X - 22 + k * 8.8, r = mk(new THREE.CylinderGeometry(4.6, 4.6, 22, 3), 0x8e99a6, x, 13.2, Z, FAR); r.rotation.x = Math.PI / 2; r.scale.set(1, 1, 0.55); }
+    for (let k = 0; k < 5; k++) pb(X - 22 + k * 10.5, 0, Z + 11 * s - (s > 0 ? 0 : 0.1), X - 16 + k * 10.5, 8, Z + 11 * s + (s > 0 ? 0.1 : 0), 0x3a3340, FAR);
+    pb(X + 22, 0, Z - 3, X + 25, 24, Z + 3, 0xc27a5a, FAR); pb(X + 21.6, 24, Z - 3.4, X + 25.4, 25, Z + 3.4, C.conc, FAR);
+    const WX = 88 * s, WZ = -84 * s; for (const [dx, dz] of [[-3.5, -3.5], [3.5, -3.5], [-3.5, 3.5], [3.5, 3.5]]) beam(WX + dx, 0, WZ + dz, WX + dx * 0.7, 16, WZ + dz * 0.7, 0.5, C.steel, FAR);
+    cyl(WX, 16, WZ, 5.2, 5.2, 7, 0x3a7bd5, 16, FAR); mk(new THREE.ConeGeometry(5.6, 3.2, 16), 0x2a2440, WX, 24.6, WZ, FAR); pb(WX - 5.3, 18.6, WZ - 0.4, WX + 5.3, 19.4, WZ + 0.4, C.white, FAR);
+  });
+  // the town on the horizon: blocks of pastel houses and a few towers, all round beyond the yard
+  for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2 + rnd() * 0.05, r = 170 + rnd() * 60, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const w = 10 + rnd() * 16, d = 10 + rnd() * 14, h = 10 + rnd() * rnd() * 46, c = [0xe8d6c0, 0xd9a57a, 0xc8d8e8, 0xe6c3c3, 0xcfe0c4, 0xf0e2b0][Math.floor(rnd() * 6)];
+    const m = pb(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, c, FAR); m.rotation.y = -a; }
+  for (const [x, z, h] of [[-150, -160, 70], [180, -120, 62], [140, 170, 76], [-190, 130, 58]]) { pb(x - 7, 0, z - 7, x + 7, h, z + 7, 0xd8e2ec, FAR); pb(x - 7.4, h, z - 7.4, x + 7.4, h + 2, z + 7.4, 0x9aa6b4, FAR); }
+
+  // ---- signs: train pictograms on the bridge fascia, chevrons on the gates, a lightning plate on every catenary mast
+  const atlas = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    x.fillStyle = '#2f6fd0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(36, 100); x.lineTo(36, 34); x.quadraticCurveTo(36, 20, 50, 20); x.lineTo(78, 20); x.quadraticCurveTo(92, 20, 92, 34); x.lineTo(92, 100); x.closePath(); x.fill();
+    x.fillStyle = '#2f6fd0'; x.fillRect(44, 30, 40, 26); x.beginPath(); x.arc(48, 80, 6, 0, 7); x.arc(80, 80, 6, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(24, 108, 80, 6); x.fillRect(40, 100, 6, 10); x.fillRect(82, 100, 6, 10);
+    x.fillStyle = '#f2c230'; x.fillRect(128, 0, 128, 128); x.fillStyle = '#2a2440'; for (let i = 128 - 128; i < 256 + 128; i += 40) { x.beginPath(); x.moveTo(i, 128); x.lineTo(i + 20, 128); x.lineTo(i + 148, 0); x.lineTo(i + 128, 0); x.fill(); }
+    x.fillStyle = '#f2c230'; x.beginPath(); x.moveTo(64, 140); x.lineTo(124, 244); x.lineTo(4, 244); x.closePath(); x.fill(); x.fillStyle = '#2a2440'; x.beginPath(); x.moveTo(72, 160); x.lineTo(50, 204); x.lineTo(66, 204); x.lineTo(56, 234); x.lineTo(82, 192); x.lineTo(66, 192); x.lineTo(76, 160); x.closePath(); x.fill();
+    x.fillStyle = '#d94a38'; x.fillRect(128, 128, 128, 128); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(192, 146); x.lineTo(232, 206); x.lineTo(206, 206); x.lineTo(206, 240); x.lineTo(178, 240); x.lineTo(178, 206); x.lineTo(152, 206); x.closePath(); x.fill();
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
+  const SGG = new THREE.Group(), sign = (t, x, y, z, w, h, ry) => { const g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv;
+    for (let i = 0; i < U.count; i++) U.setXY(i, ((t % 2) + 0.03 + U.getX(i) * 0.94) / 2, (1 - Math.floor(t / 2) + 0.03 + U.getY(i) * 0.94) / 2);
+    const m = new THREE.Mesh(g); m.position.set(x, y, z); m.rotation.y = ry; SGG.add(m); };
+  for (const z of [-6, 6]) { sign(0, 3.56, 6.2, z, 0.36, 0.36, Math.PI / 2); sign(0, -3.56, 6.2, z, 0.36, 0.36, -Math.PI / 2); }
+  M2(s => { for (const x of [-46, -34, -22]) sign(2, x * s, 2.2, 3.4 * s - 0.22 * s, 0.4, 0.4, s > 0 ? Math.PI : 0);
+    sign(1, 0, 3.9, -40 * s + 1.32 * s, 6, 0.9, s > 0 ? 0 : Math.PI); sign(1, 0, 3.9, -40 * s - 1.32 * s, 6, 0.9, s > 0 ? Math.PI : 0); });
+  for (const sx of [-1, 1]) sign(0, sx * (E - 0.5) - sx * 0.37, 5.5, 0, 0.8, 0.8, -sx * Math.PI / 2);
+
+  // ---- bake and place; the fine mesh follows the quality tier
+  const mD = new THREE.Mesh(bake(D), vcMat), mF = new THREE.Mesh(bake(F), vcMat), mFar = new THREE.Mesh(bake(FAR), vcMat);
+  const mGL = new THREE.Mesh(bake(GL), new THREE.MeshBasicMaterial({ vertexColors: true })), blM = new THREE.MeshBasicMaterial({ color: 0xff3b3b }), mBL = new THREE.Mesh(bake(BL), blM);
+  const mSG = new THREE.Mesh(bake(SGG), new THREE.MeshToonMaterial({ map: atlas, gradientMap: gradTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  for (const m of [mD, mF, mFar, mGL, mBL, mSG]) m.raycast = () => {};
+  scene.add(mD, mF, mFar, mGL, mBL, mSG);
+  window.__ar6 = { mD, mF, mFar, mGL, mBL, mSG, n: () => [mD, mF, mFar, mGL, mBL, mSG].map(m => m.geometry.attributes.position.count) };
+  let t = 0;
+  FX21.list.push(dt => {
+    t += dt; const on = TQ.tier !== 'low'; if (mF.visible !== on) mF.visible = on;
+    blM.color.setHex(Math.sin(t * 3.2) > 0.2 ? 0xff3b3b : 0x5a1a22);
+    beamMat.opacity = 0.13 + Math.sin(t * 2.1) * 0.04;
+  });
+  mF.visible = TQ.tier !== 'low';
+  for (const m of tmpMats.values()) m.dispose();
+})();
 window.__v21 = { FX21, HZ, KEEP, update21, hzKill, keepOut };   // test hook
 // called every frame from update(): open/close secret panels, lava burns, bed bounces, the train runs and knocks people over
 function updateMapFx(dt) {
@@ -10699,7 +10948,7 @@ function updatePads(dt, now) {
   if (typeof trees !== 'undefined') { trees.visible = false; trunks.visible = false; }
   const ring = ['module', 'turbine', 'rocksB', 'tower', 'moduleC', 'water', 'rocks', 'turbine', 'depot', 'rocksB'];
   const SC = { module: 6, moduleC: 6, tower: 6.5, turbine: 6, water: 21, rocks: 9, rocksB: 7, depot: 6 };
-  for (let i = 0; i < (MAP === 'room' || MAP === 'desert' || MAP === 'bunker' || DOCKS ? 0 : 44); i++) {
+  for (let i = 0; i < (MAP === 'room' || MAP === 'desert' || MAP === 'bunker' || DOCKS || ARENA2 ? 0 : 44); i++) {   /* patch_arena6: the yard draws its own */
     const a = i / 44 * Math.PI * 2 + (Math.random() - .5) * 0.06, k = ring[i % ring.length];
     let x = Math.cos(a), z = Math.sin(a); const kk = (S + 7 + Math.random() * 12) / Math.max(Math.abs(x), Math.abs(z)); x *= kk; z *= kk;
     if (DOCKS && z > S - 4) continue;   // patch_docks2: open sea to the south
@@ -11192,6 +11441,7 @@ function showStamp(r) {
   el.innerHTML = html; laneEl.textContent = ''; laneEl.appendChild(el); lanePlace();
   { const rib = el.querySelector('.rib'); let fs = 17; while (rib && el.offsetWidth > 300 && fs > 13) { fs--; rib.style.fontSize = fs + 'px'; } }
   const dur = sub ? 1350 : 950; laneUntil = performance.now() + dur;
+  if (r.rain) { try { skRain(r.rain); } catch (e) {} }   // patch86s: skulls from the sky right after the plate
   setTimeout(() => laneSparks(el.querySelector('.ico') || el), 200);
   if (sub) setTimeout(() => payReward(r, el.querySelector('.sub')), 650);
   setTimeout(() => el.classList.add('out'), dur - 290);
@@ -11234,7 +11484,7 @@ function onKillReward(b, head) {
   if (firstBlood) { firstBlood = false; stamp('ПЕРВАЯ КРОВЬ!', 'red', 'first_blood', { coins: 25 }); }
   if (multi >= 2) {
     const m = MULTI[Math.min(multi, MULTI.length - 1)]; sfx('multi');
-    stamp(m[0], m[1], MULTI_IC[Math.min(multi, 4)], { coins: multi === 2 ? 20 : multi === 3 ? 40 : Math.min(100, 60 + (multi - 4) * 20), gems: multi === 3 ? 1 : multi >= 4 ? multi - 2 : 0, badge: multi >= 5 ? '×' + multi : '' });
+    stamp(m[0], m[1], MULTI_IC[Math.min(multi, 4)], { coins: multi === 2 ? 20 : multi === 3 ? 40 : Math.min(100, 60 + (multi - 4) * 20), gems: multi === 3 ? 1 : multi >= 4 ? multi - 2 : 0, badge: multi >= 5 ? '×' + multi : '', rain: multi >= 3 ? multi : 0 });   /* patch86s */
     if (multi === 2) gunBurn(4); else allFire(8); killExtraStamps(kx);
   } else if (kx.rev) stamp('МЕСТЬ! НАГРАДА ×3', 'pink', 'revenge', { coins: 30 });
   else if (kx.king) stamp('КОРОНА СБИТА!', 'gold', 'victory', { coins: 40 });
@@ -11783,10 +12033,96 @@ const input = { mx: 0, mz: 0, run: false, jump: false, fire: false, slide: false
 let slideT = 0, slideK = 0, slideCd = 0, camDrop = 0, padT = 0, airT = 0, camKick = 0, dashT = 0, airDashed = false;
 let dslCharge = 1, dslOn = false, dslPrev = false, dslKey = '', dslReady = true;   // patch82d: double slide (Ivan 29.11 12:59)
 const DSL_V = 21, DSL_T = 1.4, DSL_ACC = 0.45, DSL_FILL = 6;
+// patch86w: wall jump (Ivan 29.11 18:16). Shared with the opponents (their patch_walljump calls wjWall / wjKick / wjLand)
+const WJ_REACH = 0.35, WJ_UP = 8, WJ_UPMAX = 10, WJ_OUT = 8.5, WJ_TMAX = 12, WJ_STEER = 4, WJ_MAX = 3, WJ_CD = 0.2, WJ_COYOTE = 0.15, WJ_T = 0.3, WJ_ACC = 0.8;
+let wjT = 0, wjRoll = 0, wjLive = null, wjCueT = 0, wjCueK = '', wjTipAt = -1e9, wjTipChk = 0;
 const keys = {};
 
 // patch65r: an instant step-up on a low ledge is eased out on your camera (negative offset that fades in ~0.2 s)
 var stepCam = 0;
+// patch86w: wall jump, entity-generic (you: e.vel; opponents: e.vx / e.vy / e.vz). State per body in e.wjS.
+function wjState(e) { return e.wjS || (e.wjS = { n: 0, box: null, sx: 0, sz: 0, t: -9, m: null, mt: -9 }); }
+function wjLand(e) { const S = wjState(e); S.n = 0; S.box = null; S.m = null; }
+// the nearest wall face within reach of a body: a solid box whose side covers chest height (feet + 1 m)
+function wjFace(e, reach) {
+  const p = e.pos, cy = p.y + 1.0; let best = null, bd = reach;
+  for (const b of solids) {
+    if (b.stair || b.min.y > cy || b.max.y < cy || p.x + reach < b.min.x || p.x - reach > b.max.x || p.z + reach < b.min.z || p.z - reach > b.max.z) continue;
+    const cx = p.x < b.min.x ? b.min.x : p.x > b.max.x ? b.max.x : p.x, cz = p.z < b.min.z ? b.min.z : p.z > b.max.z ? b.max.z : p.z;
+    const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+    if (d < 1e-3 || d > bd) continue;
+    bd = d; best = { nx: dx / d, nz: dz / d, box: b, x: cx, y: cy, z: cz, d };
+  }
+  return best;
+}
+// call every frame for a body: the wall it touches in the air (or touched up to WJ_COYOTE ago), null on the ground
+function wjWall(e) {
+  const S = wjState(e), now = performance.now() / 1000;
+  if (e.onGround) { wjLand(e); return null; }
+  const w = wjFace(e, e.r + WJ_REACH);
+  if (w) { S.m = w; S.mt = now; return w; }
+  return S.m && now - S.mt < WJ_COYOTE ? S.m : null;
+}
+// the kick: true if it happened. dir: optional {x, z}, where the body wants to go (stick, goal)
+function wjKick(e, nx, nz, dir) {
+  const S = wjState(e), now = performance.now() / 1000;
+  if (e.onGround || !(nx || nz)) return false;
+  if (now - S.t > 2.5) { S.n = 0; S.box = null; }
+  if (S.n >= WJ_MAX || now - S.t < WJ_CD) return false;
+  const m = S.m && Math.abs(S.m.nx - nx) + Math.abs(S.m.nz - nz) < 0.01 ? S.m : null, box = m ? m.box : null;
+  if (S.n > 0 && box && box === S.box && Math.abs(nx - S.sx) + Math.abs(nz - S.sz) < 0.5) return false;   // the same face twice in a row
+  const V = e.vel, vx = V ? V.x : e.vx || 0, vy = V ? V.y : e.vy || 0, vz = V ? V.z : e.vz || 0;
+  const vn = vx * nx + vz * nz; let tx = vx - vn * nx, tz = vz - vn * nz; const tl = Math.hypot(tx, tz);
+  if (tl > WJ_TMAX) { tx *= WJ_TMAX / tl; tz *= WJ_TMAX / tl; }
+  let hx = tx + nx * WJ_OUT, hz = tz + nz * WJ_OUT;
+  if (dir && (dir.x || dir.z)) { const dl = Math.hypot(dir.x, dir.z), ux = dir.x / dl, uz = dir.z / dl; if (ux * nx + uz * nz > -0.2) { hx += ux * WJ_STEER; hz += uz * WJ_STEER; } }
+  const ny = Math.min(WJ_UPMAX, Math.max(0, vy) * 0.3 + WJ_UP);
+  if (V) V.set(hx, ny, hz); else { e.vx = hx; e.vy = ny; e.vz = hz; }
+  e.onGround = false; S.n++; S.t = now; S.box = box; S.sx = nx; S.sz = nz; S.m = null;
+  try { wjFx(e, m, nx, nz); } catch (er) {}
+  return true;
+}
+function wjFx(e, m, nx, nz) {   // a puff on the wall where the foot pushed, the sound of the push
+  const x = m ? m.x : e.pos.x - nx * e.r, y = m ? m.y - 0.35 : e.pos.y + 0.65, z = m ? m.z : e.pos.z - nz * e.r;
+  if (e === player) { sfx('jump', 0.6, 1.45); sfx('land', 0.4, 1.35); vib([10, 25, 12]); }
+  else { const d = Math.hypot(x - player.pos.x, z - player.pos.z); if (d < 45) sfx('jump', Math.max(0.12, 0.5 - d / 90), 1.4, { pos: tmpV2.set(x, y, z) }); }
+  burstAt(tmpV.set(x + nx * 0.06, y, z + nz * 0.06), 0xeaffff, e === player ? 14 : 9, 3.5, 0.11);
+  if (e === player || TQ.tier !== 'low') pfx('poof', tmpV.set(x + nx * 0.1, y, z + nz * 0.1), e === player ? 1.1 : 0.9);
+}
+// map bounds: the outer walls reach the sky (above the lowest top of that wall minus 1.2 m), for you and the opponents
+var WJBD = { n: -1, map: '', on: false };
+function wjBounds() {
+  if (WJBD.n === solids.length && WJBD.map === MAP) return WJBD;
+  WJBD = { n: solids.length, map: MAP, on: false };
+  const mov = new Set(); try { if (typeof FX21 === 'object' && FX21 && FX21.train) for (const o of FX21.train.boxes) mov.add(o.B); } catch (e) {}   // the train comes and goes through the walls
+  const ok = b => !b.stair && !mov.has(b) && b.max.y > 0.5 && Math.max(Math.abs(b.min.x), Math.abs(b.max.x), Math.abs(b.min.z), Math.abs(b.max.z)) < 400;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const b of solids) if (ok(b)) { x0 = Math.min(x0, b.min.x); x1 = Math.max(x1, b.max.x); z0 = Math.min(z0, b.min.z); z1 = Math.max(z1, b.max.z); }
+  if (!(x1 - x0 > 12 && z1 - z0 > 12)) return WJBD;
+  const side = (onEdge, len, inner, pick) => {   // the long boxes on one edge are its wall: inner face of the thinnest, lowest top
+    let f = null, top = 1e9, run = 0;
+    for (const b of solids) if (ok(b) && onEdge(b) && len(b) >= 4) { const v = inner(b); f = f === null ? v : pick(f, v); top = Math.min(top, b.max.y); run += len(b); }
+    return f !== null && run >= 12 ? { f, top } : null;
+  };
+  WJBD.x0 = side(b => b.min.x <= x0 + 0.6, b => b.max.z - b.min.z, b => b.max.x, Math.min);
+  WJBD.x1 = side(b => b.max.x >= x1 - 0.6, b => b.max.z - b.min.z, b => b.min.x, Math.max);
+  WJBD.z0 = side(b => b.min.z <= z0 + 0.6, b => b.max.x - b.min.x, b => b.max.z, Math.min);
+  WJBD.z1 = side(b => b.max.z >= z1 - 0.6, b => b.max.x - b.min.x, b => b.min.z, Math.max);
+  WJBD.on = !!(WJBD.x0 || WJBD.x1 || WJBD.z0 || WJBD.z1);
+  return WJBD;
+}
+function wjClamp(e, axis) {
+  const B = wjBounds(); if (!B.on) return false;
+  const p = e.pos, r = e.r; let hit = false;
+  if (axis === 'x') {
+    if (B.x0 && p.x - r < B.x0.f && p.y > B.x0.top - 1.2) { p.x = B.x0.f + r; hit = true; }
+    if (B.x1 && p.x + r > B.x1.f && p.y > B.x1.top - 1.2) { p.x = B.x1.f - r; hit = true; }
+  } else {
+    if (B.z0 && p.z - r < B.z0.f && p.y > B.z0.top - 1.2) { p.z = B.z0.f + r; hit = true; }
+    if (B.z1 && p.z + r > B.z1.f && p.y > B.z1.top - 1.2) { p.z = B.z1.f - r; hit = true; }
+  }
+  return hit;
+}
 // returns true if blocked (used by bots to pick a new path)
 function collideXZ(axis, e = player) {
   const p = e.pos; let blocked = false;
@@ -11801,6 +12137,7 @@ function collideXZ(axis, e = player) {
     }
   }
   if (RAMPS.length && rampXZ(e)) blocked = true;
+  if (wjClamp(e, axis)) blocked = true;   // patch86w: outer walls up to the sky
   return blocked;
 }
 // patch65r: the ground under a walker (you, opponents): like groundHeightAt without the step boxes, plus the ramps; going down a
@@ -14073,7 +14410,7 @@ function hurtPlayer(n, who, wpn, from) {
   if (hp <= 0) {
     const kb = bots.find(b => b.name === who) || null; wpn = wpn || (kb && kb.wpn) || 'rifle';
     input.aim = false; deathYaw = yaw; deathAt = kb ? player.pos.clone() : nearSpawn(player.pos);   // a hazard would kill you again: nearest spawn
-    deaths++; updScore(); deadT = DEAD_T; ddOnDeath(); saveDiff();
+    deaths++; updScore(); deadT = DEAD_T; rspReset(); ddOnDeath(); saveDiff();
     document.body.classList.add('dead'); feed(who, 'Ты', false, wpn, nameCol(kb), ME_COL); killer = who; scoreKill(kb, meF); if (kb) kb.cheerT = 1.4;
     setStreak(0); sfx('dead'); combo = 0; comboEl.classList.remove('on'); input.fire = false; stopLaserLoop();
     pendingW = null; playerShatter(kb, wpn); deathCam.kb = kb; killFov = 75;
@@ -16502,19 +16839,19 @@ function closeWheel() { wheelEl.hidden = true; wheelEl.innerHTML = ''; const i =
 // ----- first-match tips (HIG §8): one at a time, each by the control it teaches; a tip goes away after its action
 // (or after a while) and is remembered in prog.seenTips, so every player sees each one once
 var tipCur = '', tipT = 0, tipWait = 2.5, tipMoveT = 0, tipLook = 0, tipYaw = null, tipPitch = 0, tipEmpty = false, tipPosT = 0;
-const tipsEl = document.getElementById('tips'), TIP_ORDER = ['move', 'look', 'fire', 'jump', 'slow'], TIP_MAX = { move: 14, look: 10, fire: 10, jump: 12, reload: 7, slow: 10 };
+const tipsEl = document.getElementById('tips'), TIP_ORDER = ['move', 'look', 'fire', 'jump', 'slow'], TIP_MAX = { move: 14, look: 10, fire: 10, jump: 12, reload: 7, slow: 10, wall: 9 };
 const tipSeen = k => (prog.seenTips || (prog.seenTips = [])).includes(k);
 const TIP_KBD = s => `<kbd>${s}</kbd>`;
 const TIP_ARR = '<svg class="tipA" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="#1b1036" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tipText(k) {
   if (!isTouch) return { move: TIP_KBD('W') + TIP_KBD('A') + TIP_KBD('S') + TIP_KBD('D') + '<span>ходьба</span>', look: '<span>Двигай мышью, чтобы смотреть</span>',
-    fire: TIP_KBD('ЛКМ') + '<span>огонь</span>', jump: TIP_KBD('Пробел') + '<span>прыжок, в воздухе ещё раз — двойной прыжок</span>', reload: TIP_KBD('R') + '<span>перезарядка</span>', slow: TIP_KBD('X') + '<span>замедлить время на 5 секунд</span>' }[k] || '';
+    fire: TIP_KBD('ЛКМ') + '<span>огонь</span>', jump: TIP_KBD('Пробел') + '<span>прыжок, в воздухе ещё раз — двойной прыжок</span>', reload: TIP_KBD('R') + '<span>перезарядка</span>', slow: TIP_KBD('X') + '<span>замедлить время на 5 секунд</span>', wall: TIP_KBD('Пробел') + '<span>в прыжке у стены: отскок и новый двойной прыжок</span>' }[k] || '';
   return { look: '<span>Веди пальцем справа, чтобы смотреть</span><i class="swp"></i>', fire: afAuto() ? '<span>Наведи прицел на соперника — оружие стреляет само</span>' : '<span>Огонь</span>',
-    jump: '<span>Прыжок, в воздухе ещё раз — двойной прыжок</span>', reload: '<span>Нажми на оружие, чтобы перезарядить</span>', slow: '<span>Замедли время на 5 секунд</span>' }[k] || '';
+    jump: '<span>Прыжок, в воздухе ещё раз — двойной прыжок</span>', reload: '<span>Нажми на оружие, чтобы перезарядить</span>', slow: '<span>Замедли время на 5 секунд</span>', wall: '<span>Прыгни к стене и в воздухе жми прыжок: отскок и новый двойной прыжок</span>' }[k] || '';
 }
 function tipTarget(k) {
   if (!isTouch) return null;
-  return k === 'fire' && !afAuto() ? document.getElementById('fire') : k === 'jump' ? document.getElementById('jump') : k === 'slow' ? document.getElementById('slowBtn') : k === 'reload' ? wbarEl.querySelector('.wcur') : null;
+  return k === 'fire' && !afAuto() ? document.getElementById('fire') : (k === 'jump' || k === 'wall') ? document.getElementById('jump') : k === 'slow' ? document.getElementById('slowBtn') : k === 'reload' ? wbarEl.querySelector('.wcur') : null;
 }
 function tipShow(k) {
   tipCur = k; tipT = 0; tipPosT = 0;
@@ -16550,10 +16887,10 @@ function updTips(dt) {
   if (Math.hypot(input.mx, input.mz) > 0.3 && (tipMoveT += dt) > 0.5 && !tipSeen('move')) tipDone('move');
   if (tipYaw !== null) tipLook += Math.abs(yaw - tipYaw) + Math.abs(pitch - tipPitch);
   tipYaw = yaw; tipPitch = pitch; if (tipLook > 1.6 && !tipSeen('look')) tipDone('look');
-  if (tipCur) { tipT += dt; if ((tipPosT += dt) > 0.5) { tipPosT = 0; tipPlace(); } if (tipT > TIP_MAX[tipCur]) tipDone(tipCur); return; }
+  if (tipCur) { tipT += dt; if ((tipPosT += dt) > 0.5) { tipPosT = 0; tipPlace(); } if (tipT > TIP_MAX[tipCur]) { if (tipCur === 'wall' && (prog.wjTip || 0) < 3) tipHide(); else tipDone(tipCur); } return; }
   if ((tipWait -= dt) > 0) return;
   const next = tipEmpty && !tipSeen('reload') ? 'reload' : TIP_ORDER.find(k => !tipSeen(k));
-  if (next) tipShow(next);
+  if (next) tipShow(next); else if (wjTipOk(dt)) { tipShow('wall'); wjTipAt = performance.now(); prog.wjTip = (prog.wjTip || 0) + 1; saveProg(); }
 }
 function openArsenal(id) { if (playing || deadT > 0) showStart('Пауза', 'ars', id); }
 wbarEl.addEventListener('click', e => { const sw = e.target.closest('.wsw'); if (sw) { e.stopPropagation(); const i = +sw.dataset.sw; if (sw.classList.contains('lock')) wsTap(i); else if (deadT <= 0) switchWeapon(i); return; } const s = e.target.closest('.wc'); if (!s) return; if (s.dataset.k === 'cur') { startReload(); tipDone('reload'); } else wsTap(+s.dataset.i); });
@@ -17101,7 +17438,7 @@ function updateGear(dt) {
   }
   const pc = superCd / SUPER_CD;
   abilFill.style.width = (pc * 100) + '%'; if (superBtn) superBtn.style.setProperty('--p', (pc * 100) + '%');
-  if (isTouch) { const sp = (1 - pc).toFixed(2); if (jumpBtn.dataset.sp !== sp) { jumpBtn.dataset.sp = sp; jumpBtn.style.setProperty('--sp', sp); } jumpBtn.classList.toggle('sup', superCd <= 0 && !player.onGround && airJ >= 1 && deadT <= 0); }
+  if (isTouch) { const sp = (1 - pc).toFixed(2); if (jumpBtn.dataset.sp !== sp) { jumpBtn.dataset.sp = sp; jumpBtn.style.setProperty('--sp', sp); } jumpBtn.classList.toggle('sup', superCd <= 0 && !player.onGround && airJ >= 1 && deadT <= 0 && !wjLive); }
   // sprint widens the view a little
   const fov = deadT > 0 ? killFov : dashT > 0 ? 92 : (padT > 0 || player.vel.y > 9) ? 90 : slideT > 0 ? 84 : sprinting ? 82 : (aimK > 0.05 && (W.aimFov || AIM_FOV[W.id]) ? 75 + ((W.aimFov || AIM_FOV[W.id]) - 75) * aimK : isTouch && W && W.zoom && player.onGround ? W.zoom : 75); { const fovS = deadT > 0 ? fov : finalT > 0 ? 44 : fov - 7 * slowAmt; if (Math.abs(camera.fov - fovS) > 0.05) { camera.fov += (fovS - camera.fov) * Math.min(1, dt * (finalT > 0 ? 4 : 8)); camera.updateProjectionMatrix(); } }
 }
@@ -17148,7 +17485,7 @@ function onTouchStart(e) {
     const el = document.elementFromPoint(t.clientX, t.clientY);
     let role;
     if (el === fireBtn) { role = 'fire'; input.fire = true; afHeld = true; fireBtn.classList.add('on'); vib(10); }
-    else if (el === jumpBtn) { role = 'jump'; if (!player.onGround && airT > 0.05 && superCd <= 0 && deadT <= 0 && airJ >= 1 && !(power.jumps > 0)) input.super = true; else input.jump = true; jumpBtn.classList.add('on'); vib(10); }
+    else if (el === jumpBtn) { role = 'jump'; if (!player.onGround && airT > 0.05 && superCd <= 0 && deadT <= 0 && airJ >= 1 && !(power.jumps > 0) && !wjLive) input.super = true; else input.jump = true; jumpBtn.classList.add('on'); vib(10); }
     else if (el === slideBtn) { role = 'slide'; input.slide = true; slideBtn.classList.add('on'); vib(10); }
     else if (el && el.id === 'skinBtn') { role = 'skin'; setSkin(nextOwnSkin(1), true); }
     else if (el && el.closest && el.closest('#super')) { role = 'super'; input.super = true; superBtn.classList.add('on'); }
@@ -17995,10 +18332,17 @@ function update(dt) {
   let accel = player.onGround ? 14 : 4;
   if (padT > 0) { padT -= dt; accel = 0; }
   if (slideT > 0) { slideT -= dt; accel = dslOn ? DSL_ACC : 1.2; if (slideT <= 0) dslOn = false; }
+  if (wjT > 0) { wjT -= dt; if (player.onGround) wjT = 0; else accel = Math.min(accel, WJ_ACC); }   // patch86w
   player.vel.x += (wishX - player.vel.x) * Math.min(1, accel * dt);
   player.vel.z += (wishZ - player.vel.z) * Math.min(1, accel * dt);
 
-  if (input.jump && player.onGround) { player.vel.y = 7; player.onGround = false; sfx('jump', 0.5); }
+  let wjDid = false;   // patch86w: wall jump
+  { const w = !player.onGround && deadT <= 0 && !DROP.on ? wjWall(player) : null; if (player.onGround) wjLand(player);
+    wjLive = w && airT > 0.08 && wjState(player).n < WJ_MAX ? w : null;
+    if (input.jump && !jumpPrev && wjLive) { const wl = Math.hypot(wishX, wishZ);
+      if (wjKick(player, w.nx, w.nz, wl > 0.5 ? { x: wishX, z: wishZ } : { x: fwd.x, z: fwd.z })) { wjDid = true; wjAfter(w); } }
+    wjPaint(dt); }
+  if (wjDid) {} else if (input.jump && player.onGround) { player.vel.y = 7; player.onGround = false; sfx('jump', 0.5); }
   else if (input.jump && !jumpPrev && (power.jumps > 0 || airJ < 1) && airT > 0.06 && deadT <= 0 && player.pos.y < 12 && !DROP.on) { if (!(power.jumps > 0)) airJ++;
     player.vel.y = Math.max(player.vel.y, 0) + 7.5; airDashed = false; sfx('jump', 0.55, 1.25); burstAt(tmpV.set(player.pos.x, player.pos.y + 0.1, player.pos.z), 0x3ee08a, 14, 4); }
   jumpPrev = input.jump;
@@ -18024,7 +18368,7 @@ function update(dt) {
         prevY + player.h <= b.min.y && p.y + player.h > b.min.y) { p.y = b.min.y - player.h; player.vel.y = 0; }
   }
   camDrop += ((slideT > 0 && player.onGround ? 0.65 : 0) - camDrop) * Math.min(1, dt * 14);
-  camera.rotation.z = -camDrop * 0.08;
+  camera.rotation.z = -camDrop * 0.08 + wjRoll; wjRoll *= Math.exp(-dt * 7);
   camKick = Math.max(0, camKick - dt * 1.6);
   { const hs = Math.hypot(player.vel.x, player.vel.z), want = dashT > 0 || padT > 0 || player.vel.y > 9 ? 1 : slideT > 0 ? 0.8 : sprinting && hs > 7 ? 0.45 : 0; speedFx += (want - speedFx) * Math.min(1, dt * (want > speedFx ? 10 : 4)); }
   stepCam *= Math.exp(-dt * 14); if (stepCam > -0.003) stepCam = 0;
@@ -23944,6 +24288,229 @@ body.dead #dslHud, body.over #dslHud { display: none !important; }
   try { place(); } catch (e) {}
   dslKey = ''; try { dslPaint(); } catch (e) {}
 })();
+
+
+function wjTipOk(dt) {   // patch86w: the wall-jump tip, when you stand by a wall, at most every 90 s, until your first kick (3 times at most)
+  if ((wjTipChk -= dt) > 0) return false; wjTipChk = 0.4;
+  if (tipSeen('wall') || (prog.wjN || 0) > 0 || (prog.wjTip || 0) >= 3 || performance.now() - wjTipAt < 90000) return false;
+  if (!playing || deadT > 0 || !player.onGround || matchOver > 0 || (typeof DROP === 'object' && DROP.on)) return false;
+  const c = document.getElementById('fxCoach'); if (c && !c.hidden && c.offsetParent) return false;
+  return !!wjFace(player, 2.5);
+}
+function wjAfter(w) {   // patch86w: what a kick of yours does besides the push: fresh double jump and air dash, feel, teaching
+  airJ = 0; airDashed = false; wjT = WJ_T; dashT = Math.max(dashT, 0.22); camKick = Math.max(camKick, 0.1); padT = 0;
+  wjRoll = -(right.x * w.nx + right.z * w.nz) * 0.07;
+  const n = wjState(player).n; prog.wjN = (prog.wjN || 0) + 1;
+  if (prog.wjN <= 8) saveProg();
+  tipDone('wall');
+  if (n >= 2) banner('ОТСКОК x' + Math.min(3, n) + '!', 'bonus'); else if (prog.wjN <= 5) banner('ОТСКОК ОТ СТЕНЫ!', 'bonus');
+  if (n >= 2) { try { burstAt(tmpV.set(player.pos.x, player.pos.y + 0.4, player.pos.z), 0x7cf7ff, 12, 4, 0.1); } catch (e) {} }
+  const b = document.getElementById('jump'); if (b) { try { restart(b, 'wjk'); } catch (e) {} }
+}
+function wjPaint(dt) {   // patch86w: glow on the touch jump button; under the crosshair a sticker for the first kicks
+  const on = !!wjLive && playing && deadT <= 0;
+  const b = document.getElementById('jump'); if (b && b.classList.contains('wj') !== on) b.classList.toggle('wj', on);
+  let c = document.getElementById('wjCue');
+  const want = on && (prog.wjN || 0) < 8;
+  if (want) wjCueT = 0.55; else wjCueT = Math.max(0, wjCueT - dt);
+  const show = wjCueT > 0 && playing && deadT <= 0;
+  if (!c) { if (!show) return; c = document.createElement('div'); c.id = 'wjCue'; c.className = 'hud'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); }
+  const k = show ? (isTouch ? 't' : 'd') : '';
+  if (k === wjCueK) return; wjCueK = k;
+  if (!k) { c.classList.remove('on'); return; }
+  c.innerHTML = isTouch ? '<span>Прыжок у стены: отскок</span>' : TIP_KBD('Пробел') + '<span>отскок от стены</span>';
+  c.classList.add('on');
+}
+(function () {   // patch86w styles
+  const st = document.createElement('style'); st.id = 'v86w';
+  st.textContent = `#hudv #jump.wj .sring { background: #7cf7ff !important; animation: supGlow .2s ease-in-out infinite alternate; opacity: 1; }
+#hudv #jump.wj { box-shadow: 0 0 0 3px #7cf7ff, 0 0 16px 2px rgba(124,247,255,.75); }
+#hudv #jump.wjk { animation: wjKick .3s ease-out; }
+@keyframes wjKick { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+#wjCue { position: fixed; left: 50%; top: calc(50% + 46px); transform: translate(-50%, 6px); z-index: 30; pointer-events: none; display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 12px; background: #fff; border: 3px solid var(--ink, #1b1036); color: var(--ink, #1b1036); font: 800 14px/1.2 var(--font, sans-serif);
+  white-space: nowrap; opacity: 0; transition: opacity .12s, transform .12s; }
+#wjCue.on { opacity: 1; transform: translate(-50%, 0); }
+#wjCue kbd { font: 900 12px/1 var(--font, sans-serif); padding: 3px 6px; border-radius: 6px; background: #7cf7ff; border: 2px solid var(--ink, #1b1036); color: var(--ink, #1b1036); }
+body.dead #wjCue, body.over #wjCue { display: none; }
+@media (prefers-reduced-motion: reduce) { #hudv #jump.wj .sring, #hudv #jump.wjk { animation: none; } }`;
+  document.head.appendChild(st);
+})();
+
+// ===== OPPONENT WALL JUMP (begin) =====
+// Ivan 2026-11-29 18:16: «отталкиваться от стен в прыжке… дает дополнительный двойной прыжок и дополнительный отлет. То же самое и у ботов…
+// как когда-то был в Quake Arena». The player's kick lives in the core (wjWall / wjKick); opponents use the same functions when they
+// exist and this fallback with the same shape until then. Opponents use it by level: a weak one kicks off a wall now and then and
+// often late; a strong one jumps at walls on purpose in a fight to change direction, kicks out of a corner when fleeing, chains kicks.
+// Glue (patch_walljump.py): wraps bmPlan (bot_moves) by name; no anchor edits.
+// numbers and rules = the core's (core/patch86w.py, 29.11 18:23): reach 0.35 m, a wall covers chest height (feet + 1.0 m), up = 8 + 0.3 × rising
+// speed (cap 10), out 8.5 along the normal, speed along the wall kept (cap 12), the wanted direction adds up to 4; 0.3 s hold; 3 kicks per
+// airtime 0.2 s apart; not the same face twice in a row; a kick gives back the double jump and the air dash.
+const WJB = { reach: 0.35, up: 8, upK: 0.3, upMax: 10, out: 8.5, along: 12, dirAdd: 4, hold: 0.3, gap: 0.2, max: 3, stat: { kicks: 0, seeks: 0, late: 0 } };
+const _wjN = { nx: 0, nz: 0 };
+// fallback wall probe (until the core's wjWall is in): a non-stair box whose side covers chest height, within reach of the body
+function wjbProbe(e) {
+  const p = e.pos, r = (e.r || 0.45) + WJB.reach, cy = p.y + 1.0; let best = 1e9, nx = 0, nz = 0;
+  for (const s of solids) {
+    if (s.stair || s.max.y < cy || s.min.y > cy) continue;
+    const cx = Math.max(s.min.x, Math.min(p.x, s.max.x)), cz = Math.max(s.min.z, Math.min(p.z, s.max.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+    if (d > r || d >= best) continue;
+    best = d; if (Math.abs(dx) >= Math.abs(dz)) { nx = Math.sign(dx) || 1; nz = 0; } else { nx = 0; nz = Math.sign(dz) || 1; }
+  }
+  if (best > r) return null; _wjN.nx = nx; _wjN.nz = nz; return _wjN;
+}
+// the core's wjWall must run every frame (it remembers the wall for 0.15 s and resets the airtime counters on the ground)
+function wjbWall(b) { if (typeof wjWall === 'function') { try { return wjWall(b); } catch (e) { return null; } } return b.onGround ? null : wjbProbe(b); }
+const _wjDir = { x: 0, z: 0 };
+// kick toward (tx, tz): the core's kick when present, the same numbers here otherwise
+function wjbKick(b, n, tx, tz) {
+  const tl = Math.hypot(tx, tz); _wjDir.x = tl > 0.01 ? tx / tl : 0; _wjDir.z = tl > 0.01 ? tz / tl : 0;
+  if (typeof wjKick === 'function') { try { return !!wjKick(b, n.nx, n.nz, tl > 0.01 ? _wjDir : undefined); } catch (e) { return false; } }
+  const tnx = -n.nz, tnz = n.nx; let al = b.vx * tnx + b.vz * tnz; al = Math.max(-WJB.along, Math.min(WJB.along, al));
+  let ox = n.nx * WJB.out + tnx * al, oz = n.nz * WJB.out + tnz * al;
+  if (_wjDir.x * n.nx + _wjDir.z * n.nz >= 0) { ox += _wjDir.x * WJB.dirAdd; oz += _wjDir.z * WJB.dirAdd; }   // a wanted direction into the wall adds nothing
+  b.vx = ox; b.vz = oz; b.vy = Math.min(WJB.upMax, WJB.up + WJB.upK * Math.max(0, b.vy)); b.onGround = false; b.padT = 0;
+  if (typeof sfx === 'function') sfx('super', 0.45 * bmVol(b), 1.25, { pos: b.pos });
+  if (typeof burstAt === 'function') burstAt(_bmV.set(b.pos.x - n.nx * 0.45, b.pos.y + 1.0, b.pos.z - n.nz * 0.45), 0xffffff, 10, 3, 0.1);
+  return true;
+}
+// a tall wall at a spot (for jumping at it on purpose)
+function wjbTall(x, z, y) { for (const s of solids) if (!s.stair && s.min.y <= y + 0.4 && s.max.y >= y + 2.4 && x > s.min.x && x < s.max.x && z > s.min.z && z < s.max.z) return true; return false; }
+function wjbLvl(b) { return typeof pkLvl === 'function' ? pkLvl(b) : (typeof diff === 'number' ? diff : 0.4); }
+{
+  const plan0 = bmPlan;
+  bmPlan = function (b, dt, now, sees, fo, dist, toP, mx, mz, speed, wantJump) {
+    const O = plan0.apply(this, arguments), M = b.bm; if (!M || b.dead > 0) return O;
+    const W = M.wj || (M.wj = { cd: 0, n: 0, lnx: 0, lnz: 0, lastT: -9, hold: 0, hx: 0, hz: 0, hs: 0, seekT: 0, sx: 0, sz: 0, think: Math.random() * 0.4, late: 0 });
+    W.cd -= dt; W.think -= dt;
+    if (b.onGround) { W.n = 0; W.lnx = W.lnz = 0; if (W.seekT <= 0) W.late = 0; }
+    const wall = wjbWall(b);   // every frame, also on the ground (the core's version keeps its airtime state that way)
+    const L = wjbLvl(b), q = Math.max(0.35, Math.min(1.1, b.skill || 0.8)), R = Math.random;
+    const fight = sees || !!fo, flee = b.mode === 'flee', dodge = b.dodgeT > 0, T = sees ? player.pos : fo ? fo.pos : null;
+    // after a kick the body keeps the new line for a moment (air control would turn it straight back)
+    if (W.hold > 0) { W.hold -= dt; O.mx = W.hx; O.mz = W.hz; O.speed = W.hs; }
+    // jumping at a wall on purpose: run at it, then kick when touching
+    if (W.seekT > 0) { W.seekT -= dt; if (W.hold <= 0) { O.mx = W.sx; O.mz = W.sz; O.speed = Math.max(O.speed, 7.5); } }
+    // in the air touching a wall: kick off it
+    if (!b.onGround && b.padT <= 0 && W.cd <= 0 && W.n < WJB.max && b.slideT <= 0) {
+      const n = wall;
+      if (n && !(n.nx === W.lnx && n.nz === W.lnz && now - W.lastT < 1.2)) {
+        const want = W.seekT > 0 || flee || dodge || (fight && b.role !== 'sniper') || b.stuckT > 0.2;
+        if (W.late <= 0) W.late = R() < 0.35 * (1.1 - L) ? 1 : -1;   // a weaker player sometimes misses the moment
+        const p = (want ? 0.2 + 0.8 * L : 0.01 + 0.04 * L) * Math.min(1, dt * 30);
+        if (W.late > 0) { W.cd = 0.5; WJB.stat.late++; W.late = -1; }
+        else if (R() < p) {
+          // where to go: fleeing = away from the threat, chasing = toward it, a planned jump = across the planned line, else the run
+          let tx = O.mx, tz = O.mz;
+          if (T && flee) { const d = Math.hypot(b.pos.x - T.x, b.pos.z - T.z) || 1; tx = (b.pos.x - T.x) / d; tz = (b.pos.z - T.z) / d; }
+          else if (T && fight && b.role === 'rusher') { tx = toP.x; tz = toP.z; }
+          else if (W.seekT > 0) { tx = -W.sz * (b.strafe || 1); tz = W.sx * (b.strafe || 1); }
+          if (R() < 0.1 * (1.2 - q)) { tx = -tx; tz = -tz; }   // now and then the wrong way
+          if (wjbKick(b, n, tx, tz)) {
+            W.n++; W.cd = WJB.gap; W.lnx = n.nx; W.lnz = n.nz; W.lastT = now; W.seekT = 0; W.late = 0;
+            const hs = Math.hypot(b.vx, b.vz) || 1; W.hx = b.vx / hs; W.hz = b.vz / hs; W.hs = hs; W.hold = WJB.hold;
+            // the kick gives back the double jump and the air dash (Ivan: «дополнительный двойной прыжок и дополнительный отлет»)
+            M.dbl = false; M.airDashed = false; M.supCd = Math.min(M.supCd, 0); M.airT = 0.05;
+            bmAct(b, R() < 0.5 ? 'flip' : 'dash'); if (!fight) b.g.rotation.y = Math.atan2(-W.hx, -W.hz);
+            WJB.stat.kicks++;
+          }
+        }
+      }
+    }
+    // on the ground in a fight or on the run: spot a tall wall a couple of metres to the side and jump at it (Quake-style bounce)
+    if (b.onGround && W.think <= 0) {
+      W.think = 0.35 + R() * 0.3;
+      if ((fight || flee) && W.seekT <= 0 && b.slideT <= 0 && b.padT <= 0 && R() < (flee ? 0.1 + 0.3 * L : 0.02 + 0.2 * L) * (b.role === 'sniper' ? 0.3 : 1)) {
+        const s = b.strafe || 1, px = T ? -toP.z * s : O.mx, pz = T ? toP.x * s : O.mz, pl = Math.hypot(px, pz);
+        if (pl > 0.3) { const ux = px / pl, uz = pz / pl, fx = O.mx, fz = O.mz, fl = Math.hypot(fx, fz);
+          // to the side first, then half-forward on that side (a wall ahead at an angle bounces you across the line)
+          const dirs = [[ux, uz]]; if (fl > 0.3) { const hx = ux + fx / fl, hz = uz + fz / fl, hl = Math.hypot(hx, hz); dirs.push([hx / hl, hz / hl]); }
+          probe: for (const [vx, vz] of dirs) for (const d of [1.4, 2.2, 3.0]) if (wjbTall(b.pos.x + vx * d, b.pos.z + vz * d, b.pos.y)) {
+            W.seekT = 0.4 + d * 0.2; W.sx = vx; W.sz = vz; O.jump = true; O.mx = vx; O.mz = vz; WJB.stat.seeks++; break probe; } }
+      }
+    }
+    return O;
+  };
+}
+window.fxWallJump = WJB;
+// ===== OPPONENT WALL JUMP (end) =====
+
+
+function skRain(n) {   // patch86s: a short rain of our skull emoji over the screen (Ivan 29.11 18:19)
+  const img = EMO_IMG['\u{1f480}']; if (!img || !playing) return;
+  let box = document.getElementById('skRain'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'skRain'; box.setAttribute('aria-hidden', 'true');
+  const H = (document.body.clientHeight || innerHeight) + 90, N = Math.round((n >= 5 ? 28 : 16) * (TQ.tier === 'low' ? 0.5 : 1));
+  box.style.setProperty('--fy', H + 'px');
+  let h = '';
+  for (let i = 0; i < N; i++) {
+    const x = (2 + Math.random() * 96).toFixed(1), z = Math.round((isTouch ? 30 : 40) + Math.random() * 26), d = (1.05 + Math.random() * 0.8).toFixed(2), dl = (i / N * 0.9 + Math.random() * 0.15).toFixed(2);
+    h += `<img alt="" src="${img}" style="left:${x}%;width:${z}px;height:${z}px;animation-duration:${d}s;animation-delay:${dl}s;--r:${Math.round(Math.random() * 500 - 250)}deg;--sw:${Math.round(Math.random() * 70 - 35)}px">`;
+  }
+  box.innerHTML = h;
+  const hv = document.getElementById('hudv'); if (hv && hv.parentNode) hv.parentNode.insertBefore(box, hv); else document.body.appendChild(box);
+  setTimeout(() => { if (box.parentNode) box.remove(); }, 3200);
+}
+(function () {
+  const st = document.createElement('style'); st.id = 'v86s';
+  st.textContent = `#skRain { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: hidden; }
+#skRain img { position: absolute; top: -70px; transform: translate3d(0, 0, 0); animation-name: skFall; animation-timing-function: cubic-bezier(.45, 0, .8, .6); animation-fill-mode: both; will-change: transform; }
+@keyframes skFall { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(var(--sw), var(--fy), 0) rotate(var(--r)); } }
+body.dead #skRain, body.over #skRain { display: none; }
+@media (prefers-reduced-motion: reduce) { #skRain { display: none; } }`;
+  document.head.appendChild(st);
+})();
+
+
+// patch86t: tap the respawn wait to hurry it (Ivan 29.11 18:21)
+var rspSkip = 0, rspTapN = 0, rspLast = 0;
+const RSP_TAP = 0.3, RSP_MAX = 2.5;
+function rspReset() {
+  rspSkip = 0; rspTapN = 0; const el = document.getElementById('dWait'); if (el) el.classList.remove('rmax');
+  const h = document.getElementById('rspH'); if (h) h.textContent = isTouch ? 'Тапай, чтобы быстрее' : 'Кликай, чтобы быстрее';
+}
+function rspTap() {
+  if (deadT <= 0 || deadEl.hidden || !playing || matchOver > 0) return;
+  const now = performance.now(); if (now - rspLast < 70) return; rspLast = now;
+  const el = document.getElementById('dWait'), full = () => rspSkip >= RSP_MAX - 1e-6;
+  if (full()) { sfx('ui_tap', 0.35, 0.8); if (el) restart(el, 'rbump'); return; }
+  const k = Math.min(RSP_TAP, RSP_MAX - rspSkip, Math.max(0, deadT - 0.05)); if (k <= 0) return;
+  rspSkip += k; deadT -= k; rspTapN++;
+  sfx('ui_tap', 0.8, 1 + Math.min(0.7, rspTapN * 0.06)); vib(8);
+  if (el) {
+    restart(el, 'rbump');
+    const f = document.createElement('em'); f.className = 'rspf'; f.textContent = full() ? 'МАКС' : '-0,3 с'; el.appendChild(f); setTimeout(() => f.remove(), 700);
+    if (full()) el.classList.add('rmax');
+  }
+  try { updRespRing(); } catch (e) {}
+}
+(function () {
+  const w = document.getElementById('dWait'); if (!w) return;
+  w.addEventListener('pointerdown', e => { e.stopPropagation(); rspTap(); });
+  deadEl.addEventListener('pointerdown', e => { if (e.target === deadEl || (e.target && e.target.id === 'deadIn')) rspTap(); });
+  __on(window, 'keydown', e => { if (e.code === 'Space' && !e.repeat && deadT > 0) rspTap(); });
+  rspReset();
+  const st = document.createElement('style'); st.id = 'v86t';
+  st.textContent = `#dead #dWait { cursor: pointer; pointer-events: auto; overflow: visible; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#dead #dWait.rbump { animation: rspBump .2s ease-out; }
+@keyframes rspBump { 0% { transform: scale(1.08); } 100% { transform: scale(1); } }
+#dead #dWait .rsph { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: 800 12px/1 var(--font); color: #fff; text-shadow: 0 0 6px var(--ds-color-ink, #1b1036), 0 0 2px var(--ds-color-ink, #1b1036); animation: rspHint 1s ease-in-out infinite alternate; }
+@keyframes rspHint { from { opacity: .65; } to { opacity: 1; } }
+#dead #dWait.rmax .rsph { display: none; }
+#dead #dWait.rmax { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px rgba(255,210,63,.6); }
+#dead #dWait.rmax s { background: #ffd23f; }
+#dead #dWait .rspf { position: absolute; right: 8px; top: -6px; pointer-events: none; font: 400 18px/1 var(--acc); color: var(--ds-color-mint, #3ee08a); font-style: normal;
+  text-shadow: 0 0 4px var(--ds-color-ink, #1b1036); animation: rspFloat .7s ease-out forwards; }
+#dead #dWait.rmax .rspf { color: #ffd23f; }
+@keyframes rspFloat { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #dead #dWait.rbump, #dead #dWait .rsph, #dead #dWait .rspf { animation: none; } }`;
+  document.head.appendChild(st);
+})();
+
+
+/* v86r: settings rows hold their 44 px touch controls */
+(function () { const st = document.createElement('style'); st.id = 'v86r'; st.textContent = `html:root body.touch:is(#v86z#v86z#v86z#v86z#v86z, body) :is(#setGrid, #pV, #pauseL) .trow { height: auto !important; min-height: calc(50px / var(--v76s, 1)) !important; box-sizing: border-box; align-items: center !important; }`; document.head.appendChild(st); })();
 
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
  * Live players in one arena, free-for-all.
