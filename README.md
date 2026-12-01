@@ -71,6 +71,7 @@ cdnjs и Google Fonts (требование 1.2.5), добавляет `<!doctyp
   `chest_opened`, `meta_action` {action, coins_delta, gems_delta};
 - `error_occurred` {kind: js|rej|gl|asset, phase: load|menu|match}, до 12 за сессию;
 - `ad_resume_forced` {reason: timer|tap}: после рекламы пауза/звук Bridge остались включены и игра сняла их сама (1,2 с после конца рекламы на видимой странице или касание игры при паузе). Иван 29.11 18:05: зависание после Play again.
+- `game_paused` {source}: матч ушёл в паузу. От хоста: platform | rate | interstitial | rewarded | hidden; из игры: hidden (вкладка скрыта), lock (мышь отпущена), key (P), button (кнопка меню), deferred (без события: кнопка меню через таймер или возрождение без захвата мыши). Потеря фокуса окна при видимой странице игру больше не останавливает (1.12).
 - `performance_sample` раз в 30 с только в живом матче (контракт Playgama: fps_avg, fps_p10, перцентили кадра, кадры > 50…1000 мс,
   long tasks, память, счётчики ошибок окна). Ко всем событиям игры добавлены map, online, level, quality, device, game_version
   (`vNN+<коммит tools>`). Тест: scratchpad teltest.js (window.__fxTelTap — только для тестов).
