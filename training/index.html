@@ -22693,7 +22693,7 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
           for (const [p2, v] of [['max-height', mh], ['overflow-y', 'auto'], ['overflow-x', 'hidden'], ['overscroll-behavior', 'contain']]) if (all.style.getPropertyValue(p2) !== v || all.style.getPropertyPriority(p2) !== 'important') all.style.setProperty(p2, v, 'important'); } }
       return;
     }
-    const n = Math.max(1, tabs.children.length), bh = Math.max(40 * k, Math.min(54 * k, (BOT - T) / 5));
+    const n = Math.max(1, [...tabs.children].filter(c => c.getClientRects().length).length)   /* v87m */, bh = Math.max(40 * k, Math.min(54 * k, (BOT - T) / 5));
     place(tabs, L, T, sw, bh * n);
     const mm = $('mMode'), mb = $('mapBtns'), ch = $('chRow'); if (!mm || !mb) return;
     const modeH = 48 * k; place(mm, cl, T, CW, modeH);
@@ -24719,6 +24719,30 @@ function bmSlideEnd(b) { b.slideT = 0; if (b.bmHB) { b.head.position.y = b.bmHB.
 window.__mv = { get slHold() { return slHold; }, get jHold() { return jHold; }, get lj() { return ljOn; }, get slideT() { return slideT; }, get dsl() { return dslOn; },
   get vy() { return player.vel.y; }, get hs() { return Math.hypot(player.vel.x, player.vel.z); }, get y() { return player.pos.y; }, get ground() { return player.onGround; }, get sprint() { return sprinting; } };
 
+/* v87m: Quests and Shop as rows of the left menu (Ivan 01.12 17:04): Battle, Arsenal, Quests, Shop, Settings */
+(function () { const st = document.createElement('style'); st.id = 'v87m'; st.textContent = "\n/* v87m (Ivan 01.12 17:04): Quests and Shop are rows of the left menu */\nhtml:root body:not(.lobL) #lobby #pmTabs > button.m87 { display: none !important; }\nhtml:root body.lobL #lobby #chRow > .chx { display: none !important; }\nhtml:root body.lobL #lobby #pmTabs > button.m87 { position: relative; overflow: visible !important; }\nhtml:root body.lobL #lobby #pmTabs > button.m87 .m87t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }\nhtml:root body.lobL #lobby #pmTabs > button.m87.d87::before { content: \"\"; position: absolute; left: 40px; top: 5px; width: 12px; height: 12px; border-radius: 50%;\n  background: var(--coral, #ff5d5d); border: 2.5px solid rgba(27,16,54,.78); box-sizing: border-box; z-index: 2; pointer-events: none; }\nhtml:root body.lobL #lobby #pmTabs > button.m87.nbn::after { top: 3px !important; left: auto !important; right: 5px !important; transform: none !important; font-size: 9px !important; padding: 1px 5px 0 !important; }   /* the NEW pill sits in the row's corner, never over the name */\n"; document.head.appendChild(st);
+  const K = [['quests', '.q4t'], ['shop', '.s4t']];
+  const org = k => document.querySelector('#chRow > .chx[data-a="' + k + '"]');
+  function pic(k, o) { if (k === 'quests' && typeof ICONS !== 'undefined' && ICONS.s_quest_done) return ICONS.s_quest_done; const im = o.querySelector('img'); return im ? im.src : ''; }
+  function tick() {
+    const tabs = document.getElementById('pmTabs'); if (!tabs) return; const set = tabs.querySelector(':scope > button[data-t="set"]'); if (!set) return;
+    let nxt = set;
+    for (const [k] of K.slice().reverse()) {
+      const o = org(k); let b = tabs.querySelector(':scope > button.m87[data-a="' + k + '"]');
+      if (!o) { if (b) b.remove(); continue; }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'm87'; b.dataset.a = k; b.innerHTML = '<img class="ic29" alt=""><span class="m87t"></span>';
+        b.addEventListener('click', e => { e.stopPropagation(); const oo = org(k); if (oo) oo.click(); }); }
+      if (b.nextElementSibling !== nxt || b.parentNode !== tabs) tabs.insertBefore(b, nxt);
+      const sm = o.querySelector('small'), t = (sm ? sm.textContent : '').trim(), sp = b.lastChild;
+      if (sp.textContent !== t) { sp.textContent = t; b.setAttribute('aria-label', t); }
+      const im = b.firstChild, s = pic(k, o); if (s && im.getAttribute('src') !== s) im.setAttribute('src', s);
+      const d = o.classList.contains('dot'); if (b.classList.contains('d87') !== d) b.classList.toggle('d87', d);
+      nxt = b;
+    }
+  }
+  tick(); setInterval(tick, 300);
+})();
+
 // ===== CONTROLS TRAINING (patch_training, 2026-12-01; Ivan 15:47) =====
 // A new player's first start from the arena select: a short walk through the controls on that arena, wooden dummies as targets.
 // One action at a time; touch rings the real button, keyboard shows the keys (read from the help sheet, helpHTML). Skip at any time.
@@ -24757,7 +24781,7 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
     { id: 'slide', max: 18, enter(S) { S.was = slideT > 0; }, kbd: () => kb(TR.keys.slide) + sp('на бегу — подкат'), touch: () => sp('На бегу жми — подкат'),
       ring: () => slideBtn, tick(S) { if (slideT > 0 && !S.was) S.hit = true; S.was = slideT > 0; }, ok: S => !!S.hit },
     { id: 'nade', max: 25, enter(S) { TR.boom = 0; try { nades = Math.max(nades, NADE_MAX); updNade(); } catch (e) {} S.d = trSpawn(3, 8.5); },
-      kbd: () => kb(TR.keys.nade) + sp('брось гранату в мишени'), touch: () => sp('Брось гранату в мишени'), ring: () => byId('nade'),
+      kbd: () => kb(TR.keys.nade) + sp('брось гранату в мишени'), touch: () => sp('Брось гранату в мишени'), ring: () => byId('nade'), dring: () => byId('nadeHud'),
       ok: () => TR.boom > 0 && performance.now() - TR.boom > 1100 },
   ];
   TR.steps = STEPS;
@@ -24766,8 +24790,17 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
   const trM = c => new THREE.MeshToonMaterial({ color: c, gradientMap: gradTex });
   const G = { base: new THREE.CylinderGeometry(0.42, 0.5, 0.14, 12), post: new THREE.BoxGeometry(0.14, 0.82, 0.14), body: new THREE.BoxGeometry(0.7, 0.86, 0.38),
     arm: new THREE.BoxGeometry(0.2, 0.66, 0.22), head: new THREE.BoxGeometry(0.46, 0.46, 0.46), ring: new THREE.CylinderGeometry(1, 1, 0.03, 24),
-    mark: new THREE.ConeGeometry(0.2, 0.38, 4) };
-  const MK_MAT = trM(0xffd23f);
+    mark: new THREE.ConeGeometry(0.3, 0.56, 4), beam: new THREE.CylinderGeometry(0.62, 0.62, 12, 24, 1, true), core: new THREE.CylinderGeometry(0.2, 0.2, 12, 12, 1, true),
+    gring: new THREE.RingGeometry(0.78, 1.02, 40) };
+  // Ivan 18:24: «не совсем видно, где цели возникают» — a light pillar over every live dummy, a yellow outline, a ring on the ground
+  const BEAM_TEX = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 128, 0, 0);
+    g.addColorStop(0, '#ffe680'); g.addColorStop(0.18, '#c9a020'); g.addColorStop(0.6, '#3a2c06'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+  const FXB = { transparent: true, depthWrite: false, fog: false };
+  const MK_MAT = new THREE.MeshBasicMaterial({ color: 0xffd23f, fog: false });
+  const BEAM_MAT = new THREE.MeshBasicMaterial(Object.assign({ map: BEAM_TEX, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.85 }, FXB));
+  const CORE_MAT = new THREE.MeshBasicMaterial(Object.assign({ map: BEAM_TEX, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 1 }, FXB));
+  const OL_MAT = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.BackSide, fog: false });
+  const GR_MAT = new THREE.MeshBasicMaterial(Object.assign({ color: 0xffd23f, side: THREE.DoubleSide, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }, FXB));
   function trMake() {
     const g = new THREE.Group(), wood = trM(0xe2b679), dark = trM(0x7a4f2e), red = trM(0xe8483f), white = trM(0xfff4e2);
     const add = (geo, mat, x, y, z, part) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); if (part) { m.userData.part = part; } return m; };
@@ -24777,8 +24810,16 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
     const head = add(G.head, wood, 0, 2.04, 0, 'head');
     [[0.27, red, 0.2], [0.18, white, 0.212], [0.09, red, 0.224]].forEach(([r, m, z]) => { const d = add(G.ring, m, 0, 1.38, z); d.scale.set(r, 1, r); d.rotation.x = Math.PI / 2; });
     g.rotation.order = 'YXZ';
-    const mark = new THREE.Mesh(G.mark, MK_MAT); mark.rotation.x = Math.PI; mark.position.y = 2.75; g.add(mark);
-    const d = { g, torso, head, mark, trDum: true, yaw: 0, name: 'Мишень', pos: new THREE.Vector3(), r: 0.4, h: 2.3, hp: 60, maxHp: 60, dead: 0, gone: false,
+    const fx = new THREE.Group(); g.add(fx);   // the look-here layer: off when the dummy falls
+    for (const p of [post, torso, aL, aR, head]) {   // outline: a back-face shell 6 cm wider around each part
+      const q = p.geometry.parameters, t = 0.065, o = new THREE.Mesh(p.geometry, OL_MAT); o.position.copy(p.position); o.rotation.copy(p.rotation);
+      o.scale.set((q.width + 2 * t) / q.width, (q.height + 2 * t) / q.height, (q.depth + 2 * t) / q.depth); o.raycast = () => {}; fx.add(o); }
+    // the pillar starts above the head, so the dummy itself stays clear
+    const beam = new THREE.Mesh(G.beam, BEAM_MAT); beam.position.y = 8.6; beam.renderOrder = 3; beam.raycast = () => {}; fx.add(beam);
+    const core = new THREE.Mesh(G.core, CORE_MAT); core.position.y = 8.6; core.renderOrder = 3; core.raycast = () => {}; fx.add(core);
+    const gr = new THREE.Mesh(G.gring, GR_MAT); gr.rotation.x = -Math.PI / 2; gr.position.y = 0.04; gr.renderOrder = 2; gr.raycast = () => {}; fx.add(gr);
+    const mark = new THREE.Mesh(G.mark, MK_MAT); mark.rotation.x = Math.PI; mark.position.y = 2.85; mark.raycast = () => {}; fx.add(mark);
+    const d = { g, torso, head, mark, fx, beam, core, gr, age: 0, trDum: true, yaw: 0, name: 'Мишень', pos: new THREE.Vector3(), r: 0.4, h: 2.3, hp: 60, maxHp: 60, dead: 0, gone: false,
       mats: [wood, dark], wob: 0, wobV: 0, pop: 0, dieT: 0, flashT: 0, parts: [post, torso, aL, aR, head] };
     for (const p of d.parts) { p.userData.bot = d; botParts.push(p); }
     scene.add(g); return d;
@@ -24833,7 +24874,7 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
     for (const p of used) {
       const d = trMake(); d.pos.set(p.x, p.y, p.z); d.g.position.copy(d.pos); d.yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z); d.g.rotation.set(0, d.yaw, 0); d.g.scale.setScalar(0.01); d.pop = 0;
       d.hp = d.maxHp = n > 1 ? 100 : Math.round(Math.max(45, ((W && W.body) || 25) * 2.4));
-      d.mark.visible = true; TR.dums.push(d); out.push(d);
+      d.fx.visible = true; TR.dums.push(d); out.push(d);
       try { burstAt(_a.set(p.x, p.y + 1.2, p.z), 0xfff4e2, 14, 4, 0.12); } catch (e) {}
     }
     try { sfx(sfxBuf && sfxBuf.botpop ? 'botpop' : 'ui_tab', 0.6, 1.2); } catch (e) {}
@@ -24851,11 +24892,13 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
       try { hitring.classList.toggle('head', !!head); restart(hitring, 'pop'); } catch (e) {} vib(head ? 30 : 15);
     }
     if (!opt.noNum) damageNumber(point || chest(d).clone(), dmg, head, opt.leg, d.hp <= 0);
-    if (d.hp <= 0) { d.dead = 1; d.dieT = 0.45; d.mark.visible = false; d.fallDir = Math.atan2(kx, kz);
+    if (d.hp <= 0) { d.dead = 1; d.dieT = 0.45; d.fx.visible = false; d.fallDir = Math.atan2(kx, kz);
       const c = chest(d); burstAt(c, 0xe2b679, 26, 7); burstAt(c, 0xe8483f, 10, 5); pfx('poof', c, 2.2); sfx('kill', 0.8); vib(25); return true; }
     return false;
   }
   function trDums(dt) {
+    const ph = performance.now() * 0.006, pu = 0.5 + 0.5 * Math.sin(ph);
+    BEAM_MAT.opacity = 0.5 + 0.3 * pu; GR_MAT.opacity = 0.55 + 0.4 * pu; OL_MAT.color.setRGB(1, 0.78 + 0.18 * pu, 0.2 + 0.3 * pu);
     for (const d of TR.dums) {
       if (d.gone) continue;
       if (d.pop < 1) { d.pop = Math.min(1, d.pop + dt / 0.3); const k = d.pop, e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); d.g.scale.setScalar(Math.max(0.01, e)); }
@@ -24868,8 +24911,10 @@ var TR = { on: false, passed: false, step: -1, steps: null, dums: [], t0: 0, stT
       let dr = ry - d.yaw; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI;
       d.wobV += (-d.wob * 90 - d.wobV * 9) * dt; d.wob += d.wobV * dt;   // a spring: hits rock it back
       d.yaw += dr * Math.min(1, dt * 4); d.g.rotation.set(-Math.max(-0.6, Math.min(0.6, d.wob * 0.12)), d.yaw, 0);
-      d.mark.position.y = 2.75 + Math.sin(performance.now() * 0.006) * 0.12; d.mark.rotation.y += dt * 2.4;
-      d.flashT -= dt; for (const m of d.mats) m.emissive.setHex(d.flashT > 0 ? 0x6a4a30 : 0);
+      d.mark.position.y = 2.85 + Math.sin(ph) * 0.14; d.mark.rotation.y += dt * 2.4;
+      d.age += dt; const sp = Math.max(0, 1 - d.age / 0.7), w = 1 + 2.2 * sp * sp + 0.06 * Math.sin(ph * 1.3);   // a wide flash when it appears, then a soft breath
+      d.beam.scale.set(w, 1, w); d.core.scale.set(1 + sp, 1, 1 + sp); d.gr.scale.setScalar(1 + 0.12 * pu + 1.5 * sp);
+      d.flashT -= dt; if (d.flashT > 0) d.mats[0].emissive.setHex(0x6a4a30); else d.mats[0].emissive.setRGB(0.2 * pu, 0.13 * pu, 0); d.mats[1].emissive.setHex(d.flashT > 0 ? 0x6a4a30 : 0);
     }
   }
 
@@ -24896,11 +24941,29 @@ body.trOn #hudv #dm, body.trOn #hudv #feed, body.trOn #fxCoach, body.trOn #wjCue
 #tips .tipS.trOk { background: var(--ds-color-mint, #3ee08a); }
 #tips .tipS.trOk::before { content: ''; width: 20px; height: 20px; flex: none; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7' fill='none' stroke='%231b1036' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 #tips .tipS.trGo { background: var(--ds-color-yellow, #ffd23f); font-size: 18px; }
-#trArr { position: fixed; left: 0; top: 0; z-index: 5; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none;
-  background: var(--ds-color-yellow, #ffd23f); box-shadow: 0 0 0 3px #1b1036; display: grid; place-items: center; }
+#trArr { position: fixed; left: 0; top: 0; z-index: 5; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none;
+  background: var(--ds-color-yellow, #ffd23f); box-shadow: 0 0 0 4px #1b1036, 0 0 24px 6px #ffd23fb0; display: grid; place-items: center; }
 #trArr[hidden] { display: none; }
-#trArr svg { width: 26px; height: 26px; }
-@media (prefers-reduced-motion: reduce) { #trBar .dots i { transition: none; } }`;
+#trArr svg { width: 38px; height: 38px; animation: trNudge .7s ease-in-out infinite; }
+body.touch #trArr { width: 52px; height: 52px; margin: -26px 0 0 -26px; } body.touch #trArr svg { width: 30px; height: 30px; }
+@keyframes trNudge { 50% { transform: translateX(6px); } }
+/* Ivan 18:25: the action sticker almost twice as big and lit, so it is not lost among the HUD (sizes in HUD units: they follow the screen through --k) */
+#tips .tipS.trB { height: 76px; gap: 14px; padding: 0 28px; border-width: 4px; border-radius: 24px; font-size: 28px; bottom: calc(var(--sb) + 104px);
+  box-shadow: 0 0 0 4px var(--ds-color-yellow, #ffd23f), 0 0 30px 8px #ffd23f99; animation: tipIn .25s cubic-bezier(.2,1.4,.4,1) both, trGlow 1.2s ease-in-out .3s infinite; }
+#tips .tipS.trB kbd { min-width: 50px; height: 46px; padding: 0 12px; border-width: 3px; border-radius: 11px; font-size: 22px; background: var(--ds-color-yellow, #ffd23f); }
+#tips .tipS.trB kbd + kbd { margin-left: -2px; }
+#tips .tipS.trB .tipA { width: 34px; height: 34px; }
+#tips .tipS.trB .swp { transform: scale(1.4); margin: 0 8px; }
+body.touch #tips .tipS.trB { height: 56px; gap: 10px; padding: 0 20px; border-radius: 18px; font-size: 20px; bottom: calc(var(--sb) + 84px); }   /* clear of the crosshair and the buttons */
+body.touch #tips .tipS.trB .tipA { width: 28px; height: 28px; }
+#tips .ghostT.trB { padding: 6px 20px; font-size: 22px; background: var(--ds-color-yellow, #ffd23f); color: #1b1036; box-shadow: 0 0 0 3px #1b1036, 0 0 22px 6px #ffd23f99; }
+#tips .ghost.trB { border-color: var(--ds-color-yellow, #ffd23f); box-shadow: 0 0 0 3px #1b1036, 0 0 22px 6px #ffd23f88; }
+#tips .tipS.trB.trOk { box-shadow: 0 0 0 4px var(--ds-color-mint, #3ee08a), 0 0 30px 8px #3ee08a99; animation: none; }
+#tips .tipS.trB.trOk::before { width: 34px; height: 34px; }
+#tips .tipS.trB.trGo { font-size: 34px; }
+#tips .tipRing.trD { border-radius: 999px; }
+@keyframes trGlow { 50% { box-shadow: 0 0 0 9px var(--ds-color-yellow, #ffd23f), 0 0 48px 16px #ffd23fcc; transform: translateX(-50%) scale(1.045); } }
+@media (prefers-reduced-motion: reduce) { #trBar .dots i { transition: none; } #trArr svg, #tips .tipS.trB { animation: none; } }`;
   document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'trBar'; bar.hidden = true; bar.setAttribute('role', 'status');
   bar.innerHTML = `<span class="tt">Тренировка</span><span class="dots">${STEPS.map(() => '<i></i>').join('')}</span><button type="button" id="trSkip">Пропустить<kbd>Enter</kbd></button>`;
@@ -24916,10 +24979,10 @@ body.trOn #hudv #dm, body.trOn #hudv #feed, body.trOn #fxCoach, body.trOn #wjCue
 
   let ringEl = null, shown = '';
   function trDraw(html, cls) {
-    const S = TR.steps[TR.step], r = isTouch && S && S.ring ? S.ring() : null;
+    const S = TR.steps[TR.step], r = S && (isTouch ? S.ring && S.ring() : S.dring && S.dring());   // touch: the button; desktop: its block in the bottom bar
     ringEl = r && r.getBoundingClientRect().width ? r : null;
-    tipsEl.innerHTML = html === 'stick' ? '<div class="ghost"><i></i></div><div class="ghostT">Беги</div>'
-      : (ringEl ? '<div class="tipRing"></div>' : '') + `<div class="tipS${cls ? ' ' + cls : ''}">${html}${ringEl ? TIP_ARR : ''}</div>`;
+    tipsEl.innerHTML = html === 'stick' ? '<div class="ghost trB"><i></i></div><div class="ghostT trB">Беги</div>'
+      : (ringEl ? `<div class="tipRing${isTouch ? '' : ' trD'}"></div>` : '') + `<div class="tipS trB${cls ? ' ' + cls : ''}">${html}${ringEl ? TIP_ARR : ''}</div>`;
     tipsEl.hidden = false; shown = html; trRing();
   }
   function trRing() {   // the same placement as the in-match tips (tipPlace): ring on the button, the sticker's arrow turns to it
@@ -24933,15 +24996,48 @@ body.trOn #hudv #dm, body.trOn #hudv #feed, body.trOn #fxCoach, body.trOn #wjCue
       a.style.order = left ? -1 : 1; a.style.transform = `rotate(${Math.atan2(ty - q.top - q.height / 2, tx - ax).toFixed(3)}rad)`; }
   }
   const pv = new THREE.Vector3();
-  function trArrow() {   // a target off screen: an arrow at the edge points the way
-    const live = TR.dums.filter(d => d.dead <= 0); if (!live.length) { arr.hidden = true; return; }
+  function trGoal() {   // where to go: the nearest live dummy (the grenade step: the middle of the group)
+    const live = TR.dums.filter(d => d.dead <= 0 && !d.gone); if (!live.length) return null;
+    if (TR.steps[TR.step] && TR.steps[TR.step].id === 'nade') { let x = 0, y = 0, z = 0; for (const d of live) { x += d.pos.x; y += d.pos.y; z += d.pos.z; } return { x: x / live.length, y: y / live.length, z: z / live.length, n: live.length }; }
     let best = null, bd = 1e9; for (const d of live) { const q = Math.hypot(d.pos.x - player.pos.x, d.pos.z - player.pos.z); if (q < bd) { bd = q; best = d; } }
-    pv.set(best.pos.x, best.pos.y + 1.4, best.pos.z).project(camera);
+    return { x: best.pos.x, y: best.pos.y, z: best.pos.z, n: 1 };
+  }
+  // yellow chevrons on the floor: a path that starts in front of you and bends to the target (so it is in view even when the target is
+  // aside or behind), a wave runs along it toward the target
+  const CHV_GEO = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.55, -0.22); sh.lineTo(0, 0.24); sh.lineTo(0.55, -0.22); sh.lineTo(0.55, 0.1); sh.lineTo(0, 0.56); sh.lineTo(-0.55, 0.1); sh.closePath();
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; })();
+  const NCH = 9, chev = [], chevG = new THREE.Group(); chevG.visible = false; scene.add(chevG);
+  for (let i = 0; i < NCH; i++) { const m = new THREE.Mesh(CHV_GEO, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.renderOrder = 2; m.raycast = () => {}; chevG.add(m); chev.push(m); }
+  const BZ = []; for (let i = 0; i <= 40; i++) BZ.push({ x: 0, z: 0, l: 0 });
+  function trChev(g) {
+    const st = TR.steps[TR.step]; if (!g || !st || (st.id !== 'shoot' && st.id !== 'nade') || TR.okT > 0) { chevG.visible = false; return; }
+    const px = player.pos.x, pz = player.pos.z, L = Math.hypot(g.x - px, g.z - pz); if (L < 4.2) { chevG.visible = false; return; }
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), a = Math.min(3.6, L * 0.4), c = Math.min(8, L * 0.65);
+    const x0 = px + fx * a, z0 = pz + fz * a, x1 = px + fx * c, z1 = pz + fz * c;   // quadratic curve: ahead of you -> bends -> the target
+    let len = 0;
+    for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t, q = BZ[i]; q.x = u * u * x0 + 2 * u * t * x1 + t * t * g.x; q.z = u * u * z0 + 2 * u * t * z1 + t * t * g.z;
+      if (i) len += Math.hypot(q.x - BZ[i - 1].x, q.z - BZ[i - 1].z); q.l = len; }
+    const now = performance.now() / 1000; let j = 1; chevG.visible = true;
+    chev.forEach((m, i) => {
+      const s0 = i * 1.5; if (s0 > len - (g.n > 1 ? 2.6 : 1.7)) { m.visible = false; return; }
+      while (j < 40 && BZ[j].l < s0) j++;
+      const A = BZ[j - 1], B = BZ[j], k = (s0 - A.l) / Math.max(1e-4, B.l - A.l), x = A.x + (B.x - A.x) * k, z = A.z + (B.z - A.z) * k;
+      const gy = groundHeightAt(x, z, player.pos.y + 0.8, 0.2); if (!isFinite(gy) || Math.abs(gy - player.pos.y) > 1.6) { m.visible = false; return; }
+      m.visible = true; m.position.set(x, gy + 0.05, z); m.rotation.y = Math.atan2(-(B.x - A.x), -(B.z - A.z));
+      const w = Math.pow(Math.max(0, Math.cos((now * 1.4 - i * 0.13) * Math.PI * 2)), 3); m.material.opacity = 0.5 + 0.5 * w; m.scale.setScalar(1.3 + 0.22 * w);
+    });
+  }
+  function trArrow() {   // a target off screen: an arrow at the edge points the way
+    const best = trGoal(); trChev(best); if (!best) { arr.hidden = true; return; }
+    pv.set(best.x, best.y + 1.4, best.z).project(camera);
     const W0 = innerWidth, H0 = innerHeight, behind = pv.z > 1;
     let x = (pv.x + 1) / 2 * W0, y = (1 - pv.y) / 2 * H0;
     if (!behind && x > 40 && x < W0 - 40 && y > 40 && y < H0 - 40) { arr.hidden = true; return; }
     let dx = x - W0 / 2, dy = y - H0 / 2; if (behind) { dx = -dx; dy = -dy; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) dx = 1; }
-    const m = 46, kx = (W0 / 2 - m) / Math.max(1e-3, Math.abs(dx)), ky = (H0 / 2 - m) / Math.max(1e-3, Math.abs(dy)), k = Math.min(kx, ky);
+    // desktop: at the screen edge; touch: on an oval around the crosshair, so it never sits on the buttons at the edges
+    const m = 58, rx = Math.min(W0 * 0.22, 180), ry = H0 * 0.3;
+    const k = isTouch ? 1 / Math.max(1e-3, Math.hypot(dx / rx, dy / ry)) : Math.min((W0 / 2 - m) / Math.max(1e-3, Math.abs(dx)), (H0 / 2 - m) / Math.max(1e-3, Math.abs(dy)));
     arr.style.transform = `translate(${(W0 / 2 + dx * k).toFixed(0)}px, ${(H0 / 2 + dy * k).toFixed(0)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`; arr.hidden = false;
   }
   const S = {};
@@ -24956,7 +25052,7 @@ body.trOn #hudv #dm, body.trOn #hudv #feed, body.trOn #fxCoach, body.trOn #wjCue
     const now = performance.now(), dt = Math.min(0.1, (now - (TR.last || now)) / 1000); TR.last = now;
     trDums(dt); trArrow();
     if (!isTouch && document.pointerLockElement !== canvas) {   // after a reload the browser wants a click before the mouse turns the view
-      if (shown !== 'lock') { tipsEl.innerHTML = `<div class="tipS">${sp('Кликни, чтобы начать')}</div>`; tipsEl.hidden = false; shown = 'lock'; } return; }
+      if (shown !== 'lock') { tipsEl.innerHTML = `<div class="tipS trB">${sp('Кликни, чтобы начать')}</div>`; tipsEl.hidden = false; shown = 'lock'; } return; }
     if (shown === 'lock') trRedraw();
     if ((TR.ringT = (TR.ringT || 0) + dt) > 0.4) { TR.ringT = 0; trRing(); }
     if (TR.step >= STEPS.length) { if ((TR.endT -= dt) <= 0) trEnd('done'); return; }
@@ -24986,7 +25082,7 @@ body.trOn #hudv #dm, body.trOn #hudv #feed, body.trOn #fxCoach, body.trOn #wjCue
     trShow(0); tel('start');
   }
   function trClean() {
-    for (const d of TR.dums) trDrop(d); TR.dums = []; arr.hidden = true; bar.hidden = true; ringEl = null;
+    for (const d of TR.dums) trDrop(d); TR.dums = []; arr.hidden = true; chevG.visible = false; bar.hidden = true; ringEl = null;
     tipsEl.innerHTML = ''; tipsEl.hidden = true; document.body.classList.remove('trOn');
     for (const b of bots) if (b.trS) { b.dead = b.trS.dead; b.g.visible = b.trS.vis; b.trS = null; }
     TR.on = false;
