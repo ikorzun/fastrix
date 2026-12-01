@@ -25165,7 +25165,9 @@ var HS_CFG = {
   cut: 0.82, tint: 0.85,   // chameleon: share of pixels dropped at full blend, how far the colour goes to the map
   ghostCut: 0.9,
   botNear: 3, botFar: 8,   // opponents notice a hidden player fast inside botNear m, slowly up to botFar m, never beyond
-  hideP: 0.7, holdMin: 8, holdMax: 18   // opponents: chance to walk to a hiding spot instead of a random goal, how long they hold it
+  lvl: 3,              // the game's mode switch shows Hide & Seek from this player level (the review page: always)
+  hideP: 0.7, holdMin: 8, holdMax: 18,  // opponents: chance to walk to a hiding spot instead of a random goal, how long they hold it
+  fpAlpha: 0.55, fpTint: 0.75   // the player's own gun and hands when hidden (Ivan 20:27): how see-through (1 = solid), how far they take the colour next to him
 };
 (function () { try { const q = new URLSearchParams(location.search);
   if (q.get('look')) HS_CFG.look = q.get('look') === 'ghost' ? 'ghost' : 'chameleon';
@@ -25173,15 +25175,14 @@ var HS_CFG = {
   if (q.get('flicker') === '0') HS_CFG.flickAfter = 1e9;
   for (const k of ['still', 'find', 'flickAfter', 'hit']) { const v = parseFloat(q.get(k)); if (v >= 0) HS_CFG[k] = v; }
 } catch (e) {} })();
-var HS = { on: false, page: false, me: null, hudT: 0, hintT: 0, ms: 0, n: 0 };
+var HS = { on: false, page: false, me: null, hudT: 0, hintT: 0, ms: 0, n: 0, meCol: new THREE.Color(0x9aa3ad) };
 function hsNew() { return { still: 0, hide: 0, rev: 0, found: 0, flick: false, was: false, sus: 0, x: 0, y: 0, z: 0, lx: 0, lz: 0, goHide: false, colT: 0 }; }
 HS.me = hsNew();
 HS.page = (function () { try { return window.__fxHide === true || /\/hide\//.test(location.pathname) || /[?&]hide=1\b/.test(location.search); } catch (e) { return false; } })();
 function hsHidden(s) { return !!s && s.hide > 0.5; }
 function hsWanted() {
-  if (!HS.page) return false;
-  try { if (document.body.classList.contains('fxNetOn')) return false; } catch (e) {}
-  try { if (MD && MD.cur && MD.cur !== 'dm') return false; } catch (e) {}
+  try { if (!(HS.page || (MD && MD.cur === 'hide'))) return false; } catch (e) { return false; }
+  try { if (document.body.classList.contains('fxNetOn')) return false; } catch (e) {}   // offline only for now (online: a later step)
   return true;
 }
 // ---- one player's state: still timer, shot/hit reveals, flicker, blend level
@@ -25254,6 +25255,7 @@ function hsPre(dt) {
   m.x = p.x; m.y = p.y; m.z = p.z;
   hsStep(m, v > HS_CFG.moveV || deadT > 0, dt);
   if (!hsHidden(m)) { m.lx = p.x; m.lz = p.z; }
+  if (m.start) hsSample(p, HS.meCol);   // the colour next to him, once, when he freezes
 }
 function hsPost(dt) {
   const C = HS_CFG;
@@ -25287,9 +25289,48 @@ function hsApply(b, s) {
   const hideGun = s.hide > 0.6 && !s.flick;   // the gun in hand would give the hider away
   if (b.gunG) { if (hideGun && b.gunG.visible) { b.gunG.visible = false; s.gunOff = true; } else if (!hideGun && s.gunOff) { b.gunG.visible = true; s.gunOff = false; } }
 }
+// ---- the player's own gun and hands (Ivan 20:27 «игрок должен понимать, что он сейчас невидимый… руки полупрозрачные… цвет от объекта рядом»):
+// while he blends in they slowly take the colour next to him, then turn to tinted glass over the world (the view model has its own pass,
+// so plain material opacity reads as see-through; r128: no shader change, no recompile). A step brings them back in HS_CFG.unfade.
+// Materials are kept as they were and put back once he shows; flash, sparks and glows (already see-through or additive) are left alone.
+const hsFPM = new Map(), hsFPc = new THREE.Color(), hsFPw = new THREE.Color(0xffffff); let hsFPT = 0, hsFPk = -1, hsFPa = -1;
+// a glass matcap for the view model (it is made of blocks: side faces read the rim, faces toward you the centre): a dim see-through
+// middle and a bright rim with a highlight, so the hidden gun and hands keep a clear glassy outline on any wall. Swapping the matcap
+// texture is a uniform change: no recompile.
+const hsGlass = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+  const r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, '#8a8f96'); r.addColorStop(0.5, '#9da3aa'); r.addColorStop(0.78, '#d8dde2'); r.addColorStop(0.93, '#ffffff'); r.addColorStop(1, '#ffffff');
+  g.fillStyle = r; g.beginPath(); g.arc(64, 64, 64, 0, Math.PI * 2); g.fill();
+  const hl = g.createRadialGradient(42, 36, 2, 42, 36, 26); hl.addColorStop(0, 'rgba(255,255,255,0.95)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = hl; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t; })();
+function hsFP(dt) {
+  const m = HS.me, h = m ? hsVis(m) : 0;
+  if (h <= 0.001) { if (hsFPM.size) hsFPOff(); return; }
+  const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const k = HS_CFG.fpTint * ss(h / 0.6), t = performance.now() / 1000;
+  const a = 1 - (1 - HS_CFG.fpAlpha) * ss((h - 0.25) / 0.75) + (h > 0.95 ? Math.sin(t * 2.6) * 0.04 : 0);   // a slow breathing shimmer at full blend
+  hsFPT -= dt; const scan = hsFPT <= 0; if (scan) hsFPT = 0.25;   // a weapon switch can bring new parts in
+  if (!scan && Math.abs(k - hsFPk) < 0.004 && Math.abs(a - hsFPa) < 0.004) return;
+  hsFPk = k; hsFPa = a;
+  const tgt = hsFPc.copy(HS.meCol).lerp(hsFPw, 0.25);   // lighter than the wall, so the frosted glass still reads on it
+  const put = mt => { if (!mt || !mt.isMaterial) return;
+    let o = hsFPM.get(mt);
+    if (!o) { if (mt.blending !== THREE.NormalBlending || (mt.transparent && mt.opacity < 1)) return;
+      o = { tr: mt.transparent, op: mt.opacity, col: mt.color ? mt.color.clone() : null, em: mt.emissive ? mt.emissive.clone() : null, mc: mt.isMeshMatcapMaterial && mt.matcap ? mt.matcap : null }; hsFPM.set(mt, o); }
+    if (o.mc) mt.matcap = h > 0.35 ? hsGlass : o.mc;   // glass once the colour has mostly turned
+    mt.transparent = true; mt.opacity = (o.tr ? o.op : 1) * a;   // some gun parts carry opacity < 1 while drawn solid
+    if (o.col && HS_CFG.look !== 'ghost') mt.color.copy(o.col).lerp(tgt, k);
+    if (o.em) mt.emissive.copy(o.em).multiplyScalar(1 - k); };
+  gun.traverse(o => { if (o.isMesh && !hsFPSkip(o)) { if (Array.isArray(o.material)) o.material.forEach(put); else put(o.material); } });
+}
+function hsFPSkip(o) { return typeof flash !== 'undefined' && (o === flash || o.parent === flash); }
+function hsFPOff() {
+  for (const [mt, o] of hsFPM) { mt.transparent = o.tr; mt.opacity = o.op; if (o.col) mt.color.copy(o.col); if (o.em) mt.emissive.copy(o.em); if (o.mc) mt.matcap = o.mc; }
+  hsFPM.clear(); hsFPk = hsFPa = -1;
+}
 function hsClear() {   // a match without hiding: everyone fully visible again
   for (const b of bots) if (b.hs) { b.hs = hsNew(); const U = b.mats && b.mats[0] && b.mats[0].userData; if (U && U.hsU) U.hsU.value = 0; if (b.gunG && !b.gunG.visible && b.dead <= 0) b.gunG.visible = true; }
-  HS.me = hsNew(); hsHud(0); if (hsXOff) { hsXOff = false; try { delete window.__xh.force; } catch (e) {} }
+  hsFPOff(); HS.me = hsNew(); hsHud(0); if (hsXOff) { hsXOff = false; try { delete window.__xh.force; } catch (e) {} }
 }
 // inside updateBots, right before the red frames are switched: the spotted rules of this mode
 function hsSpot(dt) {
@@ -25368,23 +25409,49 @@ function hsPop(t, cls) {
   setTimeout(() => d.remove(), 1350); try { sfx(cls === 'bad' ? 'hurt' : 'head', 0.5, cls === 'bad' ? 0.8 : 1.5); } catch (e) {}
 }
 // ---- wiring
+function hsOpen() { try { return HS.page || (prog.lvl || 1) >= HS_CFG.lvl; } catch (e) { return HS.page; } }
 (function () {
-  if (!HS.page) return;
   hsHudInit();
-  document.documentElement.classList.add('hsPage');
-  // the menu: this page plays only Hide & Seek; the mode switch shows it as one segment
-  const st = document.createElement('style'); st.textContent = `html.hsPage .mdSeg b[data-m="tdm"], html.hsPage .mdSeg b[data-m="ladder"]{display:none!important}`; document.head.appendChild(st);
-  const relabel = () => { try { document.querySelectorAll('.mdSeg b[data-m="dm"]:not([data-hs])').forEach(x => { x.dataset.hs = '1'; x.textContent = 'Прятки'; }); } catch (e) {} };
-  try { new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true }); } catch (e) {} relabel();
-  if (typeof mdApply === 'function') { const _ma = mdApply; mdApply = function () { try { mdInit(); if (MD.mode !== 'dm') MD.mode = 'dm'; } catch (e) {} return _ma.apply(this, arguments); }; }
+  // ---- the mode in the game's mode switch (Ivan 1.12 20:28 «внедряй в игру»): a fourth segment «Прятки» next to the Ladder, offline only
+  // (like the Ladder: hidden in an online match, and tools/mp_patch.js does not search for players when it is picked). MD.mode/cur 'hide'
+  // plays as a deathmatch (all vs all, MD_DM players, 8 min by time) with the hiding rules on.
+  { const set0 = mdSetMode, line0 = mdModeLine;
+    mdSetMode = function (m) {
+      if (m !== 'hide') return set0.apply(this, arguments);
+      mdInit(); if (MD.mode === m || !hsOpen()) return; MD.mode = m;
+      try { localStorage.setItem('arenaMode', m); } catch (e) {} try { sfx('ui_tap', 0.8); } catch (e) {} try { vib(10); } catch (e) {}
+      if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true);
+      mdModeLine();
+    };
+    mdModeLine = function () {
+      const r = line0.apply(this, arguments);
+      const seg = document.querySelector('#mMode .mdSeg'); if (!seg || !MD || !hsOpen() || seg.querySelector('b[data-m="hide"]')) return r;
+      const on = MD.mode === 'hide';
+      if (on) seg.querySelectorAll('b').forEach(x => x.classList.remove('on'));
+      const b = document.createElement('b'); b.dataset.m = 'hide'; b.textContent = 'Прятки'; if (on) b.className = 'on';
+      b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); mdSetMode('hide'); });
+      seg.appendChild(b);
+      return r;
+    };
+    const st = document.createElement('style'); st.textContent = 'body.fxNetOn #mMode .mdSeg b[data-m="hide"]{display:none!important}'; document.head.appendChild(st);
+    try { if (localStorage.getItem('arenaMode') === 'hide' && hsOpen()) { mdInit(); MD.mode = 'hide'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); } } catch (e) {}
+    try { mdModeLine(); } catch (e) {}
+  }
+  // the review page (/hide/, ?hide=1): only Hide & Seek in the switch
+  if (HS.page) {
+    document.documentElement.classList.add('hsPage');
+    const st = document.createElement('style'); st.textContent = `html.hsPage .mdSeg b:not([data-m="hide"]){display:none!important}`; document.head.appendChild(st);
+    try { mdInit(); MD.mode = 'hide'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(false); mdModeLine(); } catch (e) {}
+  }
+  if (typeof mdApply === 'function') { const _ma = mdApply; mdApply = function () { try { mdInit(); if (HS.page && MD.mode !== 'hide') MD.mode = 'hide'; if (MD.mode === 'hide' && !hsOpen()) MD.mode = 'dm'; } catch (e) {} return _ma.apply(this, arguments); }; }
   if (typeof goPlay === 'function') { const _gp = goPlay; goPlay = function (fresh) {
-    // the controls training (patch_training, v94+) would take a newbie's first match here: this page skips it without touching the save
-    // (prog.trn is set only for the inner call and put back, so the main game still teaches him)
-    let r, t0 = null; try { if (fresh && typeof prog === 'object' && prog && !prog.trn) { t0 = prog.trn; prog.trn = 1; } } catch (e) {}
+    // the controls training (patch_training, v94+) would take a newbie's first match on the review page: skip it there without touching
+    // the save (prog.trn is set only for the inner call and put back, so the main game still teaches him)
+    let r, t0 = null; try { if (fresh && HS.page && typeof prog === 'object' && prog && !prog.trn) { t0 = prog.trn; prog.trn = 1; } } catch (e) {}
     try { r = _gp.apply(this, arguments); } finally { if (t0 !== null) try { prog.trn = t0; } catch (e) {} }
     if (fresh) { HS.on = hsWanted(); if (HS.on) { HS.me = hsNew(); HS.me.x = player.pos.x; HS.me.y = player.pos.y; HS.me.z = player.pos.z; HS.hintT = 6; for (const b of bots) { b.hs = hsNew(); b.hs.x = b.pos.x; b.hs.y = b.pos.y; b.hs.z = b.pos.z; hsMat(b); } } else hsClear(); }
     return r; }; }
-  const _ub = updateBots; updateBots = function (dt) { if (HS.on) hsPre(dt); const r = _ub.apply(this, arguments); if (HS.on) { hsPost(dt); hsHud(dt); } return r; };
+  const _ub = updateBots; updateBots = function (dt) { if (HS.on) hsPre(dt); const r = _ub.apply(this, arguments); if (HS.on) { hsPost(dt); hsFP(dt); hsHud(dt); } return r; };
   if (typeof endMatch === 'function') { const _em = endMatch; endMatch = function () { const r = _em.apply(this, arguments); try { hsHud(0); } catch (e) {} return r; }; }
   // the health bar over a hider's head would give him away
   if (typeof updateHealthBars === 'function') { const _uh = updateHealthBars; updateHealthBars = function () { const r = _uh.apply(this, arguments);
