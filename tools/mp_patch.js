@@ -255,8 +255,9 @@
     if (found) enable(); else if (!ON && !lobbyOK()) leaveRoom();   // a lone deathmatch keeps the room open
   }
   // core v66 Ladder: not supported online. Its segment hides in an online match, and a Ladder match never looks for players.
-  try { const st = document.createElement('style'); st.textContent = 'body.fxNetOn [data-m="ladder"]{display:none!important}'; document.head.appendChild(st); } catch (e) {}
-  const ladderPicked = () => { try { return (typeof MD === 'object' && MD && MD.mode === 'ladder') || (window.fxLadder && window.fxLadder.on()); } catch (e) { return false; } };
+  try { const st = document.createElement('style'); st.textContent = 'body.fxNetOn [data-m="ladder"],body.fxNetOn [data-m="hide"]{display:none!important}'; document.head.appendChild(st); } catch (e) {}
+  // core Hide & Seek (patch_hide, «Прятки»): offline only for now as well, so it counts as an offline pick here
+  const ladderPicked = () => { try { return (typeof MD === 'object' && MD && (MD.mode === 'ladder' || MD.mode === 'hide')) || (window.fxLadder && window.fxLadder.on()); } catch (e) { return false; } };
   if (AUTO && typeof goPlay === 'function') {
     const _gp = goPlay;
     goPlay = function (fresh) {
