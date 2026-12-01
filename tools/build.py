@@ -79,7 +79,8 @@ window.__fx = {
   };
   var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
   if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
-    if (fresh) { aN = T ? T.matchStart() : aN + 1; if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }
+    if (fresh && !(window.__fxTr && window.__fxTr.on)) { aN = T ? T.matchStart() : aN + 1;   /* the controls training (patch_training) is not a match */
+      if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }
   var em2 = endMatch; endMatch = function () {
     var was = matchOver > 0, r = em2.apply(this, arguments);
     if (!was && matchOver > 0) try {
