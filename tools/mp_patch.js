@@ -262,7 +262,7 @@
     goPlay = function (fresh) {
       const r = _gp.apply(this, arguments);       // first, so full screen and the mouse keep the player's tap
       try {
-        if (fresh) {
+        if (fresh && !(window.__fxTr && window.__fxTr.on)) {   // the controls training (patch_training) stays offline; the match after it searches
           lifeAt = performance.now();             // the first match starts from where the page put us: check it too
           if (ON && !NET.peers.size) disable();   // everybody left between matches
           if (ladderPicked()) { if (ON) disable(); leaveRoom(); }   // the Ladder is offline only, out of the room
