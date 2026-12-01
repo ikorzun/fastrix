@@ -22693,7 +22693,7 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
           for (const [p2, v] of [['max-height', mh], ['overflow-y', 'auto'], ['overflow-x', 'hidden'], ['overscroll-behavior', 'contain']]) if (all.style.getPropertyValue(p2) !== v || all.style.getPropertyPriority(p2) !== 'important') all.style.setProperty(p2, v, 'important'); } }
       return;
     }
-    const n = Math.max(1, tabs.children.length), bh = Math.max(40 * k, Math.min(54 * k, (BOT - T) / 5));
+    const n = Math.max(1, [...tabs.children].filter(c => c.getClientRects().length).length)   /* v87m */, bh = Math.max(40 * k, Math.min(54 * k, (BOT - T) / 5));
     place(tabs, L, T, sw, bh * n);
     const mm = $('mMode'), mb = $('mapBtns'), ch = $('chRow'); if (!mm || !mb) return;
     const modeH = 48 * k; place(mm, cl, T, CW, modeH);
@@ -24718,6 +24718,30 @@ function bmSlideEnd(b) { b.slideT = 0; if (b.bmHB) { b.head.position.y = b.bmHB.
 (function () { const st = document.createElement('style'); st.id = 'v91m'; st.textContent = '#stam, #hudv #stam { display: none !important; }'; document.head.appendChild(st); })();
 window.__mv = { get slHold() { return slHold; }, get jHold() { return jHold; }, get lj() { return ljOn; }, get slideT() { return slideT; }, get dsl() { return dslOn; },
   get vy() { return player.vel.y; }, get hs() { return Math.hypot(player.vel.x, player.vel.z); }, get y() { return player.pos.y; }, get ground() { return player.onGround; }, get sprint() { return sprinting; } };
+
+/* v87m: Quests and Shop as rows of the left menu (Ivan 01.12 17:04): Battle, Arsenal, Quests, Shop, Settings */
+(function () { const st = document.createElement('style'); st.id = 'v87m'; st.textContent = "\n/* v87m (Ivan 01.12 17:04): Quests and Shop are rows of the left menu */\nhtml:root body:not(.lobL) #lobby #pmTabs > button.m87 { display: none !important; }\nhtml:root body.lobL #lobby #chRow > .chx { display: none !important; }\nhtml:root body.lobL #lobby #pmTabs > button.m87 { position: relative; overflow: visible !important; }\nhtml:root body.lobL #lobby #pmTabs > button.m87 .m87t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }\nhtml:root body.lobL #lobby #pmTabs > button.m87.d87::before { content: \"\"; position: absolute; left: 40px; top: 5px; width: 12px; height: 12px; border-radius: 50%;\n  background: var(--coral, #ff5d5d); border: 2.5px solid rgba(27,16,54,.78); box-sizing: border-box; z-index: 2; pointer-events: none; }\nhtml:root body.lobL #lobby #pmTabs > button.m87.nbn::after { top: 3px !important; left: auto !important; right: 5px !important; transform: none !important; font-size: 9px !important; padding: 1px 5px 0 !important; }   /* the NEW pill sits in the row's corner, never over the name */\n"; document.head.appendChild(st);
+  const K = [['quests', '.q4t'], ['shop', '.s4t']];
+  const org = k => document.querySelector('#chRow > .chx[data-a="' + k + '"]');
+  function pic(k, o) { if (k === 'quests' && typeof ICONS !== 'undefined' && ICONS.s_quest_done) return ICONS.s_quest_done; const im = o.querySelector('img'); return im ? im.src : ''; }
+  function tick() {
+    const tabs = document.getElementById('pmTabs'); if (!tabs) return; const set = tabs.querySelector(':scope > button[data-t="set"]'); if (!set) return;
+    let nxt = set;
+    for (const [k] of K.slice().reverse()) {
+      const o = org(k); let b = tabs.querySelector(':scope > button.m87[data-a="' + k + '"]');
+      if (!o) { if (b) b.remove(); continue; }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'm87'; b.dataset.a = k; b.innerHTML = '<img class="ic29" alt=""><span class="m87t"></span>';
+        b.addEventListener('click', e => { e.stopPropagation(); const oo = org(k); if (oo) oo.click(); }); }
+      if (b.nextElementSibling !== nxt || b.parentNode !== tabs) tabs.insertBefore(b, nxt);
+      const sm = o.querySelector('small'), t = (sm ? sm.textContent : '').trim(), sp = b.lastChild;
+      if (sp.textContent !== t) { sp.textContent = t; b.setAttribute('aria-label', t); }
+      const im = b.firstChild, s = pic(k, o); if (s && im.getAttribute('src') !== s) im.setAttribute('src', s);
+      const d = o.classList.contains('dot'); if (b.classList.contains('d87') !== d) b.classList.toggle('d87', d);
+      nxt = b;
+    }
+  }
+  tick(); setInterval(tick, 300);
+})();
 
 frame();
 })();
