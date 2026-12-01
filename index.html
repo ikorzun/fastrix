@@ -23826,7 +23826,7 @@ const NB_SEL = {   // what each system hides while it is closed; the first selec
   skins: ['#arsSeg [data-s="s"]'], emoji: ['#arsSeg [data-s="e"]'], decor: ['#arsSeg [data-s="d"]'], kfx: ['#arsSeg [data-s="k"]'],
   cross: ['#arsSeg [data-s="x"]'], card: ['#arsSeg [data-s="c"]'], quests: ['[data-a="quests"]'], shop: ['[data-a="shop"]'],
   pass: ['#q4Pop .seg [data-t="s"]', '.s5st'], gift: ['#lgBtn'], wheel: ['#whBtn'],
-  stars: ['[data-a="wup"]', '[data-a="nup"]', '#arsGrid .ngd'] };
+  stars: ['[data-a="wup"]', '[data-a="nup"]'] };   // the grenade card stays: every weapon is always listed
 const NB_PILL = ['skins', 'emoji', 'decor', 'kfx', 'cross', 'card', 'quests', 'shop', 'pass'];
 const NB_ARS = { s: 'skins', e: 'emoji', d: 'decor', k: 'kfx', x: 'cross', c: 'card' };
 const NB = (() => { let n = prog.nb;
@@ -23866,15 +23866,12 @@ __on(document, 'click', e => { if (NB.old) return; const t = e.target && e.targe
   for (const k of NB_PILL) if (t.matches(NB_SEL[k][0])) { NB.seen[k] = 1; saveProg(); t.classList.remove('nbn'); } }, true);
 (function nbLoop() { nbApply(); setTimeout(nbLoop, 600); })();
 
-// ---- the Arsenal: never sit on a closed tab; Weapons shows owned, buyable and the next guns to open
+// ---- the Arsenal: never sit on a closed tab (Weapons always shows every gun, Ivan 1.12)
 { const ra = renderArsenal; renderArsenal = function () {
     try { if (!NB.old && NB_ARS[arsMode] && !nbOpen(NB_ARS[arsMode])) { arsMode = 'w';
       arsSeg.querySelectorAll('button[data-s]').forEach(x => { const on = x.dataset.s === 'w'; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); } } catch (e) {}
     const r = ra.apply(this, arguments);
-    try { nbApply();
-      if (!NB.old && arsMode === 'w') { const lock = WEAPONS.filter(w => !owns(w) && !lvlOk(w)), nx = lock.length ? Math.min(...lock.map(w => w.lvl | 0)) : 0;
-        arsGrid.querySelectorAll('.wcd[data-w]').forEach(e => { const w = WEAPONS.find(q => q.id === e.dataset.w);
-          e.style.display = w && !owns(w) && !lvlOk(w) && (w.lvl | 0) > nx ? 'none' : ''; }); } } catch (e) {}
+    try { nbApply(); } catch (e) {}   // Ivan 1.12 14:52: Arsenal > Weapons always lists every gun, locked ones with their lock
     return r; }; }
 
 // ---- level up: say what just opened
