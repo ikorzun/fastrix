@@ -32,11 +32,14 @@ BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 GAME_VER = 'dev'
 # Names the hooks rely on in the main game script; the build stops if one is gone.
 HOOK_NAMES = ('function endMatch', 'function frame', 'function initAudio', 'function showStart',
-              'function rwCollect', 'rwState', 'rw', 'playing', 'matchOver', 'actx')
+              'function rwCollect', 'rwState', 'rw', 'playing', 'matchOver', 'actx',
+              'function resumeGame', 'pauseOpen', 'pmMode', 'pvCur')
 HOOKS_JS = r'''
 ;/* fastrix bridge hooks (tools/build.py) */
 window.__fx = {
-  pause: function () { if (window.__fxAdOpen) return; if (playing && matchOver <= 0) showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); },
+  pause: function (src) { if (window.__fxAdOpen) return; if (playing && matchOver <= 0) { window.__fxPauseBy = 'host'; showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); window.__fxPauseBy = ''; window.__fxHostMenu = pauseOpen; } },
+  // the host's pause is over: close the pause menu it opened, unless the player has moved on inside it
+  unpause: function () { var m = window.__fxHostMenu; window.__fxHostMenu = false; try { if (m && pauseOpen && pmMode === 'pause' && pvCur === 'main' && matchOver <= 0) resumeGame(); } catch (e) {} },
   audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} }
 };
 (function () {
@@ -64,6 +67,16 @@ window.__fx = {
   var aLvl = function () { try { return prog.lvl | 0; } catch (e) { return 0; } };
   var aOn = function () { return !!(window.__net && window.__net.on); };
   if (T) T.ctx = function () { var o = { map: aMap(), online: aOn(), level: aLvl() }; try { o.quality = String(TQ.tier || ''); } catch (e) {} return o; };
+  // why a match stops for the pause menu (review 1.12): the host's pause is reported by bridge_boot, the rest here
+  var ss0 = showStart; showStart = function () {
+    var was = pauseOpen, r = ss0.apply(this, arguments);
+    if (!was && pauseOpen && window.__fxPauseBy !== 'host') try {
+      var ty = String((window.event && window.event.type) || ''), why = ty === 'visibilitychange' ? 'hidden' : ty === 'pointerlockchange' ? 'lock'
+        : ty === 'keydown' ? 'key' : /^(click|pointer|touch|mouse)/.test(ty) ? 'button' : ty ? 'other' : 'deferred';
+      A('game_paused', { source: why });
+    } catch (e) {}
+    return r;
+  };
   var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
   if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
     if (fresh) { aN = T ? T.matchStart() : aN + 1; if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }

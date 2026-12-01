@@ -187,10 +187,12 @@
   // resume, the frame hook stays frozen for good. So: 1.2 s after our ad gate has finished, a pause or mute
   // still left on a visible page is lifted; and any tap or key on the game while paused lifts the pause
   // (a player touching the game means nothing covers it). Each forced lift is counted in telemetry.
-  var adEndAt = 0, adOpenAt = 0, adFinishFn = null;
+  var adEndAt = 0, adOpenAt = 0, adFinishFn = null, pAgg = null, aAgg = null;
   function unstick(why) {
     var muteFromAd = !audioOn && Date.now() - adEndAt < 60000;
     if (!paused && !muteFromAd) return;
+    // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
+    [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
     try { T.send('ad_resume_forced', { reason: why, game_version: '__FX_VER__' }); } catch (e) {}
   }
@@ -220,13 +222,43 @@
     T.mark('scripts_run');
     applyAudio();
     var B = window.bridge;
+    // Pause and mute (review 1.12, Ivan «почему игра в некоторые моменты ставится на паузу»). Bridge pauses while
+    // any source says so: interstitial, rewarded, visibility, platform, rate. Its "visibility" source also turns on
+    // at window blur, i.e. whenever focus leaves the game frame while the page stays on screen (a click on the
+    // Playgama page around the game, a host overlay taking focus, a system popup). That froze the match and opened
+    // our pause menu with nothing covering the game; online, a frozen host froze the whole room. So a blur alone on
+    // a visible page no longer pauses or mutes; a hidden page, an ad, the host's own pause and its rating window
+    // still do. When the host's pause ends, the pause menu it opened closes by itself (window.__fx.unpause).
+    function setPaused(p, src) {
+      if (p === paused) return;
+      paused = p; window.__fxPaused = p;
+      if (p) { try { T.send('game_paused', { source: src || 'other' }); } catch (e) {} if (window.__fx) window.__fx.pause(src); }
+      else if (window.__fx && window.__fx.unpause) window.__fx.unpause();
+      applyAudio();
+    }
+    var pb = null;
+    try { pb = B.advertisement && B.advertisement._platformBridge || B.platform && B.platform._platformBridge || null; } catch (e) {}
+    pAgg = pb && pb._pauseStateAggregator; aAgg = pb && pb._audioStateAggregator;
+    var SRC = ['interstitial', 'rewarded', 'platform', 'rate', 'visibility'];
+    function on(agg) { var r = []; for (var i = 0; i < SRC.length; i++) { try { if (agg.getState(SRC[i])) r.push(SRC[i]); } catch (e) {} } return r; }
+    function blurOnly(list) { return !document.hidden && list.length === 1 && list[0] === 'visibility'; }
+    function reeval() {
+      var ps = on(pAgg), as = on(aAgg);
+      setPaused(ps.length > 0 && !blurOnly(ps), ps[0] === 'visibility' && document.hidden ? 'hidden' : ps[0]);
+      var a = !(as.length > 0 && !blurOnly(as));   // the host's own mute is the "platform" source; isAudioEnabled would count the blur too
+      if (a !== audioOn) { audioOn = a; applyAudio(); }
+    }
+    var hooked = false;
     try {
-      B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, function (p) {
-        paused = !!p; window.__fxPaused = paused;
-        if (paused && window.__fx) window.__fx.pause();
-        applyAudio();
-      });
-      B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, function (on) { audioOn = !!on; applyAudio(); });
+      if (pAgg && aAgg && typeof pAgg.setState === 'function' && typeof pAgg.getState === 'function') {
+        [pAgg, aAgg].forEach(function (agg) { var ss = agg.setState; agg.setState = function () { var r = ss.apply(this, arguments); setTimeout(reeval, 0); return r; }; });
+        document.addEventListener('visibilitychange', function () { setTimeout(reeval, 0); });
+        hooked = true; reeval();
+      }
+    } catch (e) { hooked = false; }
+    try {
+      B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, function (p) { if (hooked) reeval(); else setPaused(!!p, 'bridge'); });
+      B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, function (on2) { if (hooked) reeval(); else { audioOn = !!on2; applyAudio(); } });
     } catch (e) {}
     // game_ready once the menu is usable: two frames after the loading screen (window.__fxL, v22+) is gone,
     // or after 12 s at most, so Playgama's load time matches when a player can really press «Играть».
