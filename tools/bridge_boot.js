@@ -85,7 +85,13 @@
       err('js');
     }, true);
     addEventListener('unhandledrejection', function () { err('rej'); });
-    document.addEventListener('webglcontextlost', function () { err('gl'); }, true);
+    // An arena switch retires the old instance and frees its GPU on purpose (__fxKill: forceContextLoss),
+    // which fires webglcontextlost too; those are not errors. Only a loss we did not cause is counted.
+    var killAt = 0, killFn = null;
+    try { Object.defineProperty(window, '__fxKill', { configurable: true,
+      get: function () { return killFn; },
+      set: function (f) { killFn = typeof f !== 'function' ? f : function () { killAt = Date.now(); return f.apply(this, arguments); }; } }); } catch (e) {}
+    document.addEventListener('webglcontextlost', function () { if (Date.now() - killAt > 3000) err('gl'); }, true);
 
     // player-level state in the save: funnel steps done, sessions, first and last day
     function day() { return Math.floor(Date.now() / 864e5); }
@@ -265,6 +271,7 @@
     try { if (!B.advertisement.isRewardedSupported) return; } catch (e) { return; }
     var pending = null, granted = false;
     B.advertisement.on(B.EVENT_NAME.REWARDED_STATE_CHANGED, function (st) {
+      if (st === 'closed' || st === 'failed') adEnded();   // the same rescue as after an interstitial (telemetry 30.11: rewarded left the pause on)
       if (!pending) return;
       if (st === 'rewarded') { granted = true; var cb = pending; pending = null; cb(true); }
       else if (st === 'closed' || st === 'failed') { var cb2 = pending; pending = null; if (!granted) cb2(false); }
