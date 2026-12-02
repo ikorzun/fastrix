@@ -25156,6 +25156,7 @@ body.touch #tips .tipS.trB .tipA { width: 28px; height: 28px; }
 // Cheap on phones: the blend lives in the avatar's own material (one more uniform, a 4x4 screen-door discard), no extra passes; the
 // map colour is taken once when a player freezes (a few short rays, the texel under the hit), not every frame.
 var HS_CFG = {
+  on: true,            // false turns hiding off everywhere (a kill switch)
   look: 'chameleon',   // 'chameleon': takes the colour of the wall/floor next to it and goes see-through; 'ghost': see-through only
   still: 3,            // s standing still before blending starts (camera turns and aiming do not count as moving)
   fade: 1.5,           // s to blend in fully
@@ -25281,7 +25282,10 @@ let hsNetT = 0;
 function hsNet() {
   const now = performance.now(), dt = Math.min(0.1, hsNetT ? (now - hsNetT) / 1000 : 0); hsNetT = now; if (dt <= 0) return;
   let col = false;
-  for (const b of bots) { if (!b.net) continue; hsOne(b, dt); if (!col && b.hs.colT) { b.hs.colT = 0; col = true; const U = hsMat(b); if (U) hsSample(b.pos, U.hsCol.value); } }
+  for (const b of bots) { if (!b.net) continue; hsOne(b, dt);
+    // a remote player's shot (mp_patch remoteShot kicks the puppet's recoilT): if he is hidden, the opponents here know where he is,
+    // the same as a shot of the local player marks his spot
+    { const rc = b.recoilT || 0; if (rc > (b.hsRc || 0) + 0.005 && b.hs && hsHidden(b.hs)) b.hs.known = HS_CFG.known; b.hsRc = rc; } if (!col && b.hs.colT) { b.hs.colT = 0; col = true; const U = hsMat(b); if (U) hsSample(b.pos, U.hsCol.value); } }
 }
 function hsOne(b, dt) {
   const C = HS_CFG;
@@ -25400,6 +25404,7 @@ function hsSpotNear(b) {
   let best = null, bs = 1;
   for (let k = 0; k < 10; k++) {
     const p = randomFreeNear(b.pos.x, b.pos.z, 22); let n = 0;
+    if (typeof PADS !== 'undefined' && PADS.some(P => Math.hypot(P.x - p[0], P.z - p[1]) < 2.5)) continue;   // a jump pad would launch the hider off his spot
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (!isFree(p[0] + Math.sin(a) * 1.3, p[1] + Math.cos(a) * 1.3)) n++; }
     if (n > bs && n < 7) { bs = n; best = p; }
   }
