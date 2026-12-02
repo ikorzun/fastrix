@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v108+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v109+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v108+72db241' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v109+2135961' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -14348,8 +14348,40 @@ function blkInvI(e) {   // world inverse inertia = R D R^T
 function blkMulI(e, a, out) { const o = e.invI; return out.set(o[0] * a.x + o[1] * a.y + o[2] * a.z, o[3] * a.x + o[4] * a.y + o[5] * a.z, o[6] * a.x + o[7] * a.y + o[8] * a.z); }
 function blkImpulse(e, r, J) { e.v.add(J); e.w.add(blkMulI(e, _bkdc_.copy(r).cross(J), _bkdj_)); }
 function blkKEff(e, r, n) { blkMulI(e, _bkdc_.copy(r).cross(n), _bkdj_); return 1 + _bkdc_.copy(_bkdj_).cross(r).dot(n); }
+// patch_debwall: a flying part checks its path for the substep against walls, crates and ceilings (first face crossed stops it)
+const _dswA = new THREE.Vector3();
+function debSweep(p0, p, v, r, k) {
+  if (typeof solids === 'undefined') return false;
+  let hit = false; const a = _dswA.copy(p0);
+  for (let pass = 0; pass < 2; pass++) {
+    const dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z;
+    if (dx * dx + dy * dy + dz * dz < 1e-8) break;
+    const lx = Math.min(a.x, p.x) - r, hx = Math.max(a.x, p.x) + r, ly = Math.min(a.y, p.y) - r, hy = Math.max(a.y, p.y) + r, lz = Math.min(a.z, p.z) - r, hz = Math.max(a.z, p.z) + r;
+    let best = 2, bAx = '', bLo = false, bB = null;
+    for (const b of solids) {
+      if (b.stair || !(b.min.x <= b.max.x) || b.max.x < lx || b.min.x > hx || b.max.y < ly || b.min.y > hy || b.max.z < lz || b.min.z > hz) continue;
+      // a part that starts within r of the box (born against a wall) may not cross the box itself
+      const rr = a.x > b.min.x - r && a.x < b.max.x + r && a.z > b.min.z - r && a.z < b.max.z + r && a.y > b.min.y - r && a.y < b.max.y - 0.05 ? 0 : r;
+      let t0 = 0, t1 = 1, ax = '', lo = false, ok = true;
+      for (const c of 'xyz') {
+        const L = b.min[c] - rr, H = c === 'y' ? b.max.y - 0.05 : b.max[c] + rr, s = a[c], d = p[c] - s;
+        if (d > -1e-9 && d < 1e-9) { if (s <= L || s >= H) { ok = false; break; } continue; }
+        let u = (L - s) / d, w = (H - s) / d, fl = true; if (u > w) { const t = u; u = w; w = t; fl = false; }
+        if (u > t0) { t0 = u; ax = c; lo = fl; } if (w < t1) t1 = w; if (t0 > t1) { ok = false; break; }
+      }
+      if (!ok || !ax || (ax === 'y' && !lo)) continue;   // started inside: the old push handles it; tops: the ground code lands it
+      if (t0 < best) { best = t0; bAx = ax; bLo = lo; bB = b; }
+    }
+    if (!bB) break;
+    const rr = a.x > bB.min.x - r && a.x < bB.max.x + r && a.z > bB.min.z - r && a.z < bB.max.z + r && a.y > bB.min.y - r && a.y < bB.max.y - 0.05 ? 0 : r;
+    hit = true; const f = bLo ? bB.min[bAx] - rr - 0.002 : bB.max[bAx] + rr + 0.002;
+    a.set(a.x + (p.x - a.x) * best, a.y + (p.y - a.y) * best, a.z + (p.z - a.z) * best); a[bAx] = f; p[bAx] = f;
+    if (bLo ? v[bAx] > 0 : v[bAx] < 0) v[bAx] *= -k;
+  }
+  return hit;
+}
 function blkBodyStep(e, h) {
-  const o = e.m; e.v.y -= 24 * h; o.position.addScaledVector(e.v, h);
+  const o = e.m; e.v.y -= 24 * h; (e.p0 || (e.p0 = new THREE.Vector3())).copy(o.position); o.position.addScaledVector(e.v, h);   /* patch_debwall: e.p0 */
   const w = e.w; _bkdq_.set(w.x * h * 0.5, w.y * h * 0.5, w.z * h * 0.5, 0).multiply(o.quaternion);
   o.quaternion.set(o.quaternion.x + _bkdq_.x, o.quaternion.y + _bkdq_.y, o.quaternion.z + _bkdq_.z, o.quaternion.w + _bkdq_.w).normalize();
   blkInvI(e);
@@ -14365,6 +14397,7 @@ function blkBodyStep(e, h) {
       if (vt > 1e-4) { _bkdn_.copy(_bkdv_).multiplyScalar(1 / vt); const jt = Math.min(vt / blkKEff(e, r, _bkdn_), 0.6 * jn); blkImpulse(e, r, _bkdt_.copy(_bkdn_).multiplyScalar(-jt)); _bkdn_.set(0, 1, 0); }
     }
   }
+  debSweep(e.p0, o.position, e.v, e.r * 0.6, 0.3);   // patch_debwall: the path, not only the end point
   // walls and crates: push the part out sideways, it bounces back softly
   if (typeof solids !== 'undefined') { const p = o.position, r = e.r * 0.6;
     for (const bx of solids) { if (p.y > bx.max.y - 0.05 || p.y < bx.min.y - r) continue;
@@ -15553,12 +15586,14 @@ function updateDebris(dt) {
   for (const e of debris) {
     const o = e.m;
     if (!e.rest) {
+      (e.p0 || (e.p0 = new THREE.Vector3())).copy(o.position);   /* patch_debwall */
       e.v.y -= 22 * dt; o.position.addScaledVector(e.v, dt);
       o.rotation.x += e.w.x * dt; o.rotation.y += e.w.y * dt; o.rotation.z += e.w.z * dt;
       const g = groundHeightAt(o.position.x, o.position.z, o.position.y + 0.4, 0.15) + 0.2;
       if (o.position.y < g) { o.position.y = g; e.v.y = Math.abs(e.v.y) * 0.35; e.v.x *= 0.6; e.v.z *= 0.6; e.w.multiplyScalar(0.5); if (e.v.y < 1.3) e.rest = true; }
       if (Math.abs(o.position.x) > S - 0.6) { o.position.x = Math.sign(o.position.x) * (S - 0.6); e.v.x *= -0.4; }
       if (Math.abs(o.position.z) > S - 0.6) { o.position.z = Math.sign(o.position.z) * (S - 0.6); e.v.z *= -0.4; }
+      if (debSweep(e.p0, o.position, e.v, 0.22, 0.4)) e.w.multiplyScalar(0.7);   // patch_debwall: walls and ceilings
     }
     const rem = e.owner === 'me' ? deadT : e.owner.dead, k = Math.max(0.01, Math.min(1, rem / 0.35));
     if (k < 1 || e.shrunk) { o.scale.copy(e.sw).multiplyScalar(k); e.shrunk = true; }
@@ -19437,6 +19472,21 @@ function decCast(g, I, side, cands) {   // first hit from outside on the ±X sid
   }
   return null;
 }
+function decFlat(g, I, side, cands, S) {   // v102 stflat (Ivan 2.12 «стикеры не должны проваливаться»): probe the whole square, not one point
+  const rc = new THREE.Raycaster(); if (rc.layers) rc.layers.mask = 0xffffffff; const mw = g.matrixWorld, o = new THREE.Vector3(), d = new THREE.Vector3(-side, 0, 0).transformDirection(mw);
+  const out = (z, y) => { o.set(side < 0 ? I.box.min.x - 0.5 : I.box.max.x + 0.5, y, z).applyMatrix4(mw); rc.set(o, d); const h = rc.intersectObjects(I.meshes, false)[0];
+    return h ? h.point.clone().applyMatrix4(I.inv).x * side : null; };
+  let best = null;
+  for (const [z, y] of cands) {
+    const c = decCast(g, I, side, [[z, y]]); if (!c) continue;
+    let hi = -1e9, lo = 1e9, miss = 0; const N = 7, R = S * 0.46;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = out(z + (i / (N - 1) - .5) * 2 * R, y + (j / (N - 1) - .5) * 2 * R); if (x == null) { miss++; continue; } hi = Math.max(hi, x); lo = Math.min(lo, x); }
+    const spread = hi - lo + miss * S * 0.02, p = new THREE.Vector3(side * (Math.max(hi, c.p.x * side) + 0.004), y, z);
+    if (!best || spread < best.spread) best = { p, spread };
+    if (spread < S * 0.06) break;   // flat enough: keep the preferred spot
+  }
+  return best;
+}
 const DEC_LIVE = [];   // charms to sway: { pv, prev, vel, ang }
 function decApply(wid, stId, kcId) {
   const g = wModels[wid]; if (!g) return;
@@ -19446,8 +19496,8 @@ function decApply(wid, stId, kcId) {
   if (stId && DEC[stId]) {
     const S = Math.min(H * 0.55, L * 0.26, 0.2), C = [];
     for (const fz of [0.38, 0.33, 0.44, 0.28, 0.5, 0.24, 0.56]) for (const fy of [0.72, 0.66, 0.78, 0.6, 0.52]) C.push([mn.z + L * fz, mn.y + H * fy]);
-    for (const side of [-1, 1]) { const h = decCast(g, I, side, C); if (!h) continue;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(S, S), s1mat(stId)); m.position.copy(h.p).addScaledVector(h.n, 0.004); m.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
+    for (const side of [-1, 1]) { const h = decFlat(g, I, side, C, S); if (!h) continue;   // v102 stflat: the flattest spot, plane above the highest point under it
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(S, S), s1mat(stId)); m.position.copy(h.p); m.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
       m.userData.dec = 'st'; m.layers.set(1); g.add(m); }
   }
   if (kcId && DEC[kcId]) {
@@ -27045,9 +27095,9 @@ function dsTick(dt) {
     if (found) enable(); else if (!ON && !lobbyOK()) leaveRoom();   // a lone deathmatch keeps the room open
   }
   // core v66 Ladder: not supported online. Its segment hides in an online match, and a Ladder match never looks for players.
-  try { const st = document.createElement('style'); st.textContent = 'body.fxNetOn [data-m="ladder"],body.fxNetOn [data-m="hide"]{display:none!important}'; document.head.appendChild(st); } catch (e) {}
-  // core Hide & Seek (patch_hide, «Прятки»): offline only for now as well, so it counts as an offline pick here
-  const ladderPicked = () => { try { return (typeof MD === 'object' && MD && (MD.mode === 'ladder' || MD.mode === 'hide')) || (window.fxLadder && window.fxLadder.on()); } catch (e) { return false; } };
+  try { const st = document.createElement('style'); st.textContent = 'body.fxNetOn [data-m="ladder"],body.fxNetOn [data-m="hide"],body.fxNetOn [data-m="elim"]{display:none!important}'; document.head.appendChild(st); } catch (e) {}
+  // core Hide & Seek (patch_hide, «Прятки») and Knockout (patch_elim, «На вылет»): offline only for now as well, so they count as an offline pick here
+  const ladderPicked = () => { try { return (typeof MD === 'object' && MD && (MD.mode === 'ladder' || MD.mode === 'hide' || MD.mode === 'elim')) || (window.fxLadder && window.fxLadder.on()); } catch (e) { return false; } };
   if (AUTO && typeof goPlay === 'function') {
     const _gp = goPlay;
     goPlay = function (fresh) {
