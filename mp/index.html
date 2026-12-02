@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v99+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v100+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v99+72db241' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v100+72db241' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -26118,6 +26118,10 @@ function elPay() {
   window.__fxElim = EL; window.__fxElimCfg = EL_CFG;
 })();
 // ===== KNOCKOUT (end) =====
+
+(() => {   /* patch87x: round outlines instead of four diagonal copies (Ivan 02.12 09:50, «×2» by the coin) */
+  const st = document.createElement('style'); st.id = 'v87x'; st.textContent = "\nhtml:root { --out: 2px 0px 0 var(--o), 1.85px 0.77px 0 var(--o), 1.41px 1.41px 0 var(--o), 0.77px 1.85px 0 var(--o), 0px 2px 0 var(--o), -0.77px 1.85px 0 var(--o), -1.41px 1.41px 0 var(--o), -1.85px 0.77px 0 var(--o), -2px 0px 0 var(--o), -1.85px -0.77px 0 var(--o), -1.41px -1.41px 0 var(--o), -0.77px -1.85px 0 var(--o), 0px -2px 0 var(--o), 0.77px -1.85px 0 var(--o), 1.41px -1.41px 0 var(--o), 1.85px -0.77px 0 var(--o), 1.1px 0px 0 var(--o), 0.78px 0.78px 0 var(--o), 0px 1.1px 0 var(--o), -0.78px 0.78px 0 var(--o), -1.1px 0px 0 var(--o), -0.78px -0.78px 0 var(--o), 0px -1.1px 0 var(--o), 0.78px -0.78px 0 var(--o); --out3: 3px 0px 0 var(--o), 2.77px 1.15px 0 var(--o), 2.12px 2.12px 0 var(--o), 1.15px 2.77px 0 var(--o), 0px 3px 0 var(--o), -1.15px 2.77px 0 var(--o), -2.12px 2.12px 0 var(--o), -2.77px 1.15px 0 var(--o), -3px 0px 0 var(--o), -2.77px -1.15px 0 var(--o), -2.12px -2.12px 0 var(--o), -1.15px -2.77px 0 var(--o), 0px -3px 0 var(--o), 1.15px -2.77px 0 var(--o), 2.12px -2.12px 0 var(--o), 2.77px -1.15px 0 var(--o), 1.65px 0px 0 var(--o), 1.17px 1.17px 0 var(--o), 0px 1.65px 0 var(--o), -1.17px 1.17px 0 var(--o), -1.65px 0px 0 var(--o), -1.17px -1.17px 0 var(--o), 0px -1.65px 0 var(--o), 1.17px -1.17px 0 var(--o); }\nhtml:root body .outl { text-shadow: 2px 0px 0 var(--ink), 1.85px 0.77px 0 var(--ink), 1.41px 1.41px 0 var(--ink), 0.77px 1.85px 0 var(--ink), 0px 2px 0 var(--ink), -0.77px 1.85px 0 var(--ink), -1.41px 1.41px 0 var(--ink), -1.85px 0.77px 0 var(--ink), -2px 0px 0 var(--ink), -1.85px -0.77px 0 var(--ink), -1.41px -1.41px 0 var(--ink), -0.77px -1.85px 0 var(--ink), 0px -2px 0 var(--ink), 0.77px -1.85px 0 var(--ink), 1.41px -1.41px 0 var(--ink), 1.85px -0.77px 0 var(--ink), 1.1px 0px 0 var(--ink), 0.78px 0.78px 0 var(--ink), 0px 1.1px 0 var(--ink), -0.78px 0.78px 0 var(--ink), -1.1px 0px 0 var(--ink), -0.78px -0.78px 0 var(--ink), 0px -1.1px 0 var(--ink), 0.78px -0.78px 0 var(--ink) !important; }\nhtml:root body .rw .x { text-shadow: 2px 0px 0 var(--o), 1.85px 0.77px 0 var(--o), 1.41px 1.41px 0 var(--o), 0.77px 1.85px 0 var(--o), 0px 2px 0 var(--o), -0.77px 1.85px 0 var(--o), -1.41px 1.41px 0 var(--o), -1.85px 0.77px 0 var(--o), -2px 0px 0 var(--o), -1.85px -0.77px 0 var(--o), -1.41px -1.41px 0 var(--o), -0.77px -1.85px 0 var(--o), 0px -2px 0 var(--o), 0.77px -1.85px 0 var(--o), 1.41px -1.41px 0 var(--o), 1.85px -0.77px 0 var(--o), 1.1px 0px 0 var(--o), 0.78px 0.78px 0 var(--o), 0px 1.1px 0 var(--o), -0.78px 0.78px 0 var(--o), -1.1px 0px 0 var(--o), -0.78px -0.78px 0 var(--o), 0px -1.1px 0 var(--o), 0.78px -0.78px 0 var(--o) !important; }\n"; document.head.appendChild(st);
+})();
 
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
  * Live players in one arena, free-for-all.
