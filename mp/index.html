@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v101+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v102+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v101+72db241' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v102+72db241' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -26212,6 +26212,7 @@ ${B} #lobby .map .mt :is(b, small) { color: #fff !important; }
 ${B} #lobby .map .go { z-index: 2; background: #fff !important; color: #000 !important; }
 ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; }
 `;
+  try { if (FXI.star_fire) ICONS.s_victory = FXI.star_fire; } catch (e) {}   // Ivan 12:16: star on fire instead of the old 3D trophy (results title, «top 3» quest)
   const st = document.createElement('style'); st.id = 'v87y'; st.textContent = css; document.head.appendChild(st);
   const RM = () => { try { return rwReduce; } catch (e) { return false; } };
 

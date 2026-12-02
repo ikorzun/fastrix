@@ -26124,6 +26124,7 @@ ${B} #lobby .map .mt :is(b, small) { color: #fff !important; }
 ${B} #lobby .map .go { z-index: 2; background: #fff !important; color: #000 !important; }
 ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; }
 `;
+  try { if (FXI.star_fire) ICONS.s_victory = FXI.star_fire; } catch (e) {}   // Ivan 12:16: star on fire instead of the old 3D trophy (results title, «top 3» quest)
   const st = document.createElement('style'); st.id = 'v87y'; st.textContent = css; document.head.appendChild(st);
   const RM = () => { try { return rwReduce; } catch (e) { return false; } };
 
