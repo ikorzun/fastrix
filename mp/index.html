@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v105+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v108+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v105+72db241' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v108+72db241' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -16870,8 +16870,8 @@ if (prog.v !== 14) { prog.owned = prog.owned.filter(id => id !== 'rifle' && id !
 if (!Array.isArray(prog.newW)) prog.newW = [];
 for (const w of WEAPONS) w.ammo = w.mag;
 const lvlOk = w => !w.lvl || prog.lvl >= w.lvl;
-const gsBar = w => owns(w) && (!w.fam || ((prog.gsEq || {})[w.fam] || w.fam) === w.id);   // GUNSMITH: the bar shows the equipped base of each family
-const owns = w => (LD && LD.act && (playing || LD.force)) ? ldOwns(w) : testAll ||   /* ladder: only your rung's weapon */ (w.melee && ammoDry) || prog.owned.includes(w.id) || (!w.price && lvlOk(w));
+const gsBar = w => owns(w) && ((window.__loAct && window.__loAct()) || !w.fam || ((prog.gsEq || {})[w.fam] || w.fam) === w.id);   // GUNSMITH: the bar shows the equipped base of each family
+const owns = w => (window.__loBlock && window.__loBlock(w)) ? false : (LD && LD.act && (playing || LD.force)) ? ldOwns(w) :   /* loadout: only the chosen 3 in a match */ testAll ||   /* ladder: only your rung's weapon */ (w.melee && ammoDry) || prog.owned.includes(w.id) || (!w.price && lvlOk(w));
 const ammoMax = ammoEl.querySelector('small'), wbarEl = document.getElementById('wbar');
 const tmpV3 = new THREE.Vector3(), tmpV2D = new THREE.Vector2(), swV = new THREE.Vector3(), nadeV = new THREE.Vector3();
 // ----- weapon cards (UI spec): the weapon in hand is a big yellow card with its name and ammo, owned ones are white,
@@ -16894,7 +16894,7 @@ function wsCard(w, sel, opt) {
 }
 // the weapons on the bar: owned ones and the next one to unlock; on touch the one in hand comes first, then the last used one
 function wbarList(cur) {
-  let own = WEAPONS.filter(gsBar); const next = WEAPONS.find(w => !owns(w));
+  let own = WEAPONS.filter(gsBar); const next = WEAPONS.find(w => !owns(w) && !(window.__loReal && window.__loReal(w)));
   if (isTouch) { const last = WEAPONS[lastW]; own = [cur].concat(own.filter(w => w === last && w !== cur), own.filter(w => w !== cur && w !== last)); }
   return next ? own.concat([next]) : own;
 }
@@ -16917,7 +16917,7 @@ function wcNext(w) {
 function nextW() {   // the small card: the last weapon used if you still have it, else the next one you own, else the next to unlock
   const last = WEAPONS[lastW]; if (last && last !== W && gsBar(last)) return last;
   for (let k = 1; k < WEAPONS.length; k++) { const w = WEAPONS[(wIdx + k) % WEAPONS.length]; if (w !== W && gsBar(w)) return w; }
-  return WEAPONS.find(w => !owns(w)) || null;
+  return WEAPONS.find(w => !owns(w) && !(window.__loReal && window.__loReal(w))) || null;
 }
 function cycleW(dir) { for (let k = 1; k < WEAPONS.length; k++) { const i = (wIdx + dir * k + WEAPONS.length * 2) % WEAPONS.length; if (gsBar(WEAPONS[i])) { switchWeapon(i); return; } } }
 function updWbar() {
@@ -25770,9 +25770,12 @@ function hsHudInit() {
     #hsHud .rw.wait .ico{filter:grayscale(.85) brightness(.85)}
     #hsHud .rw.hid .rib{color:var(--ds-color-mint, #3ee08a)}
     #hsHud .rw.warn .ico{animation:hsBlink .35s steps(2,end) infinite}
-    #hsHud .hsBar{position:absolute;left:14px;right:14px;bottom:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
-    #hsHud .hsBar i{display:block;height:100%;width:0;background:var(--ds-color-mint, #3ee08a);border-radius:2px}
-    #hsHud .rw:not(.wait) .hsBar{display:none}
+    #hsHud .rw > .ico, #hsHud .rw > .rib{position:relative;z-index:1}
+    #hsHud .rib{text-shadow:0 2px 0 rgba(10,6,24,.75)}
+    #hsHud .hsBar{position:absolute;left:0;top:0;bottom:0;right:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+    #hsHud .hsBar i{display:block;height:100%;width:0;background:linear-gradient(90deg, rgba(62,224,138,.30), rgba(62,224,138,.62));box-shadow:inset -3px 0 0 var(--ds-color-mint, #3ee08a);transition:width .12s linear}
+    #hsHud .rw.hid .hsBar i{width:100% !important;background:rgba(62,224,138,.24);box-shadow:none}
+    #hsHud .rw:not(.wait):not(.hid) .hsBar{display:none}
     @keyframes hsBlink{0%{opacity:1}100%{opacity:.35}}
     #hsVig{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 min(14vw,120px) rgba(60,220,130,.42)}
     body.playing:not(.dead).hsOn #hsVig.on{opacity:1}`;
@@ -26370,6 +26373,116 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   const st = document.createElement('style'); st.id = 'v87zc'; st.textContent = "html:root body:is(#v87zc#v87zc#v87zc#v87zc#v87zc#v87zc, body) #lobby #pmTabs > button.dot::after { padding: 0 !important; width: 12px !important; height: 12px !important; min-width: 12px !important; min-height: 12px !important; aspect-ratio: 1 / 1 !important; flex: none !important; box-sizing: border-box !important; border-radius: 50% !important; box-shadow: none !important; font-size: 0 !important; line-height: 0 !important; transform: none !important; }\n"; document.head.appendChild(st);
 })();
 
+(() => {   /* patch87zd: chest opening sized like the end-of-battle rewards (Ivan 02.12 14:23) */
+  const st = document.createElement('style'); st.id = 'v87zd'; st.textContent = "html:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum { --ct: clamp(104px, min(16vw, 30vh), 170px) !important; --c: var(--zc, var(--ct)) !important; --v: calc(var(--c) * .68) !important; --tt: calc(env(safe-area-inset-top, 0px) + min(22px, 4vh)) !important; --bb: calc(env(safe-area-inset-bottom, 0px) + max(8px, min(20px, 2.4vh))) !important; --bh: min(62px, 14vh) !important; position: absolute !important; inset: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 0 !important; box-sizing: border-box !important; padding: calc(var(--tt) + var(--ct) * .27 + 16px) 16px calc(var(--bb) + var(--bh) + 36px) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum > h4 { position: absolute !important; left: 50% !important; top: var(--tt) !important; transform: translateX(-50%) rotate(-2deg) !important; margin: 0 !important; white-space: nowrap !important; font: 900 calc(var(--ct) * .27)/1 var(--font) !important; color: #fff !important; text-transform: uppercase !important; letter-spacing: .01em !important; -webkit-text-stroke: 5px var(--ds-color-ink) !important; paint-order: stroke fill !important; text-shadow: none !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum > .grid { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-content: flex-start !important; align-items: flex-start !important; gap: calc(var(--c) * .2) calc(var(--c) * .14) !important; width: auto !important; max-width: var(--gw, 100%) !important; max-height: 100% !important; min-height: 0 !important; position: relative !important; overflow-x: hidden !important; overflow-y: auto !important; padding: 6px 4px !important; box-sizing: border-box !important; flex: 0 1 auto !important; scrollbar-width: none !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 { width: var(--c) !important; max-width: none !important; height: auto !important; min-height: 0 !important; flex: none !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: calc(var(--c) * .05) !important; padding: 0 !important; margin: 0 !important; text-align: center !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > :is(.ic, .s1pic, .fx6, .kfp, .xhp, .cdp:not(.cbp), .em) { width: var(--v) !important; height: var(--v) !important; min-width: 0 !important; min-height: 0 !important; flex: none !important; object-fit: contain !important; margin: 0 !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > img.ic { filter: drop-shadow(0 4px 0 rgba(27,16,54,.33)) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .cdp.cfp { width: calc(var(--v) * .88) !important; height: calc(var(--v) * .88) !important; margin: calc(var(--v) * .06) 0 !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .sw { width: calc(var(--c) * .86) !important; height: auto !important; aspect-ratio: 5 / 3 !important; flex: none !important; margin: calc((var(--v) - var(--c) * .86 * 3 / 5) / 2) 0 !important; object-fit: contain !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .bpw { width: calc(var(--c) * .86) !important; height: auto !important; aspect-ratio: 5 / 3 !important; flex: none !important; margin: calc((var(--v) - var(--c) * .86 * 3 / 5) / 2) 0 !important; object-fit: contain !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > img.gfp { width: calc(var(--c) * .92) !important; height: auto !important; aspect-ratio: 2 / 1 !important; flex: none !important; margin: calc((var(--v) - var(--c) * .92 * 1 / 2) / 2) 0 !important; object-fit: contain !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .cdp.cbp { width: calc(var(--c) * .86) !important; height: auto !important; aspect-ratio: 16 / 10 !important; flex: none !important; margin: calc((var(--v) - var(--c) * .86 * 10 / 16) / 2) 0 !important; object-fit: contain !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .sw { border-radius: calc(var(--c) * .1) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .bpw { padding: calc(var(--c) * .03) calc(var(--c) * .07) !important; border-radius: calc(var(--c) * .1) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .em { display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 > .em > * { flex: 1 1 0 !important; min-width: 0 !important; width: 100% !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; aspect-ratio: 1 / 1 !important; object-fit: contain !important; display: block !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tx { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 2px !important; width: 100% !important; max-width: none !important; min-width: 0 !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tx > b { font: 400 calc(var(--c) * .22)/1 var(--acc) !important; letter-spacing: .02em !important; color: #fff !important; max-width: none !important; white-space: nowrap !important; overflow: visible !important; -webkit-text-stroke: 5px var(--ds-color-ink) !important; paint-order: stroke fill !important; text-shadow: none !important; font-variant-numeric: tabular-nums !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2.it .tx > b { font: 400 max(15px, calc(var(--c) * .15))/1.05 var(--acc) !important; letter-spacing: .02em !important; white-space: normal !important; overflow-wrap: anywhere !important; -webkit-text-stroke: 4px var(--ds-color-ink) !important; text-transform: uppercase !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tx > i { font: 900 max(12px, calc(var(--c) * .085))/1.15 var(--font) !important; font-style: normal !important; text-transform: uppercase !important; letter-spacing: .03em !important; white-space: normal !important; -webkit-text-stroke: 3.5px var(--ds-color-ink) !important; paint-order: stroke fill !important; text-shadow: none !important; color: #fff !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tx > i.rr { color: var(--rc) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tg { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 3px !important; white-space: normal !important; overflow: visible !important; margin-top: 2px !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tg > em { font: 800 max(12px, calc(var(--c) * .08))/1.2 var(--font) !important; font-style: normal !important; white-space: nowrap !important; border-radius: 999px !important; padding: 1px 8px !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tg > em.nw { background: var(--mint) !important; color: var(--ds-color-ink) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .tg > em.dp { background: #fff !important; color: var(--ds-color-ink) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum .chs2 .nw + .dp::before { content: none !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum > .grid.zdm > .chs2.pre87 { position: relative !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum.zdx > .grid { flex-wrap: nowrap !important; justify-content: safe center !important; overflow-x: auto !important; overflow-y: hidden !important; max-width: 100% !important; width: 100% !important; touch-action: pan-x !important; overscroll-behavior-x: contain !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum > .sh { position: absolute !important; left: 0 !important; right: 0 !important; bottom: calc(var(--bb) + var(--bh) + 10px) !important; margin: 0 !important; text-align: center !important; font: 800 max(13px, calc(var(--ct) * .1))/1.2 var(--font) !important; color: var(--ds-color-text-muted) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen .stg.sum > button.pri[data-a=\"take\"] { position: absolute !important; left: 50% !important; bottom: var(--bb) !important; transform: translateX(-50%) !important; margin: 0 !important; height: var(--bh) !important; min-width: 0 !important; width: auto !important; padding: 0 46px !important; font-size: min(24px, 6vh) !important; line-height: 1 !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen > .stg:not(.sum) { zoom: var(--chz, 1) !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen > .stg.one > .chc > b { font-family: var(--acc) !important; font-weight: 400 !important; letter-spacing: .02em !important; color: #fff !important; -webkit-text-stroke: 6px var(--ds-color-ink) !important; paint-order: stroke fill !important; text-shadow: none !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen > .stg.one > .chc.it > b { text-transform: uppercase !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen > .stg.one > .chc > span { font-weight: 900 !important; text-transform: uppercase !important; letter-spacing: .03em !important; -webkit-text-stroke: 3.5px var(--ds-color-ink) !important; paint-order: stroke fill !important; }\nhtml:root body:is(#v87zd#v87zd#v87zd#v87zd#v87zd#v87zd, body) #chOpen > .stg.one > .chc > span:not(.rr) { color: #fff !important; }\n"; document.head.appendChild(st);
+  const box = document.getElementById('chOpen'); if (!box) return;
+  let busy = false;
+  const fit = () => {
+    const s = box.querySelector('.stg.sum'), g = s && s.querySelector('.grid'); if (!g || box.hidden) return;
+    const n = g.children.length; if (!n) return;
+    busy = true; g.classList.add('zdm');
+    const cs = getComputedStyle(s), W = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8,
+      H = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const cmax = Math.min(170, Math.max(104, Math.min(innerWidth * .16, innerHeight * .30)));
+    s.style.setProperty('--gw', W + 'px');
+    const ok = c => { s.style.setProperty('--zc', c + 'px'); let b = 0, r = 0;   // layout boxes, not scroll size: entrance transforms must not count
+      for (const o of g.children) { b = Math.max(b, o.offsetTop + o.offsetHeight); r = Math.max(r, o.offsetLeft + o.offsetWidth); }
+      return b + 6 <= H + 1 && r <= W + 9; };
+    let lo = 60, hi = cmax, best = 60;
+    if (ok(hi)) best = hi; else { while (hi - lo > 1) { const m = (lo + hi) / 2; if (ok(m)) { best = m; lo = m; } else hi = m; } }
+    s.classList.remove('zdx');
+    if (best < 84 && n > 1) {   // too small to wrap: one row that scrolls sideways (like weekly quests on touch), height-limited size
+      s.classList.add('zdx'); s.style.setProperty('--gw', W + 'px');
+      const okH = c => { s.style.setProperty('--zc', c + 'px'); let b = 0; for (const o of g.children) b = Math.max(b, o.offsetTop + o.offsetHeight); return b + 6 <= H + 1; };
+      lo = 60; hi = cmax; best = 60; if (okH(hi)) best = hi; else { while (hi - lo > 1) { const m = (lo + hi) / 2; if (okH(m)) { best = m; lo = m; } else hi = m; } }
+      s.style.setProperty('--zc', Math.floor(best) + 'px'); g.classList.remove('zdm'); busy = false; return;
+    }
+    best = Math.floor(best); const gx = best * .14;
+    const cols = Math.max(1, Math.min(n, Math.floor((W + gx) / (best + gx)))), rows = Math.ceil(n / cols), bal = Math.ceil(n / rows);
+    s.style.setProperty('--zc', best + 'px'); s.style.setProperty('--gw', Math.ceil(bal * best + (bal - 1) * gx + 9) + 'px');
+    g.classList.remove('zdm'); busy = false;
+  };
+  const zz = () => box.style.setProperty('--chz', String(Math.round(Math.max(1, Math.min(1.7, innerWidth / 900, innerHeight / 560)) * 100) / 100));
+  zz();
+  new MutationObserver(() => { if (!busy) { zz(); fit(); setTimeout(fit, 120); } }).observe(box, { childList: true });
+  __on(window, 'resize', () => { zz(); if (!box.hidden) fit(); });
+  try { document.fonts && document.fonts.ready.then(fit); } catch (e) {}
+})();
+
+(() => {   /* patch87ze: the kill plate under the opponents' avatars, in the lane-plate look (Ivan 02.12 14:45) */
+  const st = document.createElement('style'); st.id = 'v87ze'; st.textContent = "html:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill { top: var(--fk87t, 124px) !important; bottom: auto !important; left: 50% !important; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; height: 48px !important; box-sizing: border-box !important; padding: 4px 18px 4px 4px !important; background: rgba(22, 12, 46, .86) !important; border-radius: 999px !important; transform: translateX(-50%) rotate(-2deg) !important; max-width: calc(100vw - 24px) !important; white-space: nowrap !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill:empty { display: none !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill.on { animation: fk87in .28s cubic-bezier(.2, 1.4, .4, 1) both !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill.off { animation: fk87out .3s ease-in both !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill > .fxc { display: contents !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill .fxa { order: -1 !important; width: 40px !important; height: 40px !important; min-width: 40px !important; aspect-ratio: 1 / 1 !important; border-radius: 50% !important; padding: 3px !important; flex: none !important; box-sizing: border-box !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill .fxa img { border-radius: 50% !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill > i { order: 0 !important; background: none !important; padding: 0 !important; border-radius: 0 !important; font: 400 24px/1 var(--acc) !important; font-style: normal !important; letter-spacing: .02em !important; text-transform: uppercase !important; color: #ff5ccf !important; text-shadow: 0 0 10px rgba(255, 92, 207, .55), 0 2px 0 rgba(60, 0, 40, .55) !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill .fxt { order: 1 !important; display: block !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill .fxt b { font: 400 24px/1 var(--acc) !important; letter-spacing: .02em !important; color: #fff !important; text-shadow: 0 2px 0 rgba(27, 16, 54, .5) !important; }\nhtml:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill .fxt small { display: none !important; }\n@keyframes fk87in { from { opacity: 0; transform: translateX(-50%) rotate(-2deg) scale(.6); } to { opacity: 1; transform: translateX(-50%) rotate(-2deg) scale(1); } }\n@keyframes fk87out { from { opacity: 1; transform: translateX(-50%) rotate(-2deg); } to { opacity: 0; transform: translateX(-50%) translateY(-8px) rotate(-2deg); } }\n@media (prefers-reduced-motion: reduce) { html:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill.on, html:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill.off { animation: none !important; } html:root body:is(#v87ze#v87ze#v87ze#v87ze#v87ze#v87ze, body) #fxKill.on { opacity: 1 !important; } }\n"; document.head.appendChild(st);
+  const kt = document.getElementById('fxKill'); if (!kt) return;
+  const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const place = () => {
+    let b = 0;
+    for (const id of ['dmRow', 'board', 'dmTime']) { const e = document.getElementById(id); if (!vis(e)) continue; const r = e.getBoundingClientRect();
+      if (r.height > 0 && r.bottom < innerHeight * .45) { b = Math.max(b, r.bottom); if (id === 'dmRow') break; } }
+    kt.style.setProperty('--fk87t', Math.round((b || 70) + 10) + 'px');
+  };
+  new MutationObserver(() => { if (kt.classList.contains('on')) place(); }).observe(kt, { attributes: true, attributeFilter: ['class'] });
+  __on(window, 'resize', () => { if (kt.classList.contains('on')) place(); });
+})();
+
+// ===== OPPONENT COINS (begin) =====
+// Ivan 2026-12-02 14:15: «боты тоже должны собирать монеты, иначе для игрока это читерство». Opponents pick up coins like the player:
+// a coin an opponent touches is gone for you. Coins on the map (pad arcs, roofs, bridges) and the ones dropped in fights (kills, combos,
+// traps) are fair game; a coin already flying to you (your magnet caught it) is yours. Gems, health, ammo and bonuses stay as they were.
+// Only the strongest opponents go out of their way for coins, and only for ones within 6 m on their own level (economy thread 2.12:
+// the detours drove the drain). The coins of your own kill are yours for 3 s, after that anyone may take them. Your teammates in team
+// matches leave coins to you. A map coin an opponent took comes back in 4 s instead of 12 (economy thread 2.12, option C), so the
+// supply you compete for stays about the same. At match end the value opponents took is sent to telemetry (meta_action rival_coins) when __fxT exists.
+// Cost: a quarter of the loot list per frame against the live opponents (squared distances only), the seek check only in pickGoal.
+// Glue (patch_coins.py): wraps updateBots and pickGoal by name; no anchor edits.
+const BCO = { r: 1.5, dy: 1.6, seekR: 6, dibs: 3, resp: 4, m: 0, mS: null, sent: null, seekDy: 1.2, stride: 4, k: 0, stat: { taken: 0, val: 0, seeks: 0, placed: 0, dropped: 0, big: 0 } };
+function bcoLvl(b) { return typeof pkLvl === 'function' ? pkLvl(b) : (typeof diff === 'number' ? diff : 0.4); }
+function bcoOn(b) { return b && b.dead <= 0 && !(typeof mdHostileP === 'function' && !mdHostileP(b)); }
+function bcoFree(o) { return o.live && o.type === 'coin' && !o.magnet && !o.spill && (o.t > 0.45 || o.placed) && !(o.bcoT > performance.now() * 0.001); }
+function bcoTake(b, o) {
+  const v = o.val || 1; b.bcoN = (b.bcoN || 0) + v; BCO.stat.taken++; BCO.stat.val += v; BCO.stat[o.placed ? 'placed' : 'dropped'] += v; if (v > 1) BCO.stat.big += v; BCO.m += v;
+  o.live = false; if (o.mesh) o.mesh.visible = false;
+  if (o.placed) { o.placed.t = BCO.resp; o.placed.o = null; o.placed = null; }   // taken by an opponent: back in 4 s (yours: 12 s as before)
+  if (typeof emit === 'function' && Math.random() < 0.5) emit(vox, o.p.x, o.p.y + 0.2, o.p.z, 0, 2.2, 0, 0xffd24a, 0.4, 0, 0.08);
+  const now = performance.now() * 0.001;
+  if (typeof sfx === 'function' && now - (b.bcSnd || 0) > 0.35 && typeof bmVol === 'function') { b.bcSnd = now; const vol = bmVol(b); if (vol > 0.4) sfx('coin', 0.16 * vol, 0.92, { pos: b.pos }); }
+}
+function bcoTick() {
+  if (typeof DD !== 'undefined' && DD.S !== BCO.mS) { BCO.mS = DD.S; BCO.m = 0; }   // a new match: count from zero
+  if (!loot.length || !bots.length) return;
+  const st = BCO.stride, k = BCO.k = (BCO.k + 1) % st, r2 = BCO.r * BCO.r;
+  for (let i = k; i < loot.length; i += st) { const o = loot[i]; if (!bcoFree(o)) continue;
+    for (const b of bots) { if (b.dead > 0) continue;
+      const dx = o.p.x - b.pos.x, dz = o.p.z - b.pos.z; if (dx * dx + dz * dz > r2) continue;
+      if (Math.abs(o.p.y - b.pos.y - 0.5) > BCO.dy || !bcoOn(b)) continue;
+      bcoTake(b, o); break; } }
+}
+// walk over to coins on its own level when the bot is free to wander (not a hungry rival, not hunted down)
+function bcoSeek(b) {
+  if (!bcoOn(b) || b.hunting || (typeof rvHungry === 'function' && rvHungry(b))) return false;
+  const L = bcoLvl(b); if (L < 0.7 || Math.random() > 0.06 + 0.165 * L) return false;   // strongest tier only
+  const R = BCO.seekR * (typeof MK !== 'undefined' ? MK : 1); let best = null, bd = R * R;
+  for (const o of loot) { if (!bcoFree(o) || Math.abs(o.p.y - b.pos.y - 0.5) > BCO.seekDy) continue;
+    const dx = o.p.x - b.pos.x, dz = o.p.z - b.pos.z, d = dx * dx + dz * dz; if (d < bd && d > 0.5) { bd = d; best = o; } }
+  if (!best) return false;
+  b.goal.set(best.p.x, 0, best.p.z); b.padGoal = false; BCO.stat.seeks++; return true;
+}
+{
+  const upd0 = updateBots;
+  updateBots = function (dt) { const r = upd0.apply(this, arguments); try { bcoTick(); } catch (e) {} return r; };
+  // first dibs: coins from your own kill (dropLoot) are not taken by opponents for BCO.dibs seconds
+  const sp0 = spawnLoot, dl0 = dropLoot; let dibs = false;
+  spawnLoot = function (type) { const r = sp0.apply(this, arguments); if (type === 'coin' && lastLoot) lastLoot.bcoT = dibs ? performance.now() * 0.001 + BCO.dibs : 0; return r; };
+  dropLoot = function () { dibs = true; try { return dl0.apply(this, arguments); } finally { dibs = false; } };
+  // telemetry: what opponents took this match, once, when the match ends
+  const em0 = endMatch;
+  endMatch = function () { const r = em0.apply(this, arguments);
+    try { if (matchOver > 0 && BCO.sent !== BCO.mS && window.__fxT && typeof window.__fxT.send === 'function') { BCO.sent = BCO.mS; window.__fxT.send('meta_action', { action: 'rival_coins', coins_delta: BCO.m }); } } catch (e) {}
+    return r; };
+  const pg0 = pickGoal;
+  pickGoal = function (b) { try { if (bcoSeek(b)) return; } catch (e) {} return pg0.apply(this, arguments); };
+}
+window.fxBotCoins = BCO;
+// ===== OPPONENT COINS (end) =====
+
 // ===== DESTRUCTIBLE PROPS (patch_destr, Ivan 2.12 10:51) =====
 // Crates and toy blocks take damage from shots and grenades. A hit object blinks white, faster as it weakens; at zero it breaks
 // into cubes that fly and settle like an opponent's parts, and comes back 35 s later when nobody stands in its place.
@@ -26559,6 +26672,121 @@ function dsTick(dt) {
   window.__ds = { list: DS, hit: dsHit, brk: dsBreak, back: dsBack, init: dsInit, cfg: DS_CFG, pieces: DS_PIECES };
 })();
 // ===== DESTRUCTIBLE PROPS (end) =====
+
+/* ===== LOADOUT (weapons thread, Ivan 2.12 14:24 «перед уровнем стоит спрашивать с каким оружием играть. Можно взять всего 3 оружия») =====
+   Before a match the player picks up to 3 of the guns he owns; in the match only those 3 are his (bar, keys, wheel, swap,
+   out-of-ammo switch). The last set is remembered and preselected, so the start is one tap (Space / Enter on desktop).
+   No picker while he owns 3 or fewer, in the controls training, or in the Ladder (its rung gives the gun).
+   Opponents already carry 2 guns each (primary + secondary), inside the same limit.
+   Entry points: a tap on an arena (before goPlay) and «Play again» (before the «New match» stage). */
+(function () {
+  if (window.__fxLO) return;
+  const MAX = 3, EN = document.documentElement.lang === 'en', T = (ru, en) => EN ? en : ru;
+  const tr = s => { try { return window.__i18n && __i18n.tr ? __i18n.tr(s) : s; } catch (e) { return s; } };
+  const LO = window.__fxLO = { act: false, open: false, pass: false };
+  const real = w => { try { return testAll || prog.owned.includes(w.id) || (!w.price && lvlOk(w)); } catch (e) { return false; } };
+  const pool = () => WEAPONS.filter(real);
+  const ladder = () => { try { return (typeof MD === 'object' && MD && (MD.mode === 'ladder' || MD.mode === 'hide')) || (window.fxLadder && window.fxLadder.on()) || (LD && LD.act); } catch (e) { return false; } };
+  const training = () => { try { return !prog.trn || (window.__fxTr && window.__fxTr.on); } catch (e) { return false; } };
+  const needed = () => !ladder() && !training() && pool().length > MAX;
+  function cur() {   // the saved set, cleaned; else a default: the gun in hand, the last one, then the bar order
+    const P = pool(), ok = id => P.some(w => w.id === id);
+    let s = Array.isArray(prog.lo) ? prog.lo.filter((id, i, a) => ok(id) && a.indexOf(id) === i).slice(0, MAX) : [];
+    if (!s.length) { const pref = [W && W.id, WEAPONS[lastW] && WEAPONS[lastW].id].concat(P.filter(w => gsBarOld(w)).map(w => w.id), P.map(w => w.id));
+      for (const id of pref) if (id && ok(id) && !s.includes(id) && s.length < MAX) s.push(id); }
+    return s;
+  }
+  const gsBarOld = w => { try { return !w.fam || ((prog.gsEq || {})[w.fam] || w.fam) === w.id; } catch (e) { return true; } };
+  // ---- in the match: only the chosen guns count as yours (the sword is still lent when every gun is dry)
+  window.__loBlock = w => { try { return LO.act && playing && !(LD && LD.act) && !(w.melee && ammoDry) && real(w) && !LO.set.includes(w.id); } catch (e) { return false; } };
+  window.__loAct = () => { try { return LO.act && playing && !(LD && LD.act); } catch (e) { return false; } };
+  window.__loReal = real;
+  function activate() {
+    LO.act = needed(); if (!LO.act) return;
+    LO.set = cur(); prog.lo = LO.set.slice(); try { saveProg(); } catch (e) {}
+    if (!LO.set.includes(W.id)) { const i = WEAPONS.findIndex(w => w.id === LO.set[0]); if (i >= 0) switchWeapon(i, true); }
+    try { updWbar(); } catch (e) {}
+  }
+  { const sw0 = switchWeapon; switchWeapon = function (i, quiet) {
+      const w = WEAPONS[i]; if (w && w !== W && window.__loBlock(w)) { if (!quiet) { banner(tr(w.name).toUpperCase() + T(' — НЕ В НАБОРЕ', ': NOT IN YOUR SET'), 'bonus'); sfx('ui_error', 0.6); } return; }
+      return sw0.apply(this, arguments); }; }
+  { const gp0 = goPlay; goPlay = function (fresh) { if (fresh) activate(); return gp0.apply(this, arguments); }; }
+  { const nm0 = newMatch; newMatch = function () { const r = nm0.apply(this, arguments); try { if (playing) activate(); } catch (e) {} return r; }; }
+  { const es0 = enterStartMode; enterStartMode = function () { LO.act = false; return es0.apply(this, arguments); }; }
+
+  // ---- the picker: popup template (header with title + cross, content edge to edge, 16 px sides), dark plate like the pause window
+  const css = document.createElement('style'); css.textContent = `
+  #loPick { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #1b1036cc; backdrop-filter: blur(4px); font-family: var(--font); }
+  #loPick[hidden] { display: none; }
+  #loPick .lw { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;
+    padding: 14px 16px 16px; border-radius: var(--ds-window-radius, 18px); background: var(--cara2, #1b1036e0); color: #fff; backdrop-filter: blur(6px); }
+  #loPick .lh { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; }
+  #loPick .lh h4 { flex: 1; min-width: 0; margin: 0; font: 400 var(--ds-window-title, 22px)/1.1 var(--acc); letter-spacing: .02em; color: #fff; }
+  #loPick .lh .n { flex: none; font: 800 17px/1 var(--font); color: var(--yel); padding: 4px; }
+  #loPick .lx { flex: none; width: 44px; height: 44px; aspect-ratio: 1; border-radius: 50%; border: 0; background: #fff; color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; }
+  #loPick .lx svg { width: 20px; height: 20px; }
+  #loPick .lg { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; overflow-y: auto; min-height: 0; padding: 2px; }
+  #loPick .lt { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; border-radius: 14px; border: 0; cursor: pointer;
+    background: #ffffff1f; color: #fff; font: 800 14px/1.15 var(--font); box-sizing: border-box; min-width: 0; }
+  #loPick .lt .gp { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; display: block; }
+  #loPick .lt svg.gp { fill: currentColor; }
+  #loPick .lt span { text-align: center; padding: 0 4px; overflow-wrap: anywhere; font: 800 14px/1.15 var(--font) !important; color: inherit !important; }
+  #loPick .lt.on { background: var(--yel); color: var(--ink); }
+  #loPick .lt b { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: var(--yel);
+    display: grid; place-items: center; font: 800 14px/1 var(--font); }
+  #loPick .lt:not(.on) b { display: none; }
+  #loPick .lt:active { transform: scale(.95); }
+  #loPick .lgo { flex: none; height: var(--ds-btn-l-h, 54px); border: 0; border-radius: var(--ds-btn-l-radius, 18px); background: var(--mint); color: var(--ink);
+    font: 400 calc(var(--ds-btn-l-font, 20px) + 3px)/1 var(--acc); letter-spacing: .03em; cursor: pointer; padding: 0 16px; }
+  #loPick .lgo:disabled { opacity: .5; }
+  #loPick .lgo:active { transform: scale(.96); }
+  #loPick .lt.shake { animation: loSh .3s; }
+  @keyframes loSh { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @media (max-height: 460px) { #loPick .lw { padding: 8px 16px 12px; gap: 8px; } #loPick .lg { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } #loPick .lt { padding: 6px; } }`;
+  document.head.appendChild(css);
+  const el = document.createElement('div'); el.id = 'loPick'; el.hidden = true; el.setAttribute('translate', 'no');
+  el.innerHTML = `<div class="lw" role="dialog" aria-modal="true"><div class="lh"><h4>${T('Возьми 3 оружия', 'Take 3 weapons')}</h4><span class="n"></span>`
+    + `<button type="button" class="lx" aria-label="${T('Закрыть', 'Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button></div>`
+    + `<div class="lg"></div><button type="button" class="lgo">${T('В БОЙ!', 'FIGHT!')}</button></div>`;
+  document.body.appendChild(el);
+  const grid = el.querySelector('.lg'), cnt = el.querySelector('.n'), go = el.querySelector('.lgo');
+  let sel = [], onGo = null, onX = null;
+  function draw() {
+    grid.innerHTML = pool().map(w => { const k = sel.indexOf(w.id); return `<button type="button" class="lt${k >= 0 ? ' on' : ''}" data-id="${w.id}">${wIcon(w.id, 'gp')}<span>${tr(w.name)}</span><b>${k + 1}</b></button>`; }).join('');
+    cnt.textContent = sel.length + '/' + MAX; go.disabled = !sel.length;
+  }
+  grid.addEventListener('click', e => { const b = e.target.closest('.lt'); if (!b) return; e.stopPropagation(); const id = b.dataset.id, k = sel.indexOf(id);
+    if (k >= 0) sel.splice(k, 1); else { if (sel.length >= MAX) sel.shift(); sel.push(id); }   // full: the oldest pick makes room
+    try { sfx('ui_tab', 0.6); } catch (er) {} draw(); });
+  function close() { el.hidden = true; LO.open = false; }
+  go.addEventListener('click', e => { e.stopPropagation(); if (!sel.length) return; prog.lo = sel.slice(); try { saveProg(); } catch (er) {} close(); const f = onGo; onGo = onX = null; if (f) f(); });
+  el.querySelector('.lx').addEventListener('click', e => { e.stopPropagation(); close(); try { sfx('ui_close', 0.6); } catch (er) {} const f = onX; onGo = onX = null; if (f) f(); });
+  el.addEventListener('click', e => { if (e.target === el) el.querySelector('.lx').click(); });
+  __on(window, 'keydown', e => { if (!LO.open) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); go.click(); }
+    else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); el.querySelector('.lx').click(); } }, true);
+  function ask(fGo, fX) {
+    sel = cur(); onGo = fGo; onX = fX; draw(); el.hidden = false; LO.open = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} try { sfx('ui_open', 0.6); } catch (e) {}
+    if (!isTouch) try { go.focus({ preventScroll: true }); } catch (e) {}
+  }
+  LO.ask = ask; LO.needed = needed;
+  // 1) a tap on an arena: ask first, then the same tap goes on (same arena: goPlay; another: reload and start)
+  try { mapBox.addEventListener('click', e => {
+    if (LO.pass || LO.open) return; const b = e.target.closest('.map'); if (!b || mapBusy || pmMode !== 'start' || !needed()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    ask(() => { LO.pass = true; try { b.click(); } finally { LO.pass = false; } }, null);
+  }, true); } catch (e) {}
+  // 2) «Play again»: ask before the new match; the cross goes to the menu
+  { const fs0 = fxlStage; fxlStage = function (text, f) {
+      if (text === 'Новый матч…' && needed() && !LO.open) {
+        ask(() => { if (!isTouch) try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => {}); } catch (er) {} fs0.call(this, text, f); },
+            () => { try { newMatch(); enterStartMode(); } catch (er) {} });
+        return;
+      }
+      return fs0.apply(this, arguments); }; }
+})();
+
+// ===== LOADOUT (end) =====
 
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
  * Live players in one arena, free-for-all.
