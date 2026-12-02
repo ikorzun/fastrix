@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v110+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v112+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v110+2135961' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v112+2135961' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -26556,6 +26556,44 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
 (() => {   /* patch87zj: desktop ability plates: tones, order, white keys (Ivan 02.12 21:00) */
   const st = document.createElement('style'); st.id = 'v87zj'; st.textContent = "html:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #wbar > #slowHud { order: -3 !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #wbar > #dslHud { order: -2 !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #wbar > #ability { order: -1 !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #slowHud #slowFill { background: rgba(255, 232, 140, .26) !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #slowHud.act #slowFill { background: rgba(255, 210, 63, .4) !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #dslHud #dslFill, html:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #dslHud.rdy #dslFill { background: rgba(110, 190, 255, .26) !important; }\nhtml:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv :is(#ability, #slowHud, #dslHud) span b, html:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #wbar .key, html:root body:is(#v87zj#v87zj#v87zj#v87zj#v87zj#v87zj, body):not(.touch) #hudv #wbar #nadeHud kbd { display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; height: 21px !important; min-width: 21px !important; padding: 0 6px !important; border-radius: 999px !important; background: #fff !important; color: var(--ink, #1b1036) !important; font: 900 13px/1 var(--stk) !important; text-shadow: none !important; border: 0 !important; }\n"; document.head.appendChild(st);
   const b = document.querySelector('#dslHud span b'); if (b && /^Shift\s*×\s*2$/.test(b.textContent.trim())) b.textContent = 'Shift';   /* Ivan 21:21 */
+})();
+
+(() => {   /* patch87zk: kill plate 30% smaller on phones (Ivan 02.12 21:47) */
+  const st = document.createElement('style'); st.id = 'v87zk'; st.textContent = "html:root body.touch:is(#v87zk#v87zk#v87zk#v87zk#v87zk#v87zk#v87zk, body) #fxKill { scale: .7 !important; transform-origin: 50% 0 !important; }\n"; document.head.appendChild(st);
+})();
+
+(() => {   /* patch87zl: full-screen popups on phones and tablets (Ivan 02.12 21:48) */
+  const st = document.createElement('style'); st.id = 'v87zl'; st.textContent = "html:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box, html:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#ipBox, #lsBox.help) { position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; margin: 0 !important; box-sizing: border-box !important; width: var(--fsW, 100%) !important; height: var(--fsH, 100%) !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; transform: none !important; translate: none !important; scale: var(--fsK, 1) !important; transform-origin: 0 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; background: rgba(27, 16, 54, .92) !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box { overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain !important; -webkit-overflow-scrolling: touch !important; padding: 0 var(--fsPR, 16px) var(--fsPB, 16px) var(--fsPL, 16px) !important; justify-content: flex-start !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box > .ph87 { position: sticky !important; top: 0 !important; z-index: 6 !important; flex: 0 0 auto !important; align-self: stretch !important; width: calc(100% + var(--fsPL, 16px) + var(--fsPR, 16px)) !important; max-width: none !important; flex-basis: auto !important; box-sizing: border-box !important; margin: 0 calc(-1 * var(--fsPR, 16px)) 12px calc(-1 * var(--fsPL, 16px)) !important; padding: var(--fsPT, 12px) var(--fsER, 16px) 12px var(--fsEL, 16px) !important; background: rgb(27, 16, 54) !important; min-height: 0 !important; height: auto !important; border: 0 !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #whPop > .box > .ph87 { flex-basis: calc(100% + var(--fsPL, 16px) + var(--fsPR, 16px)) !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #whPop > .box { align-content: flex-start !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box > .ph87 > h4 { flex: 1 1 0 !important; margin: 0 !important; text-align: left !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box > .ph87 > .seg { flex: 0 1 520px !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#q4Pop, #s4Pop, #whPop, #lgPop, #chPop) > .box > .ph87 > button.x { margin: 0 0 0 auto !important; }\nhtml:root body:not(.touch) .ph87 > h4.fs87 { display: none !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#ipBox, #lsBox.help) { display: flex !important; flex-direction: column !important; overflow: hidden !important; padding: var(--fsPT, 12px) var(--fsPR, 16px) var(--fsPB, 16px) var(--fsPL, 16px) !important; gap: 12px !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#ipBox, #lsBox.help) > .phd { flex: 0 0 auto !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) :is(#ipBox, #lsBox.help) > .phd h4 { text-align: left !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #ipBox > .ipb { flex: 1 1 auto !important; min-height: 0 !important; grid-template-rows: minmax(0, 1fr) !important; align-items: stretch !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #ipBox #ipStage { height: auto !important; min-height: 0 !important; max-height: 100% !important; align-self: stretch !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #ipBox .ipi { height: auto !important; max-height: none !important; min-height: 0 !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain !important; }\nhtml:root body.touch:is(#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl#v87zl, body) #lsBox.help > .hbody { flex: 1 1 auto !important; min-height: 0 !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain !important; }\n"; document.head.appendChild(st);
+  const EN = document.documentElement.lang !== 'ru';
+  /* [selector, page layer (lobby scale applied to the box), max content width] */
+  const TG = [['#ipBox', 0, 0], ['#lsBox.help', 0, 900], ['#q4Pop > .box', 1, 900], ['#s4Pop > .box', 1, 960], ['#whPop > .box', 1, 760],
+    ['#lgPop > .box', 1, 900], ['#chPop > .box', 1, 520]];
+  const safe = (() => { let p = null; return () => { if (!p) { p = document.createElement('div'); p.setAttribute('aria-hidden', 'true');
+      p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      document.body.appendChild(p); }
+    const c = getComputedStyle(p); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(v => parseFloat(v) || 0); }; })();
+  const lobK = () => { try { const L = document.querySelector('#lobby .lbox'); const t = L && getComputedStyle(L).transform;
+    const k = t && t !== 'none' ? Math.hypot(new DOMMatrixReadOnly(t).a, new DOMMatrixReadOnly(t).b) : 1; return k > 0.3 && k < 4 ? k : 1; } catch (e) { return 1; } };
+  const setv = (e, k, v) => { if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); };
+  const head = () => { const ph = document.querySelector('#s4Pop > .box > .ph87'); if (!ph || ph.querySelector(':scope > h4')) return;
+    const t = document.createElement('h4'); t.className = 'fs87'; t.textContent = EN ? 'Shop' : 'Магазин'; ph.insertBefore(t, ph.firstChild); };
+  const fit = () => { if (!document.body.classList.contains('touch')) return;
+    let sf = null, kl = null;
+    for (const [sel, page, M] of TG) { const b = document.querySelector(sel); if (!b || b.closest('[hidden]')) continue;
+      const root = b.parentElement; const RW = root.clientWidth, RH = root.clientHeight; if (!RW || !RH) continue;
+      if (!sf) sf = safe(); if (page && kl === null) kl = lobK();
+      const k = page ? kl : 1, kk = page ? kl : (lobK() || 1), W = RW / k, H = RH / k;
+      const side = Math.max(16, M ? (W - M) / 2 : 0);
+      setv(b, '--fsK', String(+k.toFixed(4))); setv(b, '--fsW', W.toFixed(2) + 'px'); setv(b, '--fsH', H.toFixed(2) + 'px');
+      setv(b, '--fsPL', Math.round(Math.max(side, sf[3] / kk)) + 'px'); setv(b, '--fsPR', Math.round(Math.max(side, sf[1] / kk)) + 'px');
+      setv(b, '--fsEL', Math.round(Math.max(16, sf[3] / kk)) + 'px'); setv(b, '--fsER', Math.round(Math.max(16, sf[1] / kk)) + 'px');
+      setv(b, '--fsPT', Math.round(Math.max(12, sf[0] / kk)) + 'px'); setv(b, '--fsPB', Math.round(Math.max(16, sf[2] / kk)) + 'px');
+      if (sel === '#s4Pop > .box') head(); } };
+  window.__v87zl = fit;
+  const mo = new MutationObserver(() => fit());
+  for (const id of ['ipop', 'lsheet', 'q4Pop', 's4Pop', 'whPop', 'lgPop', 'chPop']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true, subtree: true }); }
+  __on(window, 'resize', () => { fit(); setTimeout(fit, 120); });
+  setInterval(fit, 500); fit();
 })();
 
 // ===== OPPONENT COINS (begin) =====
