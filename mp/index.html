@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v98+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v99+72db241', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v98+72db241' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v99+72db241' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -12614,7 +12614,7 @@ function rvTick(dt) {
 // Spread the rivals' pace targets (coordinator 2.12: a results screen with the top three all on 41 gave the pacing away).
 // No target sits within 1.2 kills of the player, and rivals on the same side keep at least 1 kill between each other.
 // A rival keeps its side (ahead / behind) until its raw pace is 0.6 past the player the other way, so it never flickers.
-// The average pace hardly moves (each target shifts by about one kill at most), so the difficulty curve stays as it was.
+// The average pace hardly moves (-0.3 kills over 400 simulated matches; a single target can move about two kills when three rivals bunch on one side), so the difficulty curve stays as it was.
 const RVS = { zone: 1.2, flip: 0.6, step: 1.0 };
 function rvSpread() {
   const up = [], dn = [];
@@ -25465,6 +25465,7 @@ body.touch #tips .tipS.trB .tipA { width: 28px; height: 28px; }
 // Cheap on phones: the blend lives in the avatar's own material (one more uniform, a 4x4 screen-door discard), no extra passes; the
 // map colour is taken once when a player freezes (a few short rays, the texel under the hit), not every frame.
 var HS_CFG = {
+  on: true,            // false turns hiding off everywhere (a kill switch)
   look: 'chameleon',   // 'chameleon': takes the colour of the wall/floor next to it and goes see-through; 'ghost': see-through only
   still: 3,            // s standing still before blending starts (camera turns and aiming do not count as moving)
   fade: 1.5,           // s to blend in fully
@@ -25590,7 +25591,10 @@ let hsNetT = 0;
 function hsNet() {
   const now = performance.now(), dt = Math.min(0.1, hsNetT ? (now - hsNetT) / 1000 : 0); hsNetT = now; if (dt <= 0) return;
   let col = false;
-  for (const b of bots) { if (!b.net) continue; hsOne(b, dt); if (!col && b.hs.colT) { b.hs.colT = 0; col = true; const U = hsMat(b); if (U) hsSample(b.pos, U.hsCol.value); } }
+  for (const b of bots) { if (!b.net) continue; hsOne(b, dt);
+    // a remote player's shot (mp_patch remoteShot kicks the puppet's recoilT): if he is hidden, the opponents here know where he is,
+    // the same as a shot of the local player marks his spot
+    { const rc = b.recoilT || 0; if (rc > (b.hsRc || 0) + 0.005 && b.hs && hsHidden(b.hs)) b.hs.known = HS_CFG.known; b.hsRc = rc; } if (!col && b.hs.colT) { b.hs.colT = 0; col = true; const U = hsMat(b); if (U) hsSample(b.pos, U.hsCol.value); } }
 }
 function hsOne(b, dt) {
   const C = HS_CFG;
@@ -25709,6 +25713,7 @@ function hsSpotNear(b) {
   let best = null, bs = 1;
   for (let k = 0; k < 10; k++) {
     const p = randomFreeNear(b.pos.x, b.pos.z, 22); let n = 0;
+    if (typeof PADS !== 'undefined' && PADS.some(P => Math.hypot(P.x - p[0], P.z - p[1]) < 2.5)) continue;   // a jump pad would launch the hider off his spot
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (!isFree(p[0] + Math.sin(a) * 1.3, p[1] + Math.cos(a) * 1.3)) n++; }
     if (n > bs && n < 7) { bs = n; best = p; }
   }
