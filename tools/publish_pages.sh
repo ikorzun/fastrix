@@ -8,7 +8,7 @@ python3 -I "$ROOT/tools/build.py" --no-bridge "$SRC" "$TMP/out"
 rm -f "$TMP/out/playgama-bridge-config.json"; touch "$TMP/out/.nojekyll"
 git -C "$ROOT" fetch -q origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
 git -C "$ROOT" worktree add -q "$W" origin/gh-pages --detach
-find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name training ! -name hide ! -name elim ! -name wanted -exec rm -rf {} +   # training/, hide/, elim/, wanted/: separate review builds (publish_training.sh, publish_hide.sh, publish_elim.sh, publish_wanted.sh)
+find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name training ! -name hide ! -name elim ! -name wanted ! -name lucky -exec rm -rf {} +   # training/, hide/, elim/, wanted/, lucky/: separate review builds (publish_training.sh, publish_hide.sh, publish_elim.sh, publish_wanted.sh, publish_lucky.sh)
 cp -r "$TMP/out/." "$W/"
 [ -d "$ROOT/mptest" ] && cp -r "$ROOT/mptest" "$W/mptest"   # two-device online test page
 # online prototype of the same version: /mp/?mp=bridge (Playgama rooms) or /mp/?mp=local (two tabs)
