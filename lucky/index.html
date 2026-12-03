@@ -28662,7 +28662,7 @@ function wtTick(dt) {
 // Offline only (online both players must see the same map), never in the Ladder (fixed guns per rung) or a newcomer's first match.
 var LK_CFG = {
   blocks: 2, first: 20, respawn: 30, gap: 9,
-  batFirst: 45, batEvery: 60, batT: 20, batSpd: 1.3, batDmg: 50, batKick: 15, batUp: 7.5, batReach: 3.6,
+  batFirst: 45, batEvery: 60, batT: 20, batSpd: 1.3, batDmg: 50, batKick: 15, batUp: 7.5, batReach: 3.6, batMag: 7, batCone: 0.55,
   bombFuse: 2.2, coins: [30, 60], stag: 6,
   w: { bat: 20, coins: 22, power: 18, heal: 12, bomb: 18 }
 };
@@ -28849,7 +28849,7 @@ function batFling(b, kx, kz) {
 // the swing (Ivan 3.12 18:52 «размах подниматься наверх и потом резко вниз до текущего положения»): wind up over the
 // shoulder, a fast chop down through the rest pose, settle back; the hit lands on the chop, not on the click
 var BAT_REST = [-0.2, -0.3, 0.5, 0.26, -0.33, 0.05], BAT_KEYS = [   // [time s, rx, ry, rz, px, py, pz]
-  [0, ...BAT_REST], [0.14, 0.15, -0.1, -0.05, 0.34, -0.12, -0.02], [0.21, -0.55, -0.32, 0.62, 0.25, -0.36, -0.06], [0.42, ...BAT_REST]];
+  [0, ...BAT_REST], [0.14, 0.5, -0.1, -0.2, 0.26, 0.3, -0.05], [0.21, -0.55, -0.32, 0.62, 0.25, -0.36, -0.06], [0.42, ...BAT_REST]];
 var BAT_HIT_AT = 0.19;
 function batPose(t) {
   const b = batG && batG.children[0]; if (!b) return;
@@ -28863,12 +28863,36 @@ function batPose(t) {
 function batSwingTick(dt) {
   if (LK.swT < 0) return;
   LK.swT += dt;
+  if (!LK.swHit && LK.swTgt) batSteer(dt);
   if (!LK.swHit && LK.swT >= BAT_HIT_AT) { LK.swHit = true; try { batStrike(); } catch (e) { console.error('[bat]', e); } }
   if (LK.swT >= BAT_KEYS[BAT_KEYS.length - 1][0]) { LK.swT = -1; batPose(BAT_KEYS[BAT_KEYS.length - 1][0]); } else batPose(LK.swT);
 }
+// magnet (Ivan 3.12 19:09 «подруливать к сопернику… подмагничивать… словно как автострельба»): the opponent nearest the
+// crosshair within 7 m becomes the target; during the wind-up the view turns onto them and you lunge into reach
+function batFindTarget() {
+  camera.getWorldDirection(camFwd); const fx = camFwd.x, fz = camFwd.z, fl = Math.hypot(fx, fz) || 1;
+  let best = null, bs = 1e9;
+  for (const b of bots) {
+    if (b.dead > 0 || (typeof mdMate === 'function' && mdMate(b))) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, dy = b.pos.y - player.pos.y, d = Math.hypot(dx, dz) || 0.01;
+    if (Math.abs(dy) > 2.2 || d > LK_CFG.batMag) continue;
+    const dot = (dx * fx + dz * fz) / (fl * d); if (dot < LK_CFG.batCone) continue;
+    if (d > LK_CFG.batReach && b.losCache === false) continue;   // not through walls
+    const sc = d * (1.7 - dot); if (sc < bs) { bs = sc; best = b; }
+  }
+  return best;
+}
+function batSteer(dt) {
+  const b = LK.swTgt; if (!b || b.dead > 0) { LK.swTgt = null; return; }
+  const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 0.01, k = Math.min(1, dt * 22);
+  const ty = Math.atan2(-dx, -dz); let dy = ty - yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; yaw += dy * k;
+  const tp = Math.atan2(b.pos.y + 1.1 - (player.pos.y + LK_EYE), d); pitch += (Math.max(-0.6, Math.min(0.5, tp)) - pitch) * k * 0.6;
+  const left = Math.max(0.04, BAT_HIT_AT - LK.swT), want = d - (LK_CFG.batReach - 1.4);   // stop ~2.2 m short of them
+  if (want > 0) { const v = Math.min(24, want / left); player.vel.x = dx / d * v; player.vel.z = dz / d * v; padT = Math.max(padT, 0.05); }   // padT: the run code keeps this speed for the lunge
+}
 function batSwing() {
   fireCd = Math.max(W.rate, BAT_KEYS[BAT_KEYS.length - 1][0] - 0.02); swingT = 0; lifeStats.shots++;
-  LK.swT = 0; LK.swHit = false; LK.swUp = -9; LK.swDown = 9; sfx('w_sword', 0.35, 0.55);   // a soft wind-up whoosh; the big one is on the chop
+  LK.swT = 0; LK.swHit = false; LK.swTgt = batFindTarget(); LK.swUp = -9; LK.swDown = 9; sfx('w_sword', 0.35, 0.55);   // a soft wind-up whoosh; the big one is on the chop
 }
 function batStrike() {
   if (!LK.batOn || deadT > 0) return;
@@ -28881,14 +28905,15 @@ function batStrike() {
     if (b.dead > 0 || (typeof mdMate === 'function' && mdMate(b))) continue;
     const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, dy = b.pos.y - player.pos.y, d = Math.hypot(dx, dz) || 0.01;
     if (Math.abs(dy) > 2.2) continue; const dot = (dx * fx + dz * fz) / (fl * d);
-    if (d < R && dot > 0.3) {
+    if ((d < R && dot > 0.3) || (b === LK.swTgt && d < R + 1.4)) {   // the magnet target is hit for sure once in reach
       hit = true; const k = d > 0.05 ? [dx / d, dz / d] : [fx / fl, fz / fl];
       damageBot(b, LK_CFG.batDmg, false, swV.set(b.pos.x, b.pos.y + 1.3, b.pos.z), { kind: 'sword' });
       if (b.dead <= 0) batFling(b, k[0], k[1]);
       lkLog('smash', { who: b.name, dead: b.dead > 0 });
     } else if (dot > 0.85 && d < nearD) { near = b; nearD = d; }
   }
-  if (!hit && near) { player.vel.x += fx / fl * 12; player.vel.z += fz / fl * 12; }
+  if (!hit && near && !LK.swTgt) { player.vel.x += fx / fl * 12; player.vel.z += fz / fl * 12; }
+  LK.swTgt = null;
   if (hit) { camKick = Math.max(camKick, 0.2); sfx('thump', 1, 0.75); sfx('hit', 0.9, 0.6); try { vib(25); } catch (e) {} }
 }
 
@@ -28984,6 +29009,7 @@ function lkTick(dt) {
   const own0 = window.__lgrOwn; window.__lgrOwn = w => { try { if (LK.batOn && w && w.id === 'sword') return true; } catch (e) {} return own0 ? own0(w) : false; };
   // no gun swaps while the bat is in hand (it is the only weapon for 20 s)
   const sw0 = switchWeapon; switchWeapon = function (i, quiet) { try { if (LK.batOn && !LK.sw && WEAPONS[i] && WEAPONS[i].id !== 'sword') return; } catch (e) {} return sw0.apply(this, arguments); };
+  if (typeof afTarget === 'function') { const af0 = afTarget; afTarget = function () { try { if (LK.batOn && W && W.id === 'sword') return batFindTarget(); } catch (e) {} return af0.apply(this, arguments); }; }
   const ss0 = swordSwing; swordSwing = function () { if (LK.batOn) { try { return batSwing(); } catch (e) { console.error('[bat]', e); } } return ss0.apply(this, arguments); };
   const bn0 = banner; banner = function (text, cls) { if (lkBoomNow && text === 'СВОЯ ГРАНАТА РАНИЛА!') text = 'БОМБА РАНИЛА!'; return bn0.call(this, text, cls); };
   const up0 = updatePower; updatePower = function () { const r = up0.apply(this, arguments); try { lkHud(); } catch (e) {} return r; };
