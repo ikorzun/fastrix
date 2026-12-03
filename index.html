@@ -14265,7 +14265,8 @@ blkAnimateR6x = function (b, dt, speed, camDist) {
   _r6Q.setFromAxisAngle(_r6A.set(1, 0, 0), p); B.armR.quaternion.premultiply(_r6Q); B.armL.quaternion.premultiply(_r6Q);
 };
 
-} catch (e) { BLK_R6_ON = false; blkAnimateR6x = null; try { console.warn('R6 off:', e && e.message); } catch (er) {} }
+} catch (e) { BLK_R6_ON = false; blkAnimateR6x = null; try { console.warn('R6 off:', e && e.message); } catch (er) {}
+  try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: /eval|Content Security/i.test(String(e && e.message)) ? 'r6_off_csp' : 'r6_off', coins_delta: 0, gems_delta: 0 }); } catch (er) {} }
 
 // every Blokit body in the game is R6, so the animation fold runs for all of them
 { const _att = attachBlokit; attachBlokit = function (b) { const r = _att.apply(this, arguments); b.r6 = !!(BLK_R6_ON && blkAnimateR6x); return r; }; }

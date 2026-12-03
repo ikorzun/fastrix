@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v120+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v121+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v120+2135961' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v121+2135961' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -14574,7 +14574,8 @@ blkAnimateR6x = function (b, dt, speed, camDist) {
   _r6Q.setFromAxisAngle(_r6A.set(1, 0, 0), p); B.armR.quaternion.premultiply(_r6Q); B.armL.quaternion.premultiply(_r6Q);
 };
 
-} catch (e) { BLK_R6_ON = false; blkAnimateR6x = null; try { console.warn('R6 off:', e && e.message); } catch (er) {} }
+} catch (e) { BLK_R6_ON = false; blkAnimateR6x = null; try { console.warn('R6 off:', e && e.message); } catch (er) {}
+  try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: /eval|Content Security/i.test(String(e && e.message)) ? 'r6_off_csp' : 'r6_off', coins_delta: 0, gems_delta: 0 }); } catch (er) {} }
 
 // every Blokit body in the game is R6, so the animation fold runs for all of them
 { const _att = attachBlokit; attachBlokit = function (b) { const r = _att.apply(this, arguments); b.r6 = !!(BLK_R6_ON && blkAnimateR6x); return r; }; }
