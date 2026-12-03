@@ -28655,13 +28655,13 @@ function wtTick(dt) {
 // ===== CAST OPPONENTS (end) =====
 /* patch_lucky */
 // ===== LUCKY BLOCK + BAT (patch_lucky, Ivan 3.12 16:06 «Надо точно сделать лаки-блок. И точно надо сделать биту-отбивалку») =====
-// Lucky block: a yellow «?» block stands on the map (two at a time). Shoot it, hit it with a melee swing or blow it up and it
-// breaks with a surprise: the bat, a pile of coins, a power-up, full health, or a bomb that goes off 2 s later (run!).
+// Lucky block: a yellow «?» block hovers over the map at crosshair height (two at a time). Run into it and it
+// opens with a surprise (Ivan 3.12 16:50: not shot at, collected by touch): the bat, a pile of coins, a power-up, full health, or a bomb that goes off 2 s later (run!).
 // Bat: lies on the map in a light beam (and comes out of lucky blocks). Pick it up and for 20 s it is your only weapon:
 // you run 30% faster, a swing knocks an opponent 10 m away head over heels; then your usual gun comes back.
 // Offline only (online both players must see the same map), never in the Ladder (fixed guns per rung) or a newcomer's first match.
 var LK_CFG = {
-  blocks: 2, first: 20, respawn: 30, hp: 60, gap: 9,
+  blocks: 2, first: 20, respawn: 30, gap: 9,
   batFirst: 45, batEvery: 60, batT: 20, batSpd: 1.3, batDmg: 50, batKick: 15, batUp: 7.5, batReach: 3.6,
   bombFuse: 2.2, coins: [30, 60], stag: 6,
   w: { bat: 20, coins: 22, power: 18, heal: 12, bomb: 18 }
@@ -28682,8 +28682,9 @@ function lkTel(act, c) { try { const T = window.__fxT; if (T && T.send) T.send('
 function lkLog(ev, x) { LK.log.push(Object.assign({ ev, at: Math.round(LK.total - matchT) }, x || {})); if (LK.log.length > 80) LK.log.splice(0, LK.log.length - 80); }
 function lkCarryLg() { try { return typeof lgrMine === 'function' && lgrMine(); } catch (e) { return false; } }
 
-// ---- the lucky block: one canvas texture, a 1.2 m box, a collision box and a raycast target (moved away while broken)
-var LK_SZ = 1.2, lkTexC = null, lkTexT = null;
+// ---- the lucky block: one canvas texture, a 0.9 m box hovering at crosshair height; you take it by running into it
+// (Ivan 3.12 16:50: on a phone auto-fire shoots only at opponents, so the block is not shot at all; no collision, no raycast target)
+var LK_SZ = 0.9, LK_EYE = 1.55, lkTexC = null, lkTexT = null;
 function lkDrawTex() {
   const c = lkTexC, x = c.getContext('2d'), s = c.width;
   const g = x.createLinearGradient(0, 0, 0, s); g.addColorStop(0, '#ffe46b'); g.addColorStop(1, '#ffae1a'); x.fillStyle = g; x.fillRect(0, 0, s, s);
@@ -28699,8 +28700,7 @@ function lkMakeBlock() {
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { lkDrawTex(); } catch (e) {} }); } catch (e) {} }
   const m = new THREE.Mesh(new THREE.BoxGeometry(LK_SZ, LK_SZ, LK_SZ), new THREE.MeshBasicMaterial({ map: lkTexT }));
   m.position.set(0, -999, 0); m.userData.lucky = true; scene.add(m);
-  const box = new THREE.Box3(); box.makeEmpty(); solids.push(box); solidMeshes.push(m);
-  return { mesh: m, box, st: 'off', t: LK.blocks.length * 6, hp: LK_CFG.hp, punch: 0, pop: 0, p: new THREE.Vector3(), k: LK.blocks.length };
+  return { mesh: m, st: 'off', t: LK.blocks.length * 6, pop: 0, p: new THREE.Vector3(), k: LK.blocks.length };
 }
 function lkFreeSpot() {
   for (let k = 0; k < 6; k++) {
@@ -28716,19 +28716,20 @@ function lkFreeSpot() {
 function lkPlace(b) {
   const sp = lkFreeSpot(); if (!sp) { b.t = 3; return; }
   const y = gcGround(sp[0], sp[1], 40);
-  b.p.set(sp[0], y + LK_SZ / 2, sp[1]); b.mesh.position.copy(b.p); b.mesh.rotation.y = (Math.random() * 4 | 0) * Math.PI / 2;
-  b.box.setFromCenterAndSize(b.p, new THREE.Vector3(LK_SZ, LK_SZ, LK_SZ)); b.hp = LK_CFG.hp; b.st = 'on'; b.pop = 0.35; b.punch = 0;
+  b.p.set(sp[0], y + lkEye(), sp[1]); b.mesh.position.copy(b.p); b.mesh.rotation.y = Math.random() * 6.28;
+  b.st = 'on'; b.pop = 0.35;
   b.mesh.scale.setScalar(0.2); burstAt(tmpV.set(b.p.x, b.p.y, b.p.z), 0xffd23f, 12, 4);
   lkLog('block', { x: Math.round(b.p.x), z: Math.round(b.p.z) });
 }
-function lkHide(b) { b.mesh.position.set(0, -999, 0); b.box.makeEmpty(); }
-function lkHit(b, dmg, kind) {
-  if (!b || b.st !== 'on') return;
-  b.hp -= dmg; b.punch = 0.14;
-  try { sfx('hit', 0.45, 1.5, { pos: b.p }); } catch (e) {}
-  if (b.hp <= 0) lkBreak(b, kind);
+function lkHide(b) { b.mesh.position.set(0, -999, 0); }
+function lkEye() {   // crosshair height over the floor: measured from the camera while you stand, 1.55 m until then
+  try { if (playing && deadT <= 0 && player.onGround !== false) { camera.getWorldPosition(tmpV); const e = tmpV.y - player.pos.y; if (e > 1.1 && e < 2) LK_EYE = e; } } catch (e) {}
+  return LK_EYE;
 }
-function lkAt(p, m) { m = m || 0.08; for (const b of LK.blocks) if (b.st === 'on' && Math.abs(p.x - b.p.x) < LK_SZ / 2 + m && Math.abs(p.y - b.p.y) < LK_SZ / 2 + m && Math.abs(p.z - b.p.z) < LK_SZ / 2 + m) return b; return null; }
+function lkTouch(b) {   // you run into a hovering block
+  const dx = player.pos.x - b.p.x, dz = player.pos.z - b.p.z, dy = player.pos.y + LK_EYE - b.p.y;
+  return Math.hypot(dx, dz) < 1.15 && dy > -1.4 && dy < 1.6;
+}
 function lkPickOut() {
   const W8 = Object.assign({}, LK_CFG.w);
   if (lkCarryLg()) W8.bat = 0;   // the legendary stays in your hands
@@ -28769,7 +28770,7 @@ function lkBomb(p) {
   const g = new THREE.Group(), ball = new THREE.Mesh(lkBombG, lkBombM.clone()); g.add(ball);
   const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), new THREE.MeshBasicMaterial({ color: 0xc9a46b })); fuse.position.y = 0.5; g.add(fuse);
   const spark = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd23f })); spark.position.y = 0.66; g.add(spark);
-  g.position.set(p.x, p.y - LK_SZ / 2 + 0.42, p.z); scene.add(g);
+  let gy = p.y - LK_EYE; try { gy = gcGround(p.x, p.z, p.y); } catch (e) {} g.position.set(p.x, gy + 0.42, p.z); scene.add(g);
   LK.bombs.push({ g, ball, spark, t: LK_CFG.bombFuse, beep: 0 });
   stamp('БОМБА!', 'red', 'bomb', { small: true }); banner('БОМБА! БЕГИ!', 'hot'); try { vib([30, 30, 30]); } catch (e) {}
 }
@@ -28854,10 +28855,6 @@ function batSwing() {
       lkLog('smash', { who: b.name, dead: b.dead > 0 });
     } else if (dot > 0.85 && d < nearD) { near = b; nearD = d; }
   }
-  for (const L of LK.blocks) {
-    if (L.st !== 'on') continue; const dx = L.p.x - player.pos.x, dz = L.p.z - player.pos.z, d = Math.hypot(dx, dz) || 0.01;
-    if (d < R + 0.6 && (dx * fx + dz * fz) / (fl * d) > 0.3 && Math.abs(L.p.y - player.pos.y - 0.6) < 2) { hit = true; lkHit(L, 999, 'bat'); }
-  }
   if (!hit && near) { player.vel.x += fx / fl * 12; player.vel.z += fz / fl * 12; }
   if (hit) { camKick = Math.max(camKick, 0.2); sfx('thump', 1, 0.75); sfx('hit', 0.9, 0.6); try { vib(25); } catch (e) {} }
 }
@@ -28924,8 +28921,8 @@ function lkTick(dt) {
     if (b.st === 'off') { if (el >= LK_CFG.first && matchT > 8 && (b.t -= dt) <= 0) lkPlace(b); continue; }
     let s = 1 + Math.sin(now * 2.4 + b.k) * 0.025;
     if (b.pop > 0) { b.pop -= dt; s *= 1 - Math.max(0, b.pop) / 0.35 * 0.8; }
-    if (b.punch > 0) { b.punch -= dt; s *= 1 + Math.max(0, b.punch) * 0.9; }
-    b.mesh.scale.setScalar(s);
+    b.mesh.scale.setScalar(s); b.mesh.position.y = b.p.y + Math.sin(now * 2 + b.k * 2) * 0.09; b.mesh.rotation.y += dt * 1.1;   // hover and turn
+    if (deadT <= 0 && b.pop <= 0.2 && lkTouch(b)) lkBreak(b, 'touch');
   }
   if (LK.batOn) {
     if (lkCarryLg()) { try { LK.prevW = WEAPONS.findIndex(w => w.id === LGRC.wid); } catch (e) {} batEnd('lg'); }   // the legendary wins over the bat
@@ -28969,14 +28966,6 @@ body:not(.playing) #lkBat, body.over #lkBat { display: none !important; }
   // no gun swaps while the bat is in hand (it is the only weapon for 20 s)
   const sw0 = switchWeapon; switchWeapon = function (i, quiet) { try { if (LK.batOn && !LK.sw && WEAPONS[i] && WEAPONS[i].id !== 'sword') return; } catch (e) {} return sw0.apply(this, arguments); };
   const ss0 = swordSwing; swordSwing = function () { if (LK.batOn) { try { return batSwing(); } catch (e) { console.error('[bat]', e); } } return ss0.apply(this, arguments); };
-  // shots, grenades and the bomb reach the lucky blocks
-  const ds0 = typeof dsShot === 'function' ? dsShot : null;
-  dsShot = function (p, w) { try { if (lkOn()) { const b = lkAt(p); if (b) { lkHit(b, (w && w.body) || 25, w && w.id); return; } } } catch (e) {} if (ds0) return ds0.apply(this, arguments); };
-  const ex0 = explode; explode = function (n) {
-    let p = null, R = 9, mine = false; try { p = n.g.position.clone(); mine = !n.owner; R = 7; } catch (e) {}
-    const r = ex0.apply(this, arguments);
-    try { if (p && mine && lkOn()) for (const b of LK.blocks) if (b.st === 'on' && b.p.distanceTo(p) < R) lkHit(b, 999, 'nade'); } catch (e) {}
-    return r; };
   const bn0 = banner; banner = function (text, cls) { if (lkBoomNow && text === 'СВОЯ ГРАНАТА РАНИЛА!') text = 'БОМБА РАНИЛА!'; return bn0.call(this, text, cls); };
   const um0 = updateMatch; updateMatch = function (dt) { const r = um0.apply(this, arguments); try { lkTick(dt); } catch (e) { console.error('[lk]', e); } return r; };
   const nm0 = newMatch; newMatch = function () { try { lkReset(); } catch (e) { console.error(e); } return nm0.apply(this, arguments); };
