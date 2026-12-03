@@ -13105,7 +13105,7 @@ function attachGobkit(b, i, pick) {
 const gobTmpV = new THREE.Vector3(), gobFwd = new THREE.Vector3();
 function gobFade(cur, want, dt, t) { return cur + (want - cur) * Math.min(1, dt / t); }
 function gobAnimate(b, dt, speed, camDist) {
-  if (b.blk) return (b.r6 ? blkAnimateR6x : blkAnimate)(b, dt, speed, camDist);
+  if (b.blk) return blkAnimate(b, dt, speed, camDist);
   const A = b.gacts, w = b.gw, S = b.gl; if (!A) return;
   b.recoilT = (b.recoilT || 0) - dt;
   // velocity in the body's frame
@@ -14196,80 +14196,6 @@ function blkPortrait(b) {
     x.putImageData(im, 0, 0); rt.dispose(); m.mesh.geometry.dispose(); m.tex.dispose(); m.mat.dispose(); m.rigid.dispose(); for (const k in m.jointGeo) m.jointGeo[k].dispose(); return c.toDataURL();
   } catch (e) { return null; }
 }
-// ===== BLOKIT R6 (classic six blocks, rig6/r6.js) =====
-let BLK_R6_ON = false, blkAnimateR6x = null;   /* core: fail-soft R6 */
-try {
-// ===== BLOKIT R6: the classic six-block body (head, torso, two arms, two legs) on the same skeleton =====
-// direct eval on purpose: in the game Blokit lives inside a closure, so the copies must see its local constants (BLK_STUD, BLK_TPL...)
-// Ivan 3.12 10:52: «не меняя количество кубиков… мы отталкиваемся от формата Roblox». The bones, clothing template, accessories and every
-// animation stay as they are; only the body is six solid blocks, and every limb is kept straight:
-// - blkBuild with BLK_R6_ON: one 1x2x1 block per limb (skinned to the shoulder / hip bone) and one 2x2x1 torso block (skinned to spine).
-// - blkAnimateR6: blkAnimate, then the lower joints of every limb are folded into the shoulder / hip, so the straight limb points where the
-//   bent one pointed; legs swing forward and back in the body plane in any run direction (no crossing), the hips do not yaw, the aim
-//   pitch goes to the arms and the head, not the torso; the hips height is re-solved on the straight legs, so the soles stay on the floor.
-// Same cost as before or less: fewer boxes, the same 19 bones and one draw call.
-// blkBuild reads the flag BLK_R6_ON; patched before any other wrapper of blkBuild (cast, skins), so those keep working on top
-BLK_R6_ON = true;   // the game: every avatar is six blocks
-blkBuild = eval('(' + blkBuild.toString()
-  .replace(/const parts = (\[[\s\S]*?\n  \]);/, `const parts = BLK_R6_ON ? [
-    ['spine', T.T, up, 2, 2, 1, 0.6, 0, 1, true, true],
-    ['armL', T.LA, up, 1, 2, 1, -0.75, 0, 1, true, true], ['armR', T.RA, up, 1, 2, 1, -0.75, 0, 1, true, true],
-    ['legL', T.LA, lo, 1, 2, 1, -1, 0, 1, true, true], ['legR', T.RA, lo, 1, 2, 1, -1, 0, 1, true, true]
-  ] : $1;`) + ')');
-if (!/BLK_R6_ON \? \[/.test(blkBuild.toString())) throw new Error('R6: blkBuild parts not patched');
-function attachBlokitR6(b, i, pick, seed, desc) {
-  BLK_R6_ON = true; try { attachBlokit(b, i, pick, seed, desc); } finally { BLK_R6_ON = false; }
-  b.r6 = true;
-}
-const _r6V = new THREE.Vector3(), _r6U = new THREE.Vector3(), _r6R = new THREE.Vector3(), _r6Q = new THREE.Quaternion(), _r6Q2 = new THREE.Quaternion(), _r6A = new THREE.Vector3();
-// end of a limb chain in the upper bone's frame
-function r6End(B, up, lo, end, tipY) {
-  return _r6V.set(0, tipY, 0).applyQuaternion(B[end].quaternion).add(B[end].position).applyQuaternion(B[lo].quaternion).add(B[lo].position);
-}
-function r6Fold(B, up, lo, end, tipY) {
-  const u = r6End(B, up, lo, end, tipY); if (u.lengthSq() < 1e-8) return;
-  _r6R.set(0, tipY, 0).add(B[end].position).add(B[lo].position).normalize();   // the straight limb at rest
-  _r6Q.setFromUnitVectors(_r6R, u.normalize()); B[up].quaternion.multiply(_r6Q); B[lo].quaternion.identity(); B[end].quaternion.identity();
-}
-function blkR6Fold(b, S, B, K) {
-  const tip = -0.3 * K.sy, TR = b.blkTr, ab = TR && TR.abil ? TR.abil.w : 0;
-  r6Fold(B, 'armL', 'armLo', 'handL', tip); r6Fold(B, 'armR', 'armRo', 'handR', tip);
-  // legs: straight, then the swing moves into the run direction (in the hips frame +Z is forward)
-  const v = Math.hypot(S.lvx, S.lvz), wm = (b.gw ? b.gw.move : 0) * (1 - ab) * Math.min(1, v / 0.6);
-  // legs swing forward and back in the body's own plane whatever the run direction, like a classic block avatar strafing:
-  // a sideways swing makes the two straight legs cross through each other
-  const mx = 0, mz = 1;
-  if (wm > 0.01) B.hips.quaternion.slerp(_r6Q.identity(), 0.45 * wm);   // half the run lean: a block torso does not bend
-  for (const sd of ['L', 'R']) {
-    r6Fold(B, 'leg' + sd, 'leg' + sd + 'o', 'foot' + sd, tip);
-    if (wm < 0.01) continue;
-    // forward swing of the straight leg, then the same swing about the axis across the run direction
-    // a straight leg folded from a bent one kicks too far back, so the swing is squeezed into the classic block range (about ±35-48°)
-    const d = _r6U.set(0, -1, 0).applyQuaternion(B['leg' + sd].quaternion), A = Math.min(0.85, 0.55 + 0.03 * v), th = A * Math.tanh(Math.atan2(d.z, -d.y) / A);
-    _r6A.set(-mz, 0, mx).normalize(); _r6Q2.setFromAxisAngle(_r6A, th);
-    B['leg' + sd].quaternion.slerp(_r6Q2, wm);
-  }
-}
-const blkAnimateR6 = eval('(' + blkAnimate.toString()
-  .replace('function blkAnimate(', 'function blkAnimateR6(')
-  .replace('S.hy = gobFade(S.hy, hy * w.move, adt, 0.12);', 'S.hy = gobFade(S.hy, b.r6 ? 0 : hy * w.move, adt, 0.12);')
-  .replace("_bkmE_.set(-S.pitch * 0.4 - S.kick * 0.12, -S.hy,", "_bkmE_.set((b.r6 ? 0 : -S.pitch * 0.4) - S.kick * 0.12, -S.hy,")
-  .replace('if (!S.hp0p) S.hp0p = B.hips.position.y;', 'if (b.r6) blkR6Fold(b, S, B, K);\n  if (!S.hp0p) S.hp0p = B.hips.position.y;') + ')');
-{ const s = blkAnimateR6.toString(); if (!/b\.r6 \? 0 : hy/.test(s) || !/blkR6Fold\(b, S, B, K\)/.test(s) || !/b\.r6 \? 0 : -S\.pitch/.test(s)) throw new Error('blkAnimateR6: hook missing'); }
-// the arms carry the aim pitch the torso no longer takes: the whole straight arm tilts with the target
-blkAnimateR6x = function (b, dt, speed, camDist) {
-  blkAnimateR6(b, dt, speed, camDist);
-  if (b.animAcc > 0) return;   // core review: a far avatar's throttled frame keeps last frame's bones, so the pitch must not stack
-  const S = b.gl, B = b.gobBones; if (!S || !B || !b.r6) return;
-  const p = -S.pitch * 0.4 * (b.gw ? b.gw.tool : 0); if (Math.abs(p) < 1e-4) return;
-  _r6Q.setFromAxisAngle(_r6A.set(1, 0, 0), p); B.armR.quaternion.premultiply(_r6Q); B.armL.quaternion.premultiply(_r6Q);
-};
-
-} catch (e) { BLK_R6_ON = false; blkAnimateR6x = null; try { console.warn('R6 off:', e && e.message); } catch (er) {}
-  try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: /eval|Content Security/i.test(String(e && e.message)) ? 'r6_off_csp' : 'r6_off', coins_delta: 0, gems_delta: 0 }); } catch (er) {} }
-
-// every Blokit body in the game is R6, so the animation fold runs for all of them
-{ const _att = attachBlokit; attachBlokit = function (b) { const r = _att.apply(this, arguments); b.r6 = !!(BLK_R6_ON && blkAnimateR6x); return r; }; }
 // ===== BLOKIT (end) =====
 
 // every bot becomes a blokit character with a random look; roles come from the roster (rusher / sniper / flanker)
