@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v125+82600c9', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v126+bbeff26', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -168,6 +168,11 @@
           frames_over_50ms: o[0], frames_over_100ms: o[1], frames_over_250ms: o[2], frames_over_500ms: o[3], frames_over_1000ms: o[4],
           js_error_count: win.js, unhandled_rejection_count: win.rej, webgl_context_loss_count: win.gl, asset_load_error_count: win.asset };
         if (lt.ok) { data.long_task_count = lt.n; data.long_task_total_ms = Math.round(lt.ms); data.long_task_max_ms = Math.round(lt.max); }
+        // render resolution: adaptive scale (__fxDs, 0.5-1, newer builds only) and the canvas's real pixel ratio
+        try { if (typeof window.__fxDs === 'function') { var ds = +window.__fxDs(); if (ds > 0) data.render_scale = Math.round(ds * 100) / 100; } } catch (e) {}
+        try { var cv = null, cs = document.getElementsByTagName('canvas'); for (var k = 0; k < cs.length; k++) if (cs[k].clientWidth && (!cv || cs[k].width * cs[k].height > cv.width * cv.height)) cv = cs[k];
+          if (cv) { data.pixel_ratio = Math.round(cv.width / cv.clientWidth * 100) / 100; data.render_width = cv.width; data.render_height = cv.height; }
+          data.device_pixel_ratio = Math.round((window.devicePixelRatio || 1) * 100) / 100; } catch (e) {}
         try { if (performance.memory) { data.memory_used_mb = Math.round(performance.memory.usedJSHeapSize / 1048576); data.memory_measurement_supported = true; data.memory_measurement_type = 'js_heap'; } } catch (e) {}
         api.send('performance_sample', data);
       }
@@ -198,7 +203,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v125+82600c9' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v126+bbeff26' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -572,6 +577,24 @@ html:root body.touch.hudm #hudv #aimBtn { left: calc(50% - 38px - 2 * (var(--ds-
 html.rot90 body { position: fixed; left: 0; top: 0; margin: 0; width: var(--rotW); height: var(--rotH); transform-origin: 0 0; transform: translateX(var(--rotX)) rotate(90deg); }
 html.rot90 #rotate { display: none !important; }
 </style>
+<script type="text/x-fastrix">/* perf 3.12: cached innerWidth/innerHeight (a native read forces layout after DOM writes) */
+(function () {
+  if (window.__fxVw) return; window.__fxVw = 1;   // early script: runs once per page (the in-place map switch re-runs only the game script); guard anyway
+  // bare listeners on purpose: __on (retired with the game instance) does not exist yet here, and these must live for the whole page, like #touchRot's
+  try {
+    const D = n => Object.getOwnPropertyDescriptor(window, n) || Object.getOwnPropertyDescriptor(Window.prototype, n);
+    const dW = D('innerWidth'), dH = D('innerHeight'); if (!dW || !dW.get || !dH || !dH.get) return;
+    let w = -1, h = -1, t = 0;
+    const rd = () => { const n = performance.now(); if (w < 0 || n - t > 500) { w = dW.get.call(window); h = dH.get.call(window); t = n; } };
+    const inv = () => { w = -1; };
+    Object.defineProperty(window, 'innerWidth', { get() { rd(); return w; }, set(v) {}, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { get() { rd(); return h; }, set(v) {}, configurable: true });
+    addEventListener('resize', inv, true); addEventListener('orientationchange', inv, true);
+    document.addEventListener('fullscreenchange', inv, true); document.addEventListener('webkitfullscreenchange', inv, true);
+    if (window.visualViewport) visualViewport.addEventListener('resize', inv);
+  } catch (e) {}
+})();
+</script>
 <script type="text/x-fastrix">
 // ===== touch: always landscape (Ivan 2026-11-27 09:53 «сразу грузить игру в горизонтальном режиме, без просьб перевернуть телефон») =====
 // iOS cannot lock the orientation, so a phone held upright gets the whole page drawn turned by 90° (turn the phone left to play).
@@ -7383,9 +7406,23 @@ function tqApply() {
   Object.assign(TQ, TQ_TIERS[t], { tier: t }); if (TSET.q !== 'auto' || !isTouch) TQ.ds = 1;
 }
 // on touch the quality tier decides the ratio (2026-11-28: the «Обычная» style passed a 1.25 cap, so even a fast phone measured «high» drew at 1.25)
-function tqDpr(cap) { return Math.max(0.75, Math.min(devicePixelRatio, isTouch ? TQ.dpr : cap) * (isTouch ? TQ.ds : 1)); }
+function tqDpr(cap) { return Math.max(0.75, Math.min(devicePixelRatio, isTouch ? TQ.dpr : cap) * (isTouch ? TQ.ds : TSET.q === 'auto' ? tqDsD : 1)); }
+// perf 3.12: desktop adaptive resolution (the portal iframe on a DPR-2 screen drew up to 8.5 Mpx with no step-down)
+var tqDsD = 1, tqDP = 0, tqDN = 0, tqDS = 0, tqD30 = 0, tqDW = 0, tqDBad = 0, tqDCalm = 0, tqDUp = false;
+window.__fxDs = () => tqDsD;
+function tqWatchD() {
+  const now = performance.now(), ft = tqDP ? now - tqDP : 16.7; tqDP = now;
+  if (tqDUp && (deadT > 0 || !playing)) { tqDUp = false; tqDsD = Math.min(1, +(tqDsD + 0.1).toFixed(2)); try { resize(); } catch (e) {} }
+  if (!playing || pauseOpen || TSET.q !== 'auto' || document.hidden || ft > 250 || deadT > 0 || cdLeft > 0 || cdWait) { tqDW = 0; tqDN = tqDS = tqD30 = 0; return; }
+  tqDN++; if (ft > 24) tqDS++; if (ft > 31 && ft < 36) tqD30++; tqDW += ft;
+  if (tqDW < 2000) return;
+  const slow = tqDS / tqDN, cap30 = tqD30 / tqDN > 0.9; tqDW = 0; tqDN = tqDS = tqD30 = 0;
+  const floor = Math.max(0.5, 0.75 / Math.max(1, Math.min(devicePixelRatio, 2)));
+  if (slow > 0.3 && !cap30) { tqDCalm = 0; tqDUp = false; if (++tqDBad >= 2 && tqDsD > floor + 0.001) { tqDBad = 0; tqDsD = Math.max(floor, +(tqDsD * 0.85).toFixed(2)); try { resize(); } catch (e) {} } }
+  else { tqDBad = 0; if (slow < 0.03 && tqDsD < 1 && ++tqDCalm >= 4) { tqDCalm = 0; tqDUp = true; } else if (slow >= 0.03) tqDCalm = 0; }
+}
 function tqRowsK() { return isTouch ? TQ.rowsK : 1; }
-function tqSet(v) { TSET.q = v; tSave(); TQ.ds = 1; tqApply(); try { resize(); } catch (e) {} }
+function tqSet(v) { TSET.q = v; tSave(); TQ.ds = 1; tqDsD = 1; tqApply(); try { resize(); } catch (e) {} }
 // 60 fps cap while playing (a 120 Hz screen otherwise doubles the GPU work and the heat), 30 fps under the menus
 // frame pacing (stutter fix 2026-11-27, Ivan's iPhone 17): the cap used performance.now() at the start of the callback, which jitters by
 // a millisecond or two, so on a 60 Hz screen ~1 frame a second was skipped (59 fps, a 33 ms hitch). Now: the refresh interval is measured
@@ -7409,7 +7446,7 @@ function tqDt(dt) {   // dt in seconds from the display timestamps; falls back t
 // dynamic resolution (Авто only): every 2 s of play, many slow frames -> 10 % lower pixel ratio (down to 70 %, never under 0.75); a calm 6 s -> 5 % back
 var tqWin = 0, tqSlow = 0, tqN = 0, tqCalm = 0, tqPrev = 0, tqUp = false;
 function tqWatch() {
-  if (!isTouch) return;
+  if (!isTouch) { tqWatchD(); return; }
   const now = performance.now(), ft = tqPrev ? now - tqPrev : 16.7; tqPrev = now;
   if (tqUp && (deadT > 0 || !playing)) { tqUp = false; TQ.ds = Math.min(1, +(TQ.ds + 0.05).toFixed(2)); try { resize(); } catch (e) {} }
   if (!playing || TSET.q !== 'auto' || document.hidden || ft > 250 || deadT > 0) { tqWin = 0; tqSlow = tqN = 0; return; }
@@ -7629,7 +7666,7 @@ function tWarm() {
   if (twStep >= 3 || playing) return;
   try {
     if (twStep === 0) { twT = performance.now(); TW = { p0: renderer.info.programs.length };
-      for (const k in PFX) { const n0 = pfxPool.length; pfx(k, new THREE.Vector3(0, -80, 0), 0.05, { must: true }); const o = pfxPool.find(q => q.live && q.kind === k); if (o) twPfx.push(o); }
+      for (const k in PFX) { const cap = PFX_CAP[k] || 2; for (let i = 0; i < cap; i++) pfx(k, new THREE.Vector3(0, -80, 0), 0.05, { must: true }); for (const q of pfxPool) if (q.live && q.kind === k && twPfx.indexOf(q) < 0) twPfx.push(q); }   // perf 3.12: every sheet grown to its cap
       twStep = 1; return; }
     if (twStep === 1) { if (performance.now() - twT < 300) return;
       for (const o of twPfx) { o.live = false; o.mesh.visible = false; } twPfx = [];
@@ -7644,13 +7681,18 @@ function tWarm() {
 // mid-match, on a turn or a snap). One render of everything into a 16x16 target, culling off, all layers; three pooled meshes per loot type.
 function twUpload() {
   try {
-    for (const t of ['gem', 'bonus', 'health', 'magnet', 'ammo']) while (loot.filter(l => l.type === t).length < 3) { const o = { type: t, p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, live: false, mesh: makeMesh(t) }; o.mesh.visible = false; loot.push(o); }
+    for (const t of ['gem', 'bonus', 'health', 'magnet', 'ammo']) while (loot.filter(l => l.type === t).length < 6) { const o = { type: t, p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, live: false, mesh: makeMesh(t) }; o.mesh.visible = false; loot.push(o); }
   } catch (e) {}
   const rt = new THREE.WebGLRenderTarget(16, 16), cam = camera.clone(), fc = [], hid = [], prev = renderer.getRenderTarget(), ac = renderer.autoClear, tmp = new THREE.Group();
   try {
     for (const b of bots) { const bt = b.blkBuilt; if (bt && bt.jointGeo) for (const jn in bt.jointGeo) tmp.add(new THREE.Mesh(bt.jointGeo[jn], bt.rigid)); }   // death pieces
     try { const pk = EMOJI_PACKS.find(k => k.id === prog.emoji) || EMOJI_PACKS[0]; for (const ch of pk.e.concat(['\u{1f921}'])) { const sp = new THREE.Sprite(emojiMat(ch)); sp.layers.set(3); tmp.add(sp); } } catch (e) {}   // kill emoji
     try { tmp.add(new THREE.Mesh(nadeGeo, nadeMat), new THREE.Mesh(nadeBandGeo, nadeBand)); } catch (e) {}   // the first grenade
+    // perf 3.12: what used to be built at its first use in a fight
+    try { for (const id in WL) { const m = wlModel({ wid: id }); if (m) { const c = m.clone(true); c.traverse(o => { if (o.isMesh) o.material = wlMat(o.material); }); tmp.add(c); } } } catch (e) {}   // opponents' gun models
+    try { if (!meAv) meAv = makeMeAv(); } catch (e) {}   // own avatar for the death shatter
+    try { const kg = [KF_GEO.box || (KF_GEO.box = new THREE.BoxGeometry(1, 1, 1)), KF_GEO.sph || (KF_GEO.sph = new THREE.SphereGeometry(1, 16, 12))]; const km = KF_GEO.twMat || (KF_GEO.twMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); for (const g of kg) tmp.add(new THREE.Mesh(g, km)); } catch (e) {}   // kill-effect shapes
+    try { const pk = EMOJI_PACKS.find(k => k.id === prog.emoji) || EMOJI_PACKS[0]; for (const ch of pk.e.concat(['\u{1f921}'])) emojiSticker(ch); } catch (e) {}   // kill-pop stickers
     try { for (const k in hbMat) { const sp = new THREE.Sprite(hbMat[k]); sp.layers.set(3); tmp.add(sp); } } catch (e) {}   // v56: health bars
     try { for (const k of ['crown', 'skull']) { const sp = new THREE.Sprite(markMat(k)); sp.layers.set(3); tmp.add(sp); } } catch (e) {}   // v56: crown and skull marks
     const twSm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1)); twSm.layers.set(2); tmp.add(twSm);   // v56: outline stand-in
