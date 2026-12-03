@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v117+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v119+2135961', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -198,7 +198,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v117+2135961' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v119+2135961' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -26715,6 +26715,57 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   window.__v87zo = ref; setInterval(sync, 250); ref();
 })();
 
+(() => {   /* patch87zp: login rewards as a 2-row grid, the claimable card shines and opens over its row with Claim (Ivan 03.12 00:47) */
+  const st = document.createElement('style'); st.id = 'v87zp'; st.textContent = "html:root body:not(.touch):is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box { width: min(720px, 92vw) !important; max-width: none !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days { position: relative !important; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: repeat(2, 150px) !important; gap: 10px !important; width: 100% !important; max-width: none !important; align-self: stretch !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; flex: none !important; }\nhtml:root body.touch:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days { flex: 1 1 auto !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; min-height: 180px !important; gap: 12px !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy { width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; flex: none !important; container-type: size !important; overflow: hidden !important; border-radius: 16px !important; gap: 4px !important; padding: 6px !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy.d7 { grid-column: span 2 !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy .ic { width: min(48cqh, 62cqw) !important; height: min(48cqh, 62cqw) !important; max-width: none !important; max-height: none !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy.d7 .ic { width: min(56cqh, 40cqw) !important; height: min(56cqh, 40cqw) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy > .dl { font-size: clamp(12px, 11cqh, 17px) !important; line-height: 1.15 !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy > b { font-size: clamp(13px, 13cqh, 22px) !important; line-height: 1.15 !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy .ck { top: 8px !important; right: 8px !important; width: clamp(18px, 14cqh, 26px) !important; height: clamp(18px, 14cqh, 26px) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy.cur[data-a=\"lgx\"] { cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; animation: lgPulse87 1.8s ease-in-out infinite !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .dy.cur[data-a=\"lgx\"]::after { content: '' !important; position: absolute !important; inset: 0 !important; pointer-events: none !important; border-radius: inherit !important; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .5) 47%, rgba(255, 255, 255, .12) 55%, transparent 68%) !important; transform: translateX(-130%) !important; animation: lgShine87 2.4s ease-in-out infinite !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 { position: absolute !important; z-index: 5 !important; box-sizing: border-box !important; margin: 0 !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; align-items: center !important; gap: 16px !important; padding: 10px 18px !important; border-radius: 16px !important; overflow: hidden !important; background: #24533f !important; box-shadow: inset 0 0 0 2px var(--mint, #3ee08a), 0 8px 24px rgba(0, 0, 0, .35) !important; container-type: size !important; transition: left .24s cubic-bezier(.2, .8, .2, 1), width .24s cubic-bezier(.2, .8, .2, 1) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87.d7 { background: #4b2a78 !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXi { display: grid !important; place-items: center !important; width: min(78cqh, 26cqw) !important; height: min(78cqh, 26cqw) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXi > * { width: 100% !important; height: 100% !important; object-fit: contain !important; animation: chBob 1s ease-in-out infinite !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXt { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; text-align: left !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXt > span { font: 700 clamp(12px, 12cqh, 18px)/1.15 var(--font) !important; color: rgba(255, 255, 255, .75) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXt > b { font: 900 clamp(20px, 24cqh, 40px)/1.05 var(--stk, var(--font)) !important; color: #fff !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 .lgXt > small { font: 700 clamp(12px, 11cqh, 16px)/1.15 var(--font) !important; color: rgba(255, 255, 255, .75) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87 > button.pb { margin: 0 !important; width: auto !important; min-width: 32cqw !important; height: auto !important; min-height: max(calc(48px / var(--v76s, 1)), 40cqh) !important; padding: 0 28px !important; font-size: clamp(16px, 15cqh, 24px) !important; }\nhtml:root body:is(#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp#v87zp, body) #lgPop > .box > .days > .lgX87.in > * { animation: lgIn87 .26s ease-out both !important; }\n@keyframes lgShine87 { 0%, 35% { transform: translateX(-130%); } 75%, 100% { transform: translateX(130%); } }\n@keyframes lgPulse87 { 0%, 100% { box-shadow: inset 0 0 0 2px var(--mint, #3ee08a), 0 0 0 0 rgba(62, 224, 138, .55); } 50% { box-shadow: inset 0 0 0 2px var(--mint, #3ee08a), 0 0 18px 3px rgba(62, 224, 138, .55); } }\n@keyframes lgIn87 { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }\n@media (prefers-reduced-motion: reduce) { #lgPop .dy.cur, #lgPop .dy.cur::after { animation: none !important; } }\n"; document.head.appendChild(st);
+  const EN = document.documentElement.lang !== 'ru';
+  const KW = { coins: EN ? 'coins' : 'монет', gems: EN ? 'gems' : 'гемов', chest: EN ? 'chest' : 'сундук' };
+  const box = () => lgPop.querySelector(':scope > .box');
+  const shut = () => { const o = lgPop.querySelector('.lgX87'); if (o) o.remove(); };
+  const draw = lgDraw;
+  lgDraw = function () { const r = draw.apply(this, arguments);
+    try { const b = box(), c = b && b.querySelector(':scope > .claim87, :scope > [data-a="claim"]');
+      if (c && lgState() === 'claim') c.remove();
+      const cur = b && b.querySelector(':scope > .days > .dy.cur'); if (cur && lgState() === 'claim') { cur.dataset.a = 'lgx'; cur.setAttribute('role', 'button'); cur.tabIndex = 0; } } catch (e) {}
+    return r; };
+  const open = d => { shut(); const days = d.parentElement, g = META.lg, i = g.i, rw = lgRw(i);
+    const o = document.createElement('div'); o.className = 'lgX87' + (d.classList.contains('d7') ? ' d7' : ''); o.dataset.a = 'lgxin';
+    const pic = d.querySelector('.ic'), dl = d.querySelector('.dl'), val = d.querySelector('b');
+    o.innerHTML = `<div class="lgXi"></div><div class="lgXt"><span></span><b></b><small></small></div><button type="button" class="pb pri" data-a="claim"></button>`;
+    if (pic) o.querySelector('.lgXi').appendChild(pic.cloneNode(true));
+    o.querySelector('.lgXt > span').textContent = dl ? dl.textContent : '';
+    o.querySelector('.lgXt > b').textContent = val ? val.textContent : '';
+    o.querySelector('.lgXt > small').textContent = KW[rw.k] || '';
+    o.querySelector('button').textContent = MT2.claim;
+    const T = d.offsetTop, H = d.offsetHeight;
+    o.style.cssText = `top:${T}px;height:${H}px;left:${d.offsetLeft}px;width:${d.offsetWidth}px`;
+    days.appendChild(o); void o.offsetWidth;
+    requestAnimationFrame(() => { o.style.left = '0px'; o.style.width = days.clientWidth + 'px'; o.classList.add('in'); }); };
+  __on(lgPop, 'click', e => { const t = e.target; if (!t || !t.closest) return;
+    const d = t.closest('.dy[data-a="lgx"]'); if (d && lgState() === 'claim') { e.stopPropagation(); try { tap(); } catch (er) {} open(d); return; }
+    if (lgPop.querySelector('.lgX87') && !t.closest('.lgX87')) shut(); }, true);
+  __on(lgPop, 'keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.dy[data-a="lgx"]')) { e.preventDefault(); e.target.click(); } });
+  __on(window, 'resize', () => { const o = lgPop.querySelector('.lgX87'); if (!o) return; const d = lgPop.querySelector('.dy[data-a="lgx"]');
+    if (!d) { shut(); return; } o.style.top = d.offsetTop + 'px'; o.style.height = d.offsetHeight + 'px'; o.style.width = d.parentElement.clientWidth + 'px'; });
+  new MutationObserver(() => { if (lgPop.hidden) shut(); }).observe(lgPop, { attributes: true, attributeFilter: ['hidden'] });
+  window.__v87zp = open;
+})();
+
+(() => {   /* patch87zq: login card fixes after core review of 87zp */
+  const ov = () => lgPop.querySelector('.lgX87');
+  let kb = 0;
+  __on(document, 'keydown', e => { if (lgPop.hidden || !(e.key === 'Enter' || e.key === ' ')) return; const t = e.target;
+    if (!t || !t.matches || !t.matches('#lgPop .dy[data-a="lgx"]')) return;
+    if (ov()) { e.preventDefault(); e.stopPropagation(); return; } kb = 1; }, true);
+  __on(document, 'click', e => { if (lgPop.hidden) return; const t = e.target; if (!t || !t.closest) return;
+    if (t.closest('#lgPop .dy[data-a="lgx"]')) {
+      if (ov()) { e.stopPropagation(); e.preventDefault(); kb = 0; return; }
+      lgPop.__ac0 = 0; const k = kb; kb = 0;
+      if (k) setTimeout(() => { const b = lgPop.querySelector('.lgX87 [data-a="claim"]'); if (b) try { b.focus({ preventScroll: true }); } catch (er) {} }, 280);
+      return; }
+    if (t.closest('#lgPop .lgX87 [data-a="claim"]') && lgState() !== 'claim') { e.stopPropagation(); e.preventDefault();
+      const o = ov(); if (o) o.remove(); lgPop.__ac0 = 0; try { lgDraw(); } catch (er) {} } }, true);
+})();
+
 // ===== OPPONENT COINS (begin) =====
 // Ivan 2026-12-02 14:15: «боты тоже должны собирать монеты, иначе для игрока это читерство». Opponents pick up coins like the player:
 // a coin an opponent touches is gone for you. Coins on the map (pad arcs, roofs, bridges) and the ones dropped in fights (kills, combos,
@@ -26774,6 +26825,148 @@ function bcoSeek(b) {
 }
 window.fxBotCoins = BCO;
 // ===== OPPONENT COINS (end) =====
+
+// ===== OPPONENT TEMPO (begin) =====
+// Ivan 2026-12-02 22:35 «Применяй подход по изменению темпа» (doc «Кривая темпа матча под стиль игрока»). Tempo is split from aim:
+// how well opponents shoot still follows the difficulty curve (bot_difficulty.js), while the tempo is an "attention budget" per player:
+// at most N opponents may be on the player at once, a short calm after a fight dies down, and a breather after the player respawns.
+// N, the calm and the breather come from the player's tempo profile (kept across matches like arenaSkill) and shift with how this
+// match goes (DD score): a fast, mobile, high-kill player keeps 4-5 attackers and no pauses, which is the game as it was; a newcomer
+// who keeps dying gets 1-2 attackers, a ~3 s calm between fights and ~7 s of breather after a respawn. Running speed and match length do
+// not change. Exceptions: an opponent the player shot in the last 3 s always fights back (the player can always pull the fight),
+// hunters («НА ТЕБЯ ОХОТА») keep coming but a hunt is trimmed to the budget, and the last minute of a match is hot for everyone (+1, no pauses).
+// Online (Playgama build with tools/mp_patch.js only; not exercised in tests yet, window.__net is absent elsewhere): only the computer opponents (run by the host) are paced; for each live remote player they keep at most TPO.cfg.remoteB on him
+// (or his own budget when his client sends it as `tp` in its state); live players are never limited.
+// Telemetry: pace_sample once a minute of a match (kills, deaths, damage taken, attackers at once avg/max, alive time, mobility,
+// tempo, budget, denials) through window.__fxT when it exists.
+// Glue (patch_tempo.py): wraps updateBots, bfFocus, botShoot, updHunt, ddHurt, endMatch by name; findBotFoe lazily (outermost, after mp_patch).
+// Off switch for a rollback without a rebuild: TPO.on = false (then nothing is limited, telemetry still runs).
+const TPO_KEY = 'arenaTempo';
+const TPO = {
+  P: { t: -1, n: 0 },                     // tempo profile: 0 calm .. 1 constant pressure; -1 = not set yet (taken from arenaSkill)
+  on: true,
+  cfg: { bMin: 1, bMax: 5, gapMax: 4, breathMax: 8, domK: 0.2, hot: 60, hold: 1.5, near: 30, wait: 4, hitHold: 3, remoteB: 3, newT: 0.45 },
+  tNow: 0.5, budget: 3, gap: 0, breath: 0, holders: 0, calmT: 0, breathT: 0, wasDead: false, mS: null, endS: null,
+  M: null,                                // this minute's sample
+  stat: { t: 0, sum: 0, max: 0, hist: [0, 0, 0, 0, 0, 0, 0], denied: 0, hunts: 0, trimmed: 0, remoteDen: 0 }
+};
+try { const v = JSON.parse(window.__fxStore.getItem(TPO_KEY) || 'null'); if (v && typeof v.t === 'number' && isFinite(v.t)) { TPO.P.t = v.t < 0 ? -1 : Math.min(1, v.t); TPO.P.n = Math.max(0, +v.n | 0); } } catch (e) {}
+
+function tpoClamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+function tpoSave() { try { if (!TPO.fixed) window.__fxStore.setItem(TPO_KEY, JSON.stringify(TPO.P)); } catch (e) {} }
+// first time: a player with history starts from his skill and mobility, a new one from the middle
+function tpoInit() {
+  if (TPO.P.t >= 0) return;
+  const P = typeof DD !== 'undefined' ? DD.P : null;
+  TPO.P.t = P && P.n > 0 ? tpoClamp(0.2 + 0.7 * P.r + 0.3 * tpoClamp((P.mob - 0.15) / 0.4, 0, 1), 0.1, 1) : TPO.cfg.newT;
+}
+// tempo right now -> budget, calm between fights, breather after a respawn
+function tpoLevel() {
+  const C = TPO.cfg, S = typeof DD !== 'undefined' ? DD.S : null;
+  const dom = S ? Math.tanh(S.score / 3) : 0;
+  const t = TPO.tNow = tpoClamp(TPO.P.t + C.domK * dom, 0, 1);
+  const hot = typeof matchT === 'number' && matchT < C.hot;
+  TPO.budget = Math.round(C.bMin + 0.5 + (C.bMax - C.bMin - 0.5) * t) + (hot ? 1 : 0);   // t 0 -> 2 (1.5 rounds up: the real minimum is 2), 0.5 -> 3, 0.75 -> 4, 1 -> 5
+  TPO.gap = hot ? 0 : C.gapMax * Math.pow(Math.max(0, 1 - 2 * t), 2);              // t 0 -> 4 s, 0.25 -> 1 s, 0.5 and up -> none
+  TPO.breath = hot ? 0 : C.breathMax * Math.pow(Math.max(0, 1 - 1.6 * t), 1.5);   // t 0 -> 8 s, 0.25 -> 2.8 s, 0.5 -> 0.7 s, 0.625 and up -> none
+}
+function tpoLive() { return typeof matchOver !== 'undefined' && matchOver <= 0 && typeof DD !== 'undefined' && DD.S && !(window.__fxTr && window.__fxTr.on); }
+// may this opponent fight the player now? (called for every live opponent that wants the player, every frame)
+function tpoGate(b, now) {
+  if (b.tpoOn) { if (tpoNear(b, now)) b.tpoT = now; return true; }              // keeps its slot while it keeps fighting at fighting range
+  const C = TPO.cfg;
+  const free = b.hunting || now - (b.asT || -99) < TPO.cfg.hitHold;               // hunters, and whoever the player just shot
+  if (!free && TPO.on && tpoLive() && (TPO.calmT > 0 || TPO.breathT > 0 || TPO.holders >= TPO.budget)) {
+    if (now - (b.tpoDen || -99) > 1) { b.tpoDen = now; TPO.stat.denied++; if (TPO.M) TPO.M.den++; }
+    // waits its turn nearby for up to 4 s (fights another opponent if it has one), then goes on with its own plan
+    if (b.tpoW0 == null || now - b.tpoW0 > C.wait + 6) { b.tpoW0 = now; if (!b.foe) b.foeScan = 0; }   // first look for another opponent to fight
+    if (!b.foe && now - b.tpoW0 < C.wait && (b.mode === 'fight' || b.mode === 'roam' || b.mode === 'hunt')) { b.mode = 'roam'; b.holdT = Math.max(b.holdT || 0, 0.5); }
+    return false;
+  }
+  b.tpoOn = true; b.tpoT = now; b.tpoW0 = null; TPO.holders++; return true;
+}
+// a slot is kept by an opponent that is close enough to matter or has shot at the player lately (a far watcher does not block others)
+function tpoNear(b, now) { return now - (b.tpoShot || -99) < 3 || Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z) < TPO.cfg.near; }
+// a computer opponent picking a live remote player online: at most his budget of them on him at once
+function tpoRemoteOk(b, o) {
+  if (!o || !o.net || o.npc || !TPO.on) return true;
+  let cap = TPO.cfg.remoteB;
+  try { const p = window.__net.peers.get(o.net); if (p && typeof p.tp === 'number') cap = Math.round(TPO.cfg.bMin + (TPO.cfg.bMax - TPO.cfg.bMin) * tpoClamp(p.tp, 0, 1)); } catch (e) {}
+  let n = 0; for (const x of bots) if (x !== b && x.foe === o && x.dead <= 0) n++;
+  if (n < cap) return true;
+  TPO.stat.remoteDen++; return false;
+}
+function tpoWrapFoe() {   // outermost wrapper, so it also sees the live players mp_patch adds as targets
+  if (typeof findBotFoe !== 'function' || findBotFoe === TPO.fw) return;
+  const f = findBotFoe;
+  TPO.fw = findBotFoe = function (b) { const r = f.apply(this, arguments); return r && !tpoRemoteOk(b, r) ? null : r; };
+}
+function tpoNewMinute() { TPO.M = { t: 0, alive: 0, attT: 0, max: 0, kills: 0, deaths: 0, dmg: 0, mob: 0, den: 0, n: (TPO.M ? TPO.M.n : 0) + 1, k0: DD.S.kills, d0: DD.S.deaths, m0: DD.S.mobT, a0: DD.S.alive }; }
+function tpoSend(M) {
+  try {
+    const T = window.__fxT; if (!T || typeof T.send !== 'function' || !DD.S) return;
+    const alive = DD.S.alive - M.a0;
+    T.send('pace_sample', { minute: Math.min(M.n, 15), sec: Math.round(M.t), kills: Math.min(99, DD.S.kills - M.k0), deaths: Math.min(99, DD.S.deaths - M.d0),
+      dmg_taken: Math.min(2000, Math.round(M.dmg)), att_avg: Math.round(M.attT / Math.max(1, M.alive) * 10) / 10, att_max: Math.min(12, M.max),
+      alive_s: Math.round(alive), mob_pct: Math.round(100 * (DD.S.mobT - M.m0) / Math.max(1, alive)), tempo_pct: Math.round(100 * TPO.tNow),
+      profile_pct: Math.round(100 * TPO.P.t), budget: TPO.budget, denied: Math.min(999, M.den), paced: TPO.on ? 1 : 0 });
+  } catch (e) {}
+}
+function tpoTick(dt, now) {
+  tpoInit();
+  if (!tpoLive()) return;
+  if (TPO.mS !== DD.S) { TPO.mS = DD.S; TPO.M = null; tpoNewMinute(); TPO.calmT = 0; TPO.breathT = 0; TPO.holders = 0; TPO.wasDead = false; for (const b of bots) b.tpoOn = false; }
+  tpoLevel();
+  const dead = typeof deadT === 'number' && deadT > 0;
+  if (TPO.wasDead && !dead) TPO.breathT = TPO.breath;                              // back from the dead: a breather
+  TPO.wasDead = dead;
+  const rdt = Math.min(0.25, Math.max(0, now - (TPO.lastNow || now))); TPO.lastNow = now;   // calm and breather on real time, like the slot hold (slow motion)
+  TPO.breathT = Math.max(0, TPO.breathT - rdt); TPO.calmT = Math.max(0, TPO.calmT - rdt);
+  const was = TPO.holders; let n = 0;
+  for (const b of bots) if (b.tpoOn) { if (b.dead > 0 || dead || now - (b.tpoT || 0) > TPO.cfg.hold) b.tpoOn = false; else n++; }
+  TPO.holders = n;
+  if (was > 0 && n === 0 && !dead) TPO.calmT = TPO.gap;                           // the fight died down: a short calm
+  const M = TPO.M; M.t += dt;
+  if (!dead) { M.alive += dt; M.attT += n * dt; if (n > M.max) M.max = n; const St = TPO.stat; St.t += dt; St.sum += n * dt; if (n > St.max) St.max = n; St.hist[Math.min(6, n)] += dt; }
+  if (M.t >= 60) { tpoSend(M); tpoNewMinute(); }
+}
+{
+  const ub = updateBots;
+  updateBots = function (dt) { try { tpoWrapFoe(); tpoTick(dt, performance.now() * 0.001); } catch (e) {} return ub.apply(this, arguments); };
+  const bf = bfFocus;
+  bfFocus = function (b, now, sees, dt) { const s = bf.apply(this, arguments); if (!s) return s; return tpoGate(b, now); };
+  const bs = botShoot;
+  botShoot = function (b) { if (b) b.tpoShot = performance.now() * 0.001; return bs.apply(this, arguments); };
+  const uh = updHunt;
+  updHunt = function (dt) {
+    const was = huntT > 0, r = uh.apply(this, arguments);
+    if (!was && huntT > 0 && TPO.on && tpoLive()) {                                // a hunt just started: no more hunters than the budget allows
+      TPO.stat.hunts++; const cap = Math.max(1, TPO.budget - 1); let k = 0;
+      for (const b of bots) if (b.hunting) { if (++k > cap) { b.hunting = false; b.spotT = 0; TPO.stat.trimmed++; } }
+    }
+    return r;
+  };
+  const dh = ddHurt;
+  ddHurt = function (n) { if (TPO.M && n > 0) TPO.M.dmg += n; return dh.apply(this, arguments); };
+  const em = endMatch;
+  endMatch = function (winner) {
+    const S = typeof DD !== 'undefined' ? DD.S : null, r = em.apply(this, arguments);
+    try {
+      if (S && TPO.endS !== S) { TPO.endS = S;
+        if (TPO.M && TPO.M.t >= 20) tpoSend(TPO.M);
+        // the profile moves by a bounded step towards what this match showed: kill rate, mobility, how often the player died
+        if (S.alive >= 60 && !TPO.fixed) {
+          const kpm = S.kills / (S.alive / 60), dpm = S.deaths / Math.max(1, S.t / 60), mob = S.mobT / S.alive;
+          const est = tpoClamp(0.15 + 0.6 * tpoClamp(kpm / 9, 0, 1) + 0.3 * tpoClamp((mob - 0.1) / 0.4, 0, 1) - 0.4 * tpoClamp((dpm - 0.6) / 1.6, 0, 1), 0, 1);
+          TPO.P.t = tpoClamp(TPO.P.t + tpoClamp((est - TPO.P.t) * 0.35, -0.12, 0.12), 0, 1); TPO.P.n++; tpoSave();
+        }
+      }
+    } catch (e) {}
+    return r;
+  };
+}
+window.fxTempo = TPO;
+// ===== OPPONENT TEMPO (end) =====
 
 // ===== DESTRUCTIBLE PROPS (patch_destr, Ivan 2.12 10:51) =====
 // Crates and toy blocks take damage from shots and grenades. A hit object blinks white, faster as it weakens; at zero it breaks
@@ -27829,6 +28022,188 @@ const VFX = (() => {
     get fixT() { return fixT; }, set fixT(v) { if (window.__vfxTest) fixT = v; }, get jsMs() { return jsMs; }, get warmed() { return warmed; }, get warmN() { return warmN; } };
 })();
 window.__vfx = VFX;
+
+// ===== OPPONENT BRAIN (begin) =====
+// Ivan 2026-12-02 22:39 «прокачать интеллект соперников»: they fight each other too, always try to finish a hurt player, do not all run
+// to the chest or the giant coin at once, have characters (some love to hide and shoot a rifle from afar), and play by the gun in hand.
+// 1) Lures: at most BRN.cfg.seekK opponents run for a chest / giant coin on the ground (the nearest; anyone within 10 m too), the rest
+//    keep their own plan (a carrier never counts as a seeker); up to two lurkers or sniper-gun holders take a watch spot 16-22 m from it and wait there (an ambush).
+//    Chasing a carrier: at most seekK as well (when the player carries the giant coin or the legendary: no more than his tempo budget).
+//    The legendary on rent (economy lgrent, LGRC) is one more lure; an opponent carrying it plays careful and keeps 14 m+.
+// 2) Finishing: an opponent that fought the player in the last 6 s and has a slot of the player's attention budget (bot_tempo.js)
+//    does not hide or run while the player is at 40 HP or less; it goes after him to where he is. The budget is not exceeded:
+//    a newcomer still faces only his 1-2 attackers, they just do not let go.
+// 3) Opponents fight each other more: an opponent waiting for a slot on the player looks twice for another opponent to fight.
+// 4) Characters: about a quarter of the rifle carriers are lurkers: they keep 14-20 m, pick watch spots around the player and hold them,
+//    use cover and peek a lot. Style by gun in hand (it changes when they swap): sniper rifle = careful, backs off when someone comes
+//    within 7 m; shotgun and sword = bold, no hiding while healthy; pistol = a little careful.
+// Glue (patch_brain.py, after economy lgrent/patch_lgrent.py so the gcPull wrapper is outermost): wraps gcPull, rvBold, pkCare, pickGoal, spawnBot, findBotFoe, updateBots by name (findBotFoe at load, inside
+// mp_patch and bot_tempo). BRN.on = false switches all of it off (stats still count).
+const BRN = {
+  on: true,
+  cfg: { seekK: 3, near: 10, watchK: 2, watchR: [16, 22], finishHp: 40, finishT: 6, kiteR: 7, kiteCd: 6, lurkR: [14, 20], lurkHold: [3, 6] },
+  seek: new Set(), watch: new Set(), sT: 0, objs: [],
+  stat: { t: 0, bb: 0, wantMax: 0, goMax: 0, crowdMax: 0, crowdT: 0, objT: 0, commits: 0, kites: 0, lurkers: 0, lurkHolds: 0, watchers: 0, retry: 0, bbKill: 0 }
+};
+function brnNow() { return performance.now() * 0.001; }
+function brnCls(b) { return b.wid === 'sword' ? 'sword' : b.wpn || 'rifle'; }
+// active lure points: chest and giant coin (ground or falling), or their carrier
+function brnObjs() {
+  const out = BRN.objs; out.length = 0;   // one reused array
+  try { if (GC && GC.st !== 'idle') out.push(GC.st === 'carry' ? (GC.car ? GC.car.pos : null) : GC.p); } catch (e) {}
+  try { if (typeof GNC !== 'undefined' && GNC && GNC.st !== 'idle') out.push(GNC.st === 'carry' ? (GNC.car === player ? player.pos : GNC.car ? GNC.car.pos : null) : GNC.p); } catch (e) {}
+  try { if (typeof LGRC !== 'undefined' && LGRC && LGRC.st !== 'idle') out.push(LGRC.st === 'carry' ? (LGRC.car === player ? player.pos : LGRC.car ? LGRC.car.pos : null) : LGRC.p); } catch (e) {}   // economy lgrent: the legendary on rent
+  for (let i = out.length - 1; i >= 0; i--) if (!out[i]) out.splice(i, 1);
+  return out;
+}
+function brnIsCar(b) { try { return (GC && GC.car === b) || (typeof GNC !== 'undefined' && GNC && GNC.car === b) || (typeof LGRC !== 'undefined' && LGRC && LGRC.car === b); } catch (e) { return false; } }
+function brnCarrier(b) { try { return typeof LGRC !== 'undefined' && LGRC && LGRC.st === 'carry' && LGRC.car === b; } catch (e) { return false; } }
+function brnObjD(b, objs) { let d = 1e9; for (const p of objs) d = Math.min(d, Math.hypot(p.x - b.pos.x, p.z - b.pos.z)); return d; }
+// every 0.5 s: who may run for the lures (the nearest seekK), who watches them from a distance
+function brnAssign(now) {
+  BRN.sT = now + 0.5; BRN.seek.clear(); BRN.watch.clear();
+  const objs = brnObjs(); if (!objs.length) return;
+  const live = bots.filter(b => b.dead <= 0 && !b.net && !brnIsCar(b) && (typeof mdHostileP !== 'function' || mdHostileP(b)));   // a carrier is not a seeker
+  live.sort((a, c) => brnObjD(a, objs) - brnObjD(c, objs));
+  let k = BRN.cfg.seekK;
+  try { const meCar = (typeof GNC !== 'undefined' && GNC && GNC.st === 'carry' && GNC.car === player) || (typeof LGRC !== 'undefined' && LGRC && LGRC.st === 'carry' && LGRC.car === player);
+    if (meCar && typeof TPO !== 'undefined' && TPO.on) k = Math.min(k, Math.max(1, TPO.budget)); } catch (e) {}
+  let w = 0;
+  for (const b of live) {
+    const d = brnObjD(b, objs);
+    if ((b.pers === 'lurker' || brnCls(b) === 'sniper') && w < BRN.cfg.watchK && d < 60) { BRN.watch.add(b); w++; continue; }
+    if (k > 0) { BRN.seek.add(b); k--; }                                          // hard cap: never more than seekK
+  }
+}
+// a watch spot on the line from the lure to the opponent, 16-22 m out, on free ground
+function brnWatchSpot(b, p) {
+  const [r0, r1] = BRN.cfg.watchR;
+  for (let i = 0; i < 8; i++) {
+    const a = Math.atan2(b.pos.z - p.z, b.pos.x - p.x) + (Math.random() - 0.5) * 1.6, r = r0 + Math.random() * (r1 - r0);
+    const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (isFree(x, z)) return [x, z];
+  }
+  return null;
+}
+// an opponent that should finish the player right now (fought him lately, he is low, and it holds a slot of his attention budget)
+function brnFinisher(b, now) {
+  if (!BRN.on || b.net || deadT > 0 || hp > BRN.cfg.finishHp || matchOver > 0 || b.dead > 0) return false;
+  if (now - (b.brSeen || -99) > BRN.cfg.finishT || b.hp < 0.3 * (b.maxHp || 100)) return false;
+  if (typeof mdHostileP === 'function' && !mdHostileP(b)) return false;
+  if (typeof TPO !== 'undefined' && TPO.on && !b.tpoOn) return false;
+  return true;
+}
+function brnLurkGoal(b) {
+  const [r0, r1] = BRN.cfg.lurkR;
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, r = r0 + 2 + Math.random() * (r1 - r0 + 6);
+    const x = player.pos.x + Math.cos(a) * r, z = player.pos.z + Math.sin(a) * r; if (isFree(x, z)) return [x, z];
+  }
+  return null;
+}
+{
+  // ---- per frame, before the AI: who saw the player, finishers keep the chase, sniper rifles back off
+  const ub = updateBots;
+  updateBots = function (dt) {
+    try {
+      const now = brnNow(), S = BRN.stat, live = typeof matchOver !== 'undefined' && matchOver <= 0;
+      if (now >= BRN.sT) brnAssign(now);
+      if (live) S.t += dt;
+      const objs = live ? brnObjs() : [];
+      if (objs.length) { S.objT += dt; let c = 0; for (const b of bots) if (b.dead <= 0 && brnObjD(b, objs) < 8) c++; S.crowdT += c * dt; if (c > S.crowdMax) S.crowdMax = c; }
+      for (const b of bots) {
+        if (b.dead > 0 || b.net) continue;
+        if (b.losCache && deadT <= 0) b.brSeen = now;
+        if (b.lkG && b.stuckT > 0.9) { b.lkG = null; b.lkHeld = false; if (b.mode === 'roam') pickGoal(b); }   // a blocked watch spot: give it up
+        { const car = BRN.on && brnCarrier(b);                                           // a carrier of the legendary keeps 14 m+ from fights
+          if (car && b.brR0 == null) { b.brR0 = b.range; b.range = Math.max(b.range, 14); } else if (!car && b.brR0 != null) { b.range = b.brR0; b.brR0 = null; } }
+        if (!BRN.on || !live) continue;
+        if (brnFinisher(b, now)) {
+          if (!b.brFin) { b.brFin = true; S.commits++; }
+          if (b.tpoOn) b.tpoT = now;                                                // keeps its slot while it chases
+          if ((b.mode === 'cover' || b.mode === 'flee') && b.hp > 0.45 * (b.maxHp || 100)) { b.mode = 'hunt'; b.flankGoal = null; b.cvPh = 0; }
+          if (!b.losCache && b.mode !== 'heal' && b.mode !== 'cover' && b.mode !== 'flee') { b.mode = 'hunt'; b.last.set(player.pos.x, 0, player.pos.z); b.lastSeen = now; b.foe = null; }
+        } else b.brFin = false;
+        // sniper rifle in hand and somebody hostile within 7 m: back off to cover (once in 6 s)
+        if (brnCls(b) === 'sniper' && b.losCache && deadT <= 0 && !b.hunting && b.mode !== 'flee' && b.mode !== 'cover' && now - (b.brKite || -99) > BRN.cfg.kiteCd
+          && Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z) < BRN.cfg.kiteR && typeof aiFlee === 'function') {
+          b.brKite = now; const f = aiFlee(b, aiThreats(b));
+          if (f) { b.mode = 'flee'; b.goal.set(f[0], 0, f[1]); b.coverT = 2.5; b.flankGoal = null; S.kites++; }
+        }
+      }
+    } catch (e) {}
+    return ub.apply(this, arguments);
+  };
+  // ---- lures
+  const gp = gcPull;
+  gcPull = function (b, sees, dist) {
+    const r = gp.apply(this, arguments);
+    if (!r) return r;
+    const S = BRN.stat; b.brWant = brnNow();
+    if (!BRN.on || BRN.seek.has(b)) return r;
+    if (BRN.watch.has(b) && b.mode === 'roam' && brnNow() - (b.brWatchT || -99) > 8) {
+      const objs = brnObjs(); const sp = objs.length ? brnWatchSpot(b, objs[0]) : null;
+      b.brWatchT = brnNow();                                                         // also when no spot was found: try again in 8 s
+      if (sp) { b.goal.set(sp[0], 0, sp[1]); b.padGoal = false; b.lkG = b.goal.clone(); b.lkHeld = false; S.watchers++; }
+    }
+    return null;
+  };
+  // ---- finishing and bold guns: no hiding
+  const rb = rvBold;
+  rvBold = function (b) {
+    if (rb.apply(this, arguments)) return true;
+    if (!BRN.on || !b) return false;
+    if (b.brFin) return true;
+    if (brnCarrier(b)) return false;
+    const c = brnCls(b); return (c === 'shotgun' || c === 'sword') && b.hp > 0.5 * (b.maxHp || 100);
+  };
+  // ---- care (cover, peeking, earlier retreat) by character and gun in hand
+  const pc = pkCare;
+  pkCare = function (b) {
+    const v = pc.apply(this, arguments);
+    if (!BRN.on || !b) return v;
+    if (brnCarrier(b)) return Math.min(1, v + 0.6);                                // carrying the legendary: careful, keeps its distance
+    const c = brnCls(b), add = (b.pers === 'lurker' ? 0.55 : 0) + (c === 'sniper' ? 0.35 : c === 'pistol' ? 0.1 : 0);
+    return c === 'shotgun' || c === 'sword' ? v : Math.min(1, v + add);
+  };
+  // ---- lurkers: watch spots 14-26 m around the player, held for 3-6 s
+  const pg = pickGoal;
+  pickGoal = function (b) {
+    if (BRN.on && b && b.lkG && !b.lkHeld && Math.hypot(b.pos.x - b.lkG.x, b.pos.z - b.lkG.z) < 1.6) {
+      b.lkHeld = true; const [h0, h1] = BRN.cfg.lurkHold; b.holdT = h0 + Math.random() * (h1 - h0); BRN.stat.lurkHolds++; return;
+    }
+    b.lkG = null;
+    if (BRN.on && b && b.pers === 'lurker' && !b.hunting && !b.rv && !(typeof mdTdm === 'function' && mdTdm()) && Math.random() < 0.75) {
+      const g = brnLurkGoal(b); if (g) { b.goal.set(g[0], 0, g[1]); b.padGoal = false; b.lkG = b.goal.clone(); b.lkHeld = false; return; }
+    }
+    return pg.apply(this, arguments);
+  };
+  // ---- characters at spawn: about a quarter of the rifle carriers (not rushers) are lurkers
+  const sb = spawnBot;
+  spawnBot = function (b) {
+    const r = sb.apply(this, arguments);
+    try {
+      const i = bots.indexOf(b); b.pers = null; b.lkG = null; b.brFin = false; b.brR0 = null;
+      if (BRN.on && i % 4 === 1 && b.role !== 'rusher' && (b.wpn === 'rifle' || b.wpn === 'sniper')) {
+        b.pers = 'lurker'; BRN.stat.lurkers++;
+        const [r0, r1] = BRN.cfg.lurkR, s = typeof WL !== 'undefined' ? WL[b.wid] : null;
+        b.range = Math.max(b.range, r0 + Math.random() * (r1 - r0)); if (s && s.rng) b.range = Math.min(b.range, s.rng);
+      }
+    } catch (e) {}
+    return r;
+  };
+  // ---- fights among opponents: nobody to fight now -> one more look for another opponent (not on a hunt)
+  const fb = findBotFoe;
+  findBotFoe = function (b) {
+    const r = fb.apply(this, arguments);
+    if (r || !BRN.on || !b || b.hunting || b.brFin || b.mode === 'heal' || b.tpoW0 == null) return r;   // only opponents waiting for a slot on the player
+    BRN.stat.retry++; return fb.apply(this, arguments);
+  };
+  // stats only: kills among opponents
+  const bh = botHurtBot;
+  botHurtBot = function (b, o) { const was = o && o.dead <= 0, r = bh.apply(this, arguments); if (was && o.dead > 0 && b && b !== o) BRN.stat.bbKill++; return r; };
+}
+window.fxBrain = BRN;
+// ===== OPPONENT BRAIN (end) =====
 
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
  * Live players in one arena, free-for-all.
