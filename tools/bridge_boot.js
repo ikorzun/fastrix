@@ -164,6 +164,11 @@
           frames_over_50ms: o[0], frames_over_100ms: o[1], frames_over_250ms: o[2], frames_over_500ms: o[3], frames_over_1000ms: o[4],
           js_error_count: win.js, unhandled_rejection_count: win.rej, webgl_context_loss_count: win.gl, asset_load_error_count: win.asset };
         if (lt.ok) { data.long_task_count = lt.n; data.long_task_total_ms = Math.round(lt.ms); data.long_task_max_ms = Math.round(lt.max); }
+        // render resolution: adaptive scale (__fxDs, 0.5-1, newer builds only) and the canvas's real pixel ratio
+        try { if (typeof window.__fxDs === 'function') { var ds = +window.__fxDs(); if (ds > 0) data.render_scale = Math.round(ds * 100) / 100; } } catch (e) {}
+        try { var cv = null, cs = document.getElementsByTagName('canvas'); for (var k = 0; k < cs.length; k++) if (cs[k].clientWidth && (!cv || cs[k].width * cs[k].height > cv.width * cv.height)) cv = cs[k];
+          if (cv) { data.pixel_ratio = Math.round(cv.width / cv.clientWidth * 100) / 100; data.render_width = cv.width; data.render_height = cv.height; }
+          data.device_pixel_ratio = Math.round((window.devicePixelRatio || 1) * 100) / 100; } catch (e) {}
         try { if (performance.memory) { data.memory_used_mb = Math.round(performance.memory.usedJSHeapSize / 1048576); data.memory_measurement_supported = true; data.memory_measurement_type = 'js_heap'; } } catch (e) {}
         api.send('performance_sample', data);
       }
