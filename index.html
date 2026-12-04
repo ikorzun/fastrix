@@ -15439,7 +15439,7 @@ function updateBots(dt) {
   if (HS.on) hsSpot(dt);   /* patch_hide */
   anySpotted = false;
   for (const b of bots) {
-    const on = b.dead <= 0 && b.spotT > 0 && mdHostileP(b); if (on) anySpotted = true;
+    const on = b.dead <= 0 && b.spotT > 0 && mdHostileP(b) && !hrfNear(b); if (on) anySpotted = true;   /* patch131h: no frame closer than 7 m in plain view */
     if (b.xray && b.xrayOn !== on) { b.xrayOn = on; for (const o of b.xray) on ? o.layers.enable(2) : o.layers.disable(2);
       b.gunG && b.gunG.traverse(o => on ? o.layers.enable(2) : o.layers.disable(2)); }
   }
@@ -27394,7 +27394,7 @@ function dsReset() {   // a new match: every prop whole again (lowest first; one
     if (d.dead) { if (dsFree(d)) dsBack(d, true); else d.deadT = now - DS_CFG.respawn; }
     if (!d.dead) { d.hp = d.max; d.hitT = -1e9; d.flash = 0; } if (d.ov) { d.ov.visible = false; DS_OV.push(d.ov); d.ov = null; } }
 }
-const _dsOvG = new THREE.BoxGeometry(1, 1, 1), _dsOvM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false });
+const _dsOvG = new THREE.BoxGeometry(1, 1, 1), _dsOvM = new THREE.MeshBasicMaterial({ color: 0xff2d3f, transparent: true, opacity: 0.5, depthWrite: false }); _dsOvM.userData.fxNo = 1;   /* patch131h: red, kept exact */
 function dsOv() { let m = DS_OV.pop(); if (!m) { m = new THREE.Mesh(_dsOvG, _dsOvM.clone()); m.layers.set(3); m.renderOrder = 3; scene.add(m); } m.visible = true; return m; }
 function dsTick(dt) {
   if (!DS_READY) dsInit(); if (!DS.length) return;
@@ -27406,7 +27406,7 @@ function dsTick(dt) {
     nb++; if (!d.ov) { d.ov = dsOv(); d.ov.position.copy(d.c); d.ov.scale.set(d.sz.x + 0.06, d.sz.y + 0.06, d.sz.z + 0.06); }
     // the weaker it is, the faster it blinks: 1.5 flashes a second at the first hit, 10 right before it breaks
     const k = 1 - d.hp / d.max, hz = 1.5 + 8.5 * Math.pow(k, 1.2); d.ph = (d.ph + dt * hz) % 1; d.flash = Math.max(0, d.flash - dt);
-    d.ov.material.opacity = d.flash > 0 ? 0.62 : d.ph < 0.42 ? 0.18 + 0.3 * k : 0;
+    d.ov.material.opacity = d.flash > 0 ? 0.5 : d.ph < 0.42 ? 0.18 + 0.3 * k : 0;   /* patch131h: the hit flash at 50% */
   }
   for (let i = DS_PIECES.length - 1; i >= 0; i--) { const q = DS_PIECES[i]; q.t += dt;
     if (q.t > DS_CFG.pieceLife) { const s = Math.max(0, 1 - (q.t - DS_CFG.pieceLife) / 0.45); q.m.scale.setScalar(s); if (s <= 0) { scene.remove(q.m); DS_PIECES.splice(i, 1); } } }
@@ -28873,6 +28873,62 @@ function jmpLvl(b) { return typeof pkLvl === 'function' ? pkLvl(b) : (typeof dif
 }
 window.fxJumps = JMP;
 // ===== OPPONENT JUMP CALM (end) =====
+
+// ===== HIT RED FLASH (begin) =====
+// core patch131h (Ivan 4.12 09:33): a hit on an opponent floods it with red at half density for a moment; no red frame up close.
+// var, not const: hrfNear() is called from updateBots, which may run before this block (a const would be in its dead zone there).
+var HRF = { on: true, ms: 85, col: 0xff2d3f, a: 0.5, nearIn: 7, nearOut: 8, M: {}, stat: { flashes: 0, shells: 0 } };
+function hrfMat(skin) {
+  const k = skin ? 's' : 'm'; if (HRF.M[k]) return HRF.M[k];
+  const m = new THREE.MeshBasicMaterial({ color: HRF.col, transparent: true, opacity: HRF.a, depthWrite: false, skinning: !!skin, fog: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  m.userData.fxNo = 1; HRF.M[k] = m; return m;
+}
+// one shell per visible body part (the same filter as the outline shells of the toon look), made on the first hit, reused after
+function hrfShells(b) {
+  const out = []; if (!b || !b.g) return out;
+  b.g.traverse(o => {
+    if (!o.isMesh || o.userData.fxHull || o.userData.hrfShell) return;
+    if (o.userData.hrfS) { out.push(o.userData.hrfS); return; }
+    const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!mt || mt.transparent || mt.visible === false || mt.colorWrite === false || !(o.layers.mask & 9)) return;   // hit boxes, x-ray stand-ins, glass
+    let h; if (o.isSkinnedMesh) { h = new THREE.SkinnedMesh(o.geometry, hrfMat(true)); h.bind(o.skeleton, o.bindMatrix); } else h = new THREE.Mesh(o.geometry, hrfMat(false));
+    h.userData.hrfShell = 1; h.userData.fxHull = 1;   // fxHull: the look's scans and outline shells leave it alone
+    h.layers.mask = o.layers.mask; h.renderOrder = (o.renderOrder || 0) + 1; h.frustumCulled = o.frustumCulled; h.raycast = () => {}; h.visible = false;
+    o.add(h); o.userData.hrfS = h; out.push(h); HRF.stat.shells++;
+  });
+  return out;
+}
+function hrfHit(b) {
+  if (!HRF.on || !b || b.trDum || !b.g) return;
+  const L = hrfShells(b); if (!L.length) return;
+  if (b.hrfL && b.hrfL !== L) for (const h of b.hrfL) h.visible = false;
+  b.hrfL = L; for (const h of L) h.visible = true; b.hrfEnd = performance.now() + HRF.ms; HRF.stat.flashes++;
+}
+function hrfTick() {
+  const now = performance.now();
+  for (const b of bots) { if (!b.hrfEnd) continue;
+    if (now >= b.hrfEnd || b.dead > 0 || !HRF.on) { b.hrfEnd = 0; if (b.hrfL) for (const h of b.hrfL) h.visible = false; } }
+}
+// close by and in plain view: the figure is big enough, the red frame only clutters it (hysteresis 7 m in, 8 m out)
+function hrfNear(b) {
+  if (!HRF || !HRF.on || !b.losCache || deadT > 0) { b.hrfNear = false; return false; }
+  const d = Math.hypot(b.pos.x - yawObj.position.x, b.pos.y + 1.2 - yawObj.position.y, b.pos.z - yawObj.position.z);
+  b.hrfNear = b.hrfNear ? d < HRF.nearOut : d < HRF.nearIn; return b.hrfNear;
+}
+{
+  const db0 = damageBot;
+  damageBot = function (bot) {
+    const h0 = bot && bot.hp, d0 = bot && bot.dead;
+    const r = db0.apply(this, arguments);
+    try { if (bot && typeof h0 === 'number' && (bot.hp < h0 || (bot.dead > 0 && !(d0 > 0)))) hrfHit(bot); } catch (e) {}
+    return r;
+  };
+  const ub0 = updateBots;
+  updateBots = function () { const r = ub0.apply(this, arguments); try { hrfTick(); } catch (e) {} return r; };
+}
+window.fxHitRed = HRF;
+// ===== HIT RED FLASH (end) =====
 
 frame();
 })();
