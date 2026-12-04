@@ -28819,7 +28819,7 @@ var SK_CFG = {
   botHit: 0.1,    // ... and you are an easier target on skates (your speed already makes you hard to hit)
   seek: 16,       // m an idle opponent detours for a free pair
   seekers: 2,     // opponents heading for a pair at once
-  deck: 0.135,    // m the wheels lift the body
+  deck: 0.19,     // m the wheels lift the body (= SK_DROP)
   stride: 0.35,   // the walk/run cycle plays at this share of the real speed (long, slow strides)
 };
 (function () { try { const q = new URLSearchParams(location.search), v = parseFloat(q.get('skdur')); if (v > 0) SK_CFG.dur = v; } catch (e) {} })();
@@ -28837,24 +28837,80 @@ function skAllowed() {   // may skates be on the map in this match
   } catch (e) { return false; }
 }
 
-// ---- one roller skate around a foot joint (origin = the ankle, +Z = toes, the sole 0.3·sy below): boot over the foot cube,
-// a collar at the ankle, a plate and two trucks of wheels under the sole; merged into one geometry with vertex colours, cached by size
-const skMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex });
+// ---- one roller skate, rebuilt from the ChatGPT sketch (sketch/sketch1.png; Ivan 3.12 23:49 «попробуй ChatGPT … эскиз, потом в 3D»):
+// a chunky retro quad skate in the colours of his Figma icon: royal-blue high-top boot with a darker toe cap and heel, a big yellow
+// star on each side, yellow welt, collar, tongue and laces with a bow, chrome plate, trucks with springs, fat faceted blue wheels with
+// white hubs, a yellow toe stop. Origin = the ankle joint, +Z = toes, the foot cube's bottom 0.3·sy below. Two pieces so the boot can
+// follow a bending leg: 'foot' (everything at and under the ankle) rides the foot joint, 'shaft' (the high top) rides the lower leg.
+// Each piece is one merged geometry with vertex colours (one draw call), cached by body size.
+const skMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex, flatShading: true });
 const skGeos = {};
-function skGeo(sx, sy, sz) {
-  const key = sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sz.toFixed(3); if (skGeos[key]) return skGeos[key];
+const SKC = { blue: 0x1846d2, dark: 0x0f2c92, yel: 0xf2a900, yel2: 0xb87400, chrome: 0xe2e7ef, steel: 0x98a1b0, spring: 0x353a46, wheel: 0x1a4be0, hub: 0xf6f7fb };
+const SK_WR = 0.093, SK_DROP = 0.19;   // wheel radius; the wheels' bottom below the foot cube's bottom (= how much the body is lifted)
+function skStarShape(R, r) { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? sh.lineTo(Math.cos(a) * q, Math.sin(a) * q) : sh.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return sh; }
+function skGeo(sx, sy, sz, piece) {
+  const key = piece + sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sz.toFixed(3); if (skGeos[key]) return skGeos[key];
   const parts = [], col = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-  const put = (g, hex, x, y, z, rx, rz) => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, 0, rz || 0)); m.setPosition(x, y, z);
-    g = g.toNonIndexed(); g.applyMatrix4(m); g.deleteAttribute('uv'); parts.push(col(g, hex)); };
-  const BOOT = 0x2f5fe0, CUFF = 0xffc21f, SOLE = 0xffc21f, FRAME = 0xdfe5ee, WHEEL = 0x2a52c8, y0 = -0.3 * sy, L = sz * 1.3;   // the colours of Ivan's Figma icon (Icons / Roller)
-  put(new THREE.BoxGeometry(sx * 1.12, 0.32 * sy, sz * 1.16), BOOT, 0, -0.15 * sy - 0.005, 0.03 * sz);    // the boot over the foot cube
-  put(new THREE.BoxGeometry(sx * 1.16, 0.14 * sy, sz * 1.04), CUFF, 0, 0.04 * sy, -0.02 * sz);            // the collar at the ankle
-  put(new THREE.BoxGeometry(sx * 1.14, 0.03, sz * 1.18), SOLE, 0, y0 - 0.015, 0.03 * sz);                // the sole
-  put(new THREE.BoxGeometry(sx * 0.9, 0.04, L * 0.86), FRAME, 0, y0 - 0.05, 0.03 * sz);                     // the silver plate
-  for (const zf of [-0.3, 0.3]) {   // a quad skate like the icon: two trucks, two wheels each
-    put(new THREE.BoxGeometry(sx * 1.05, 0.03, 0.05), FRAME, 0, y0 - 0.085, 0.03 * sz + zf * L);
-    for (const xf of [-0.5, 0.5]) put(new THREE.CylinderGeometry(0.05, 0.05, sx * 0.22, 10), WHEEL, xf * sx * 1.02, y0 - 0.085, 0.03 * sz + zf * L, 0, Math.PI / 2); }
+    g.computeBoundingBox(); const bb = g.boundingBox, hy = Math.max(1e-4, bb.max.y - bb.min.y), P = g.attributes.position, Nn = g.attributes.normal;
+    for (let i = 0; i < n; i++) { const t = (P.getY(i) - bb.min.y) / hy, up = Nn ? Math.max(0, Nn.getY(i)) : 0, k = 0.8 + 0.26 * t + 0.1 * up;   // fake light: dark bottom, bright top
+      a[i * 3] = Math.min(1, c.r * k); a[i * 3 + 1] = Math.min(1, c.g * k); a[i * 3 + 2] = Math.min(1, c.b * k); }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const put = (g, hex, x, y, z, rx, ry, rz) => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)); m.setPosition(x, y, z);
+    g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(m); if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.uv2) g.deleteAttribute('uv2'); g.computeVertexNormals(); parts.push(col(g, hex)); return g; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const rbox = (w, h, d, r) => {   // a box with rounded vertical edges and bevelled top/bottom edges, centred like BoxGeometry
+    const b = Math.min(0.012, h * 0.2), x = w / 2 - b, z = d / 2 - b, q = Math.min(r, x * 0.9, z * 0.9), sh = new THREE.Shape();
+    sh.moveTo(-x + q, -z); sh.lineTo(x - q, -z); sh.quadraticCurveTo(x, -z, x, -z + q); sh.lineTo(x, z - q); sh.quadraticCurveTo(x, z, x - q, z);
+    sh.lineTo(-x + q, z); sh.quadraticCurveTo(-x, z, -x, z - q); sh.lineTo(-x, -z + q); sh.quadraticCurveTo(-x, -z, -x + q, -z);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: h - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 2 });
+    g.rotateX(Math.PI / 2); g.translate(0, h / 2 - b, 0); return g; };
+  const shape = (g, f) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) f(p, i); p.needsUpdate = true; return g; };
+  const W = sx * 1.2, Lb = sz * 1.9, zc = sz * 0.3, y0 = -0.3 * sy, H = 0.3 * sy + 0.09;   // boot width, length, centre; foot bottom; foot-part height
+  const SH = 0.74 * sy, D = sz * 1.07, zs = -sz * 0.02, WS = sx * 1.14;   // the shaft (high top) over the lower leg
+  if (piece === 'foot') {
+    // yellow welt and the blue foot body; the top slopes down from the shaft to the toe like the sketch
+    put(rbox(W * 1.05, 0.045, Lb * 1.03, 0.05), SKC.yel, 0, y0 - 0.01, zc);
+    put(shape(rbox(W, H, Lb, 0.07), (p, i) => { if (p.getY(i) > 0) p.setY(i, p.getY(i) - H * 0.52 * Math.max(0, Math.min(1, (p.getZ(i) + Lb * 0.05) / (Lb * 0.42)))); }), SKC.blue, 0, y0 + 0.01 + H / 2, zc);
+    // darker rounded-off toe cap and a low heel counter
+    const topAt = z => H * 0.52 * Math.max(0, Math.min(1, (z - zc + Lb * 0.05) / (Lb * 0.42))), zt = zc + Lb * 0.36;   // how far the boot's top has sloped down at z
+    put(shape(rbox(W * 1.03, H + 0.008, Lb * 0.31, 0.07), (p, i) => { if (p.getY(i) > 0) p.setY(i, p.getY(i) - topAt(p.getZ(i) + zt)); }), SKC.dark, 0, y0 + 0.01 + H / 2, zt);   // the toe cap
+    put(box(W * 1.025, H * 0.55, Lb * 0.12), SKC.dark, 0, y0 + 0.01 + H * 0.28, zc - Lb * 0.445);
+    // the tongue running down the instep with two lace bars
+    const zi0 = zs + D / 2, zi1 = zc + Lb * 0.2, yi0 = y0 + 0.01 + H, yi1 = y0 + 0.01 + H * 0.62, ang = Math.atan2(yi0 - yi1, zi1 - zi0), len = Math.hypot(zi1 - zi0, yi0 - yi1) + 0.02;
+    put(box(W * 0.44, 0.02, len), SKC.yel, 0, (yi0 + yi1) / 2 + 0.008, (zi0 + zi1) / 2, ang);
+    for (const k of [0.3, 0.7]) put(box(W * 0.5, 0.014, 0.016), SKC.yel2, 0, yi0 + (yi1 - yi0) * k + 0.02, zi0 + (zi1 - zi0) * k, ang);
+    // a big yellow star on each side
+    const R = Math.min(H * 0.62, 0.12), st = new THREE.ExtrudeGeometry(skStarShape(R, R * 0.44), { depth: 0.012, bevelEnabled: false });
+    put(st.clone(), SKC.yel, W / 2 - 0.004, y0 + 0.01 + H * 0.62, zs + 0.01, 0, Math.PI / 2, -0.3);
+    put(st.clone(), SKC.yel, -W / 2 + 0.004, y0 + 0.01 + H * 0.62, zs + 0.01, 0, -Math.PI / 2, 0.3);
+    // chrome plate, two trucks with springs and hangers, fat faceted wheels with white hubs
+    const yp = y0 - 0.045, yw = y0 - (SK_DROP - SK_WR);
+    put(box(W * 0.74, 0.03, Lb * 0.86), SKC.chrome, 0, yp, zc);
+    for (const zf of [-0.29, 0.29]) {
+      const z = zc + zf * Lb;
+      put(new THREE.CylinderGeometry(0.022, 0.022, yp - yw, 8), SKC.spring, 0, (yp + yw) / 2, z);
+      put(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 8), SKC.chrome, 0, (yp + yw) / 2 + 0.006, z);
+      put(box(W * 0.9, 0.034, 0.06), SKC.steel, 0, yw + 0.004, z);
+      for (const xs of [-1, 1]) {
+        const ww = sx * 0.27, x = xs * (W * 0.5 - ww * 0.12);
+        put(new THREE.CylinderGeometry(SK_WR, SK_WR, ww, 10), SKC.wheel, x, yw, z, 0, 0, Math.PI / 2);
+        put(new THREE.CylinderGeometry(SK_WR * 0.4, SK_WR * 0.4, ww + 0.014, 10), SKC.hub, x, yw, z, 0, 0, Math.PI / 2);
+      }
+    }
+    // the toe stop: a fat tapered yellow plug angled forward under the toe, just clear of the floor
+    put(new THREE.CylinderGeometry(0.04, 0.054, 0.1, 8), SKC.yel, 0, y0 - SK_DROP + 0.075, zc + Lb * 0.47, 0.45);
+  } else {
+    // the high top over the lower leg: blue shaft, yellow tongue with laces and a bow in front, an open yellow collar, a dark back tab
+    put(rbox(WS, SH - 0.05, D, 0.05), SKC.blue, 0, (SH - 0.05) / 2, zs);
+    put(box(WS * 1.02, SH * 0.5, D * 0.1), SKC.dark, 0, SH * 0.55, zs - D * 0.47);
+    const cy = SH - 0.03, ct = 0.055, ch = 0.065;
+    put(box(WS * 1.06, ch, ct), SKC.yel, 0, cy, zs + D / 2 - ct / 2 + 0.008); put(box(WS * 1.06, ch, ct), SKC.yel, 0, cy, zs - D / 2 + ct / 2 - 0.008);
+    put(box(ct, ch, D * 1.04), SKC.yel, WS / 2 - ct / 2 + 0.008, cy, zs); put(box(ct, ch, D * 1.04), SKC.yel, -WS / 2 + ct / 2 - 0.008, cy, zs);
+    put(box(WS * 0.9, 0.01, D * 0.86), 0x0a1850, 0, SH - 0.045, zs);   // the dark opening (the leg covers it on a body)
+    put(box(WS * 0.44, SH * 0.98, 0.024), SKC.yel, 0, SH * 0.47, zs + D / 2 + 0.01);
+    for (let k = 0; k < 4; k++) put(box(WS * 0.52, 0.014, 0.014), SKC.yel2, 0, SH * (0.1 + k * 0.2), zs + D / 2 + 0.026);
+    for (const xs of [-1, 1]) put(new THREE.TorusGeometry(0.03, 0.009, 4, 8), SKC.yel, xs * 0.034, SH + 0.012, zs + D / 2 + 0.03, 0, 0, xs * 0.55);
+  }
   let n = 0; for (const g of parts) n += g.attributes.position.count;
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
   for (const g of parts) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
@@ -28862,14 +28918,25 @@ function skGeo(sx, sy, sz) {
   G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeBoundingSphere(); return skGeos[key] = G;
 }
 const SK_STD = [0.4, 0.4, 0.4];   // a stock body (studs 0.4 m): your own skates and the pickup
-function skPair(par, sx, sy, sz, at) {   // two skates; `at` = [footL, footR] joints to ride on, else placed by hand under `par`
-  const g = skGeo(sx, sy, sz), L = new THREE.Mesh(g, skMat), R = new THREE.Mesh(g, skMat);
-  if (at) { at[0].add(L); at[1].add(R); } else { par.add(L); par.add(R); }
-  return { L, R, at: !!at };
+// one skate as a group (foot piece + shaft on top), for your own feet and the pickup
+function skWhole(sx, sy, sz, low) { const g = new THREE.Group(); g.add(new THREE.Mesh(skGeo(sx, sy, sz, 'foot'), skMat)); if (!low) g.add(new THREE.Mesh(skGeo(sx, sy, sz, 'shaft'), skMat)); return g; }
+// two skates; `at` = { footL, footR, legL, legR, sy } joints to ride on (shafts at the ankle in the lower leg's frame), else placed by hand under `par`
+function skPair(par, sx, sy, sz, at) {
+  if (at) {
+    const fg = skGeo(sx, sy, sz, 'foot'), sg = skGeo(sx, sy, sz, 'shaft'), L = new THREE.Mesh(fg, skMat), R = new THREE.Mesh(fg, skMat), parts = [L, R];
+    L.rotation.y = R.rotation.y = Math.PI;   // the 15-cube body faces -Z in its joints' frames
+    at.footL.add(L); at.footR.add(R);
+    for (const [leg, foot] of [[at.legL, at.footL], [at.legR, at.footR]]) { const m = new THREE.Mesh(sg, skMat); m.rotation.y = Math.PI; if (leg) { m.position.copy(foot.position); leg.add(m); } else foot.add(m); parts.push(m); }
+    return { L, R, parts, at: true };
+  }
+  const low = par === scene, L = skWhole(sx, sy, sz, low), R = skWhole(sx, sy, sz, low); par.add(L); par.add(R); return { L, R, parts: [L, R], at: false };   // your own pair: no high tops (they would block the view down)
 }
 function skDrop(P) {   // the pair shrinks away where it is (no particles), then is removed
   if (!P) return; SK.fly.push({ P, t: 0.3 });
 }
+const skBeamGeo = (function () { const g = new THREE.CylinderGeometry(0.62, 0.85, 2.6, 20, 1, true); g.translate(0, 1.3, 0); const p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = 1 - p.getY(i) / 2.6; c[i * 3] = k; c[i * 3 + 1] = k * 0.8; c[i * 3 + 2] = k * 0.25; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; })();
+const skBeamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 const skRingGeo = new THREE.RingGeometry(0.75, 0.95, 24), skRingMat = new THREE.MeshBasicMaterial({ color: 0xffc21f, transparent: true, opacity: 0.55, depthWrite: false });
 
 // ---- the Arena: skate spots (180° symmetric) and two kickers (low wedges in RAMPS: walkable, their back is a wall)
@@ -28880,9 +28947,10 @@ function skBuild() {
   for (const [x, z] of SK_SPOTS) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const ring = new THREE.Mesh(skRingGeo, skRingMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
-    const b = new THREE.Group(); b.position.y = 0.75; b.scale.setScalar(1.7); g.add(b);
-    const P = skPair(b, ...SK_STD); P.L.position.set(0.16, 0, 0); P.R.position.set(-0.16, 0, 0.06); P.L.rotation.z = 0.12; P.R.rotation.z = -0.12;
-    g.visible = false; scene.add(g); SK.spots.push({ x, z, g, b, ring, cd: 0, by: null, ph: SK.spots.length * 1.7 });
+    const b = new THREE.Group(); b.position.y = 0.75; b.scale.setScalar(2.1); g.add(b);   // the pair in the sketch's hero pose, spinning
+    const P = skPair(b, ...SK_STD); P.L.position.set(0.15, 0, -0.06); P.R.position.set(-0.15, 0.02, 0.08); P.L.rotation.set(0, 0.25, 0.08); P.R.rotation.set(0, 0.25, -0.06);
+    const beam = new THREE.Mesh(skBeamGeo, skBeamMat); beam.position.y = 0.02; g.add(beam);   // a soft golden column: «grab me» from afar
+    g.visible = false; scene.add(g); SK.spots.push({ x, z, g, b, ring, beam, cd: 0, by: null, ph: SK.spots.length * 1.7 });
   }
   const L = 3.0, H = 0.9, Wd = 2.6;
   for (const [x0, z, s] of SK_KICK) {
@@ -28903,7 +28971,7 @@ function skMapOn(on) {   // skates and kickers show only where they are allowed
 function skNearFree(p, r) { for (const S of SK.spots) if (S.cd <= 0 && !S.by && Math.abs(p.y) < 1.2 && Math.hypot(p.x - S.x, p.z - S.z) < r) return S; return null; }
 function skBotPair(b) {   // on the foot joints of a 15-cube body; other bodies get a pair under the group
   const B = b.gobBones, K = b.blkBuilt && b.blkBuilt.k;
-  if (B && B.footL && B.footR && K) return skPair(null, K.sx, K.sy, K.sz, [B.footL, B.footR]);
+  if (B && B.footL && B.footR && K) return skPair(null, K.sx, K.sy, K.sz, { footL: B.footL, footR: B.footR, legL: B.legLo, legR: B.legRo });
   const P = skPair(b.g, ...SK_STD); P.L.position.set(0.17, 0.12, 0); P.R.position.set(-0.17, 0.12, 0); P.L.rotation.y = P.R.rotation.y = Math.PI; return P;
 }
 function skTake(S, who) {
@@ -29028,10 +29096,18 @@ function skBot(b, mx, mz, speed, dt, sees) {
   s = Math.min(s, C.cap); b.vx = dx * s; b.vz = dz * s;
   return true;
 }
+const skQ = new THREE.Quaternion(), skQ2 = new THREE.Quaternion(), skUp = new THREE.Vector3(0, 1, 0), skV = new THREE.Vector3();
 function skBotAnim(b, dt, moved) {
   const vx = b.vx, vz = b.vz, k = SK_CFG.stride, cd = Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z); b.vx = vx * k; b.vz = vz * k;
   try { if (b.gob) gobAnimate(b, dt, moved * k, cd); else animateBlocky(b, dt, moved > 1.5, Math.max(0.6, moved * k / 4)); } finally { b.vx = vx; b.vz = vz; }
   b.g.position.y += SK_CFG.deck;
+  const P = b.skM; if (P && P.at) {   // keep both skates level with the floor (the foot cubes may tip in the stride; the wheels must not dig in)
+    b.g.updateMatrixWorld(true); skQ.setFromAxisAngle(skUp, b.g.rotation.y + Math.PI);
+    for (const m of [P.L, P.R]) { m.parent.getWorldQuaternion(skQ2); m.quaternion.copy(skQ2.invert().multiply(skQ)); }
+    const K = b.blkBuilt && b.blkBuilt.k;
+    if (K && b.onGround) {   // glue the lower skate's wheels to the floor (the run cycle bobs the hips up and down)
+      P.L.parent.getWorldPosition(skV); let low = skV.y; P.R.parent.getWorldPosition(skV); low = Math.min(low, skV.y) - 0.3 * K.sy - SK_DROP;
+      b.g.position.y += Math.max(-0.12, Math.min(0.12, b.pos.y - low)); } }
   const s = Math.hypot(vx, vz); if (s > 1) b.skDir = Math.atan2(-vz, vx);
 }
 
@@ -29041,13 +29117,13 @@ function skTick(dt, prevY) {
   const live = skAllowed() && matchOver <= 0;
   if (live !== SK.live) { SK.live = live; skMapOn(live); if (!live) skClear(); }
   for (let i = SK.fly.length - 1; i >= 0; i--) { const f = SK.fly[i]; f.t -= dt; const k = Math.max(0.01, f.t / 0.3);
-    for (const m of [f.P.L, f.P.R]) { m.scale.setScalar(k); m.rotation.x -= dt * 2; }
-    if (f.t <= 0) { for (const m of [f.P.L, f.P.R]) if (m.parent) m.parent.remove(m); SK.fly.splice(i, 1); } }
+    for (const m of f.P.parts) m.scale.setScalar(k);
+    if (f.t <= 0) { for (const m of f.P.parts) if (m.parent) m.parent.remove(m); SK.fly.splice(i, 1); } }
   if (!SK.live) return;
   const now = performance.now() * 0.001;
   for (const S of SK.spots) {
     if (S.cd > 0 && (S.cd -= dt) <= 0) { S.cd = 0; S.g.visible = true; }
-    if (S.g.visible) { S.b.rotation.y = now * 1.6 + S.ph; S.b.position.y = 0.6 + Math.sin(now * 2.2 + S.ph) * 0.08; S.ring.material.opacity = 0.4 + 0.2 * Math.sin(now * 3 + S.ph); }
+    if (S.g.visible) { S.b.rotation.y = now * 1.6 + S.ph; S.b.position.y = 0.6 + Math.sin(now * 2.2 + S.ph) * 0.08; S.ring.material.opacity = 0.4 + 0.2 * Math.sin(now * 3 + S.ph); S.beam.scale.set(1, 0.9 + 0.1 * Math.sin(now * 2 + S.ph), 1); }
   }
   for (const b of bots) if (b.skT > 0 && b.dead > 0) skEndBot(b); else if (b.dead > 0 && b.skGo) { if (b.skGo.by === b) b.skGo.by = null; b.skGo = null; }
   if (SK.t > 0) {
@@ -29059,7 +29135,7 @@ function skTick(dt, prevY) {
     const v = player.vel, s = Math.hypot(v.x, v.z); if (s > 1) SK.dir = Math.atan2(-v.z, v.x);
     const fx = Math.cos(SK.dir), fz = -Math.sin(SK.dir), g = player.onGround;
     SK.strideK += ((g && SK.push ? 1 : 0) - SK.strideK) * Math.min(1, dt * 6); SK.ph += dt * (2.2 + s * 0.25) * SK.strideK;
-    const a = Math.sin(SK.ph) * 0.24 * SK.strideK, w = 0.14 + 0.05 * SK.strideK, y = player.pos.y + 0.255 + (g ? 0 : 0.12), ry = Math.atan2(fx, fz);
+    const a = Math.sin(SK.ph) * 0.24 * SK.strideK, w = 0.14 + 0.05 * SK.strideK, y = player.pos.y + 0.12 + SK_DROP + (g ? 0 : 0.12), ry = Math.atan2(fx, fz);
     SK.me.L.position.set(player.pos.x - fz * w + fx * a, y + Math.max(0, -a) * 0.25, player.pos.z + fx * w + fz * a);
     SK.me.R.position.set(player.pos.x + fz * w - fx * a, y + Math.max(0, a) * 0.25, player.pos.z - fx * w - fz * a);
     SK.me.L.rotation.set(0, ry + 0.12 * SK.strideK, 0); SK.me.R.rotation.set(0, ry - 0.12 * SK.strideK, 0);
@@ -29067,7 +29143,7 @@ function skTick(dt, prevY) {
   skAfter(dt, prevY);
 }
 function skClear() {
-  const off = P => { if (P) for (const m of [P.L, P.R]) if (m.parent) m.parent.remove(m); };
+  const off = P => { if (P) for (const m of P.parts) if (m.parent) m.parent.remove(m); };
   off(SK.me); SK.me = null; SK.t = 0; SK.lean = 0; SK.fromPad = false; SK.lip = false;
   try { for (const b of bots) { b.skT = 0; off(b.skM); b.skM = null; b.skGo = null; } } catch (e) {}
   for (const f of SK.fly) off(f.P); SK.fly.length = 0;
