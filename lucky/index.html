@@ -28807,9 +28807,10 @@ function batModel() {   // ~0.95 m maple bat: dark grip, light barrel, rounded e
   const grip = new THREE.MeshMatcapMaterial({ color: 0xffffff, map: tt, matcap: matcapTex('gloss') });
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
   // Ivan 3.12 18:37 «потолще… основание такое, но вот расходится, чтобы у нее конец был побольше»: thin handle, barrel flares to a fat end
-  const prof = [[0.036, 0.26], [0.039, 0.36], [0.047, 0.48], [0.062, 0.6], [0.082, 0.72], [0.102, 0.84], [0.116, 0.94], [0.12, 0.99]].map(([r, y]) => new THREE.Vector2(r, y));
-  const barrel = new THREE.Mesh(new THREE.LatheGeometry(prof, 18), wood); b.add(barrel);
-  const top = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap); top.position.y = 0.99; top.scale.y = 0.42; b.add(top);
+  // Ivan 4.12 09:54 «чуть более круглую верхушку… будто сильно срезана»: the barrel itself closes in a full wooden dome (no darker flat cap)
+  const prof = [[0.036, 0.26], [0.039, 0.36], [0.047, 0.48], [0.062, 0.6], [0.082, 0.72], [0.102, 0.84], [0.115, 0.92], [0.12, 0.97]];
+  for (let i = 1; i <= 8; i++) { const a = i / 8 * Math.PI / 2; prof.push([Math.max(0.0005, 0.12 * Math.cos(a)), 0.97 + 0.105 * Math.sin(a)]); }
+  const barrel = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18), wood); b.add(barrel);
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.037, 0.32, 14), grip); handle.position.y = 0.13; b.add(handle);
   const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.05, 14), cap); knob.position.y = -0.04; b.add(knob);
   b.rotation.set(-0.2, -0.3, 0.5); b.position.set(0.26, -0.33, 0.05); b.scale.setScalar(0.82);   // over the right hand, tip short of the crosshair
@@ -28829,7 +28830,7 @@ function batStart(from) {
   if (LK.batOn) { LK.batT = LK_CFG.batT; stamp('БИТА!', 'gold', 'bat', { small: true }); return true; }
   LK.batOn = true; LK.batT = LK_CFG.batT; LK.prevW = W && W.id !== 'sword' ? wIdx : (LK.prevW >= 0 ? LK.prevW : lastW);
   batLook(true); LK.sw = true; try { if (W && W.id === 'sword') { updWbar(); updAmmo(); } else switchWeapon(i, true); } finally { LK.sw = false; }
-  stamp('БИТА!', 'gold', 'bat', {}); banner('БИТА: БЕГИ И ОТБИВАЙ!', 'gold'); sfx('equip', 0.9); try { vib(30); } catch (e) {}
+  stamp('БИТА!', 'gold', 'bat', {}); banner('БИТА: БЕГИ И ОТБИВАЙ!', 'lkw'); sfx('equip', 0.9); try { vib(30); } catch (e) {}
   lkLog('bat', { from }); lkTel('bat_take_' + from);
   return true;
 }
@@ -28897,7 +28898,7 @@ function batSwing() {
 function batStrike() {
   if (!LK.batOn || deadT > 0) return;
   swingDir = -swingDir; sfx('w_sword', 0.9, 0.72);
-  try { slashMat.color.setHex(0xffd23f); slashMat.opacity = 0.9; slash.rotation.z = -Math.PI / 2 + 0.25; slash.scale.set(1, 1, 1); } catch (e) {}
+  try { slashMat.color.setHex(0xffffff); slashMat.opacity = 0.9; slash.rotation.z = -Math.PI / 2 + 0.25; slash.scale.set(1, 1, 1); } catch (e) {}
   noise = { x: player.pos.x, z: player.pos.z, t: performance.now() * 0.001 };
   camera.getWorldDirection(camFwd); const fx = camFwd.x, fz = camFwd.z, fl = Math.hypot(fx, fz) || 1, R = LK_CFG.batReach;
   let hit = false, near = null, nearD = 8;
@@ -28980,7 +28981,7 @@ function lkCubeBurst(b, from, n0) {
       }
     }
   }
-  try { burstAt(tmpV.set(b.pos.x, b.pos.y + 1.2, b.pos.z), 0xffd23f, 18, 9, 0.18); camKick = Math.max(camKick, 0.3); sfx('thump', 1, 0.6); } catch (e) {}
+  try { burstAt(tmpV.set(b.pos.x, b.pos.y + 1.2, b.pos.z), 0xffffff, 18, 9, 0.18); camKick = Math.max(camKick, 0.3); sfx('thump', 1, 0.6); } catch (e) {}
   lkLog('cubes', { who: b.name, n: made });
 }
 
@@ -29000,7 +29001,7 @@ function batDrop() {
   B.y = gcGround(sp[0], sp[1], 40); B.p.set(sp[0], B.y, sp[1]); B.st = 'ground'; LK.batN++;
   B.g.visible = B.beam.visible = B.ring.visible = true; B.ring.position.set(sp[0], B.y + 0.07, sp[1]);
   B.beam.scale.set(1, 16, 1); B.beam.position.set(sp[0], B.y + 8, sp[1]);
-  burstAt(tmpV.set(sp[0], B.y + 1, sp[1]), 0xffd23f, 16, 5); lkLog('batDrop', { x: Math.round(sp[0]), z: Math.round(sp[1]) });
+  burstAt(tmpV.set(sp[0], B.y + 1, sp[1]), 0xffffff, 16, 5); lkLog('batDrop', { x: Math.round(sp[0]), z: Math.round(sp[1]) });
 }
 function batPickHide() { const B = LK.bat; if (!B) return; B.st = 'idle'; B.g.visible = B.beam.visible = B.ring.visible = false; }
 function batPickTick(dt) {
@@ -29067,7 +29068,7 @@ function lkTick(dt) {
 (function () {
   ICONS.s_lucky = FXI.clover; ICONS.s_bat = BAT_IMG; ICONS.s_bomb = FXI.grenade; ICONS.s_lkheal = FXI.heart;
   const css = document.createElement('style'); css.id = 'lkCss';
-  css.textContent = `.lkbat span { color: #ffd23f; } .lkbat.low span { color: #ff5d5d; }`;
+  css.textContent = `.lkbat span { color: #fff; } #banner.lkw { color: #fff; }`;   // Ivan 4.12 09:54 «белым, а не желтым все»
   document.head.appendChild(css);
   // +30% speed with the bat (a shared multiplier hook on the run speed: other pickups add their own key)
   window.__fxSpdK = window.__fxSpdK || {};
