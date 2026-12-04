@@ -7043,6 +7043,7 @@ const __bodyKids = new Set(document.body.children), __headKids = new Set(documen
 const requestAnimationFrame = f => window.requestAnimationFrame(t => { if (window.__fxGen === __G) f(t); });
 const setTimeout = (f, ms, ...a) => window.setTimeout(() => { if (window.__fxGen === __G) f(...a); }, ms);
 const setInterval = (f, ms, ...a) => { const id = window.setInterval(() => { if (window.__fxGen === __G) f(...a); else window.clearInterval(id); }, ms); return id; };   // q44a
+const MutationObserver = class extends window.MutationObserver { constructor(cb) { super(cb); const me = this; __LS.push([{ removeEventListener() { me.disconnect(); } }]); } };   // q136: observers retire with the instance
 function __on(t, type, f, o) { t.addEventListener(type, f, o); __LS.push([t, type, f, o]); }
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -23712,6 +23713,7 @@ html:root body #decInfo .dib, html:root body #kfInfo .dib { background: var(--mi
 const __mine = [...document.body.children].filter(e => !__bodyKids.has(e)).concat([...document.head.children].filter(e => !__headKids.has(e)));
 window.__fxKill = function () {   // retire this instance: nothing of it runs, listens or holds the GPU after this
   window.__fxGen++;
+  for (const k of ['__ar6', '__bk3', '__dk3', '__ds3', '__house', '__rm3', '__fxLO', '__loReal', '__loBlock', '__loAct', 'gsBuildTP', '__fxLucky', '__fxLuckyCfg', '__fxSkate', '__fxSkateCfg', '__fxSpdK', '__fxSpdMul']) { try { delete window[k]; } catch (e) {} }   // q136: handles that pinned the retired instance
   __LS.forEach(([t, ty, f, o]) => { try { t.removeEventListener(ty, f, o); } catch (e) {} }); __LS.length = 0;
   __mine.forEach(e => { try { e.remove(); } catch (er) {} });
   for (const k in sfxBuf) if (sfxBuf[k] === null) delete sfxBuf[k];   // decodes cut short by closing the audio start again
@@ -30631,6 +30633,7 @@ function skClear() {
 })();
 // ===== ROLLER SKATES (end) =====
 
+try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}   // q136: late patch elements retire with the instance
 frame();
 })();
 </script>
