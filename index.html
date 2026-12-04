@@ -23804,7 +23804,7 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
     const lg = box($('mLogo')), lv = box($('mLvl')), wl = box($('mWal')), gap = 10 * k;
     const T = Math.max(lg.bottom, lv.bottom, wl.bottom) + gap, L = Math.max(lg.left, 8 * k), R = Math.min(wl.right, VW - 8 * k);
     const sbv = parseFloat(getComputedStyle(lbx).getPropertyValue('--sb')) || 14, BOT = VH - Math.max(10, Math.min(24, sbv)) * k;
-    SWD = Math.round(Math.min(140, Math.max(128, (R - L) / k * 0.17))); const sw = SWD * k, cl = L + sw + gap * 1.2, CW = R - cl;   /* patch57s takes the same column width through __lobSide */
+    SWD = Math.round(Math.min(152, Math.max(136, (R - L) / k * 0.18)));   /* patch87zx: a little wider (Ivan 04.12) */ const sw = SWD * k, cl = L + sw + gap * 1.2, CW = R - cl;   /* patch57s takes the same column width through __lobSide */
     if (cur !== 'match') {
       place(back, L, T, sw, 44 * k);
       if (cur === 'set') { setSegSync(); const n = Math.max(1, sseg.children.length), bh = Math.max(30 * k, Math.min(46 * k, (BOT - T - 52 * k) / n));
@@ -27801,6 +27801,12 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   __on(window, 'resize', kick); __on(window, 'orientationchange', kick);
   try { document.fonts && document.fonts.ready.then(kick); } catch (e) {}
   kick(); window.__v87zw = { fit };
+})();
+
+
+(() => {   /* patch87zx: arena cards without rim/shadow; lobby side margins = the gap above the logo letters (Ivan 04.12) */
+  const st = document.createElement('style'); st.id = 'v87zx'; st.textContent = "html:root body:is(#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx, body) #lobby .lbox { --sl: max(calc(var(--st, 12px) + 6px), calc(env(safe-area-inset-left, 0px) / var(--kl, 1))) !important; --sr: max(calc(var(--st, 12px) + 6px), calc(env(safe-area-inset-right, 0px) / var(--kl, 1))) !important; }\nhtml:root body:is(#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx, body) #lobby #mapBtns .map { border: 0 !important; box-shadow: none !important; outline: 0 !important; }\nhtml:root body:is(#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx, body) #lobby #mapBtns .map:is(:hover, :focus, :focus-visible, :active) { border: 0 !important; box-shadow: none !important; }\nhtml:root body:is(#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx#v87zx, body) #lobby #mapBtns .map.rnd87 .im { border: 0 !important; box-shadow: none !important; }\n"; document.head.appendChild(st);
+  try { requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); } catch (e) {}
 })();
 
 // ===== OPPONENT COINS (begin) =====
