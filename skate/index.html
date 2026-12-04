@@ -15019,7 +15019,7 @@ function botShoot(b, dist, moving) {
   const pSpeed = Math.hypot(player.vel.x, player.vel.z);
   let chance = 0.5 * b.skill + Math.min(0.22, (b.seeT - b.react) * 0.12) - dist * (w === 'sniper' ? 0.004 : 0.009) - pSpeed * 0.022
     - (player.onGround ? 0 : 0.12 * DD.airK) - (slideT > 0 ? 0.15 * DD.airK : 0) - (moving ? 0.07 : 0) - (b.onGround ? 0 : 0.2) + (w === 'shotgun' && dist < 8 ? 0.25 : 0);
-  chance += rvHitP(b) + wlAcc(b, dist) + (SK && SK.t > 0 ? SK_CFG.botHit : 0) - (b.skT > 0 ? SK_CFG.botAcc : 0);   /* patch_skate */ chance = Math.max(0.08, Math.min(w === 'sniper' ? 0.75 : 0.85, chance));
+  chance += rvHitP(b) + wlAcc(b, dist) + (SK ? skHitK() : 0) - (b.skT > 0 ? SK_CFG.botAcc : 0);   /* patch_skate */ chance = Math.max(0.08, Math.min(w === 'sniper' ? 0.75 : 0.85, chance));
   const hit = Math.random() < chance;
   b.gunG.localToWorld(muzzleB.set(0, b.muzY != null ? b.muzY : 0.02, b.muzZ || -0.62));
   aimP.set(player.pos.x, player.pos.y + 1.3, player.pos.z);
@@ -28789,7 +28789,7 @@ try { ICONS.s_roller = 'data:image/webp;base64,UklGRmJGAABXRUJQVlA4WAoAAAAQAAAAv
 // A pickup on the Arena, not permanent transport: grab a pair of roller skates and for SK_CFG.dur seconds you roll: faster than
 //   running, with inertia (you coast when you let go of the stick, turn at a limited rate, the stick pulled against the motion
 //   brakes), downhill on the stairs speeds you up, uphill slows you, two kickers (low wedges) throw you into the air, a jump pad
-//   keeps its speed after the landing. You can shoot, but the spread is wider (SK_CFG.spread) and the crosshair shows it.
+//   keeps its speed after the landing. You shoot as accurately as running, opponents miss you more at speed, and rolling into one fast rams him (SK_CFG.ram*).
 //   Opponents grab skates too. When the time is up the skates shrink away from the feet; the spot gets a new pair after SK_CFG.respawn s.
 // Look: a low-poly quad roller skate like Ivan's Figma icon (blue boot over the foot cube, yellow collar and sole, silver plate, two trucks of blue wheels; one draw call each, vertex colours on the game's toon
 //   ramp) on each foot joint of the 15-cube body, so the skates follow the legs; while rolling the body plays its own walk/run cycle
@@ -28804,19 +28804,22 @@ var SK_CFG = {
   coast: 1.4,     // m/s² lost while rolling with the stick released
   over: 2.6,      // m/s² lost above vmax (after a pad or a slope)
   cap: 19,        // m/s never more than this on the ground
-  turn: 3.0,      // rad/s you turn towards the stick
+  turn: 6.0,      // rad/s you turn towards the stick (was 3: Ivan 4.12 15:59 the drift made the game harder, not easier)
   brake: 15,      // m/s² with the stick against the motion
   air: 1.0,       // steering in the air
   slope: 0.8,     // share of the height energy a slope gives or takes
   pop: 2.4,       // m/s up when you leave a kicker's lip
   padBoost: 1.2,  // landing from a jump pad: at least vmax x this
-  spread: 1.8,    // your shots spread this much wider while rolling
+  spread: 1.0,    // your shots spread x this while rolling (was 1.8; now as accurate as running)
   respawn: 20,    // s until a taken spot gets a new pair
   grabR: 1.3,     // m to pick a pair up
   botK: 1.5,      // an opponent rolls at its walking speed x this
   botVmax: 11,    // m/s cap for opponents
   botAcc: 0.12,   // opponents hit less often while rolling
-  botHit: 0.1,    // ... and you are an easier target on skates (your speed already makes you hard to hit)
+  botHit: -0.2,   // ... and opponents miss you more: their hit chance on you, at full speed (scaled by your speed)
+  ram: 7,         // m/s: rolling into an opponent this fast knocks him away and hurts
+  ramDmg: 35,     // damage at ram speed, +4 per m/s above it
+  ramPush: 9,     // m/s the opponent flies off
   seek: 16,       // m an idle opponent detours for a free pair
   seekers: 2,     // opponents heading for a pair at once
   deck: 0.19,     // m the wheels lift the body (= SK_DROP)
@@ -29060,6 +29063,22 @@ function skKickAt(p, r) {   // the kicker under the feet (its upper half), or nu
   return null;
 }
 function skSpread() { return SK.t > 0 ? SK_CFG.spread : 1; }
+function skHitK() { if (!(SK.t > 0)) return 0; const s = Math.hypot(player.vel.x, player.vel.z); return SK_CFG.botHit * Math.min(1, s / SK_CFG.vmax); }
+// ---- the ram (Ivan 4.12 15:59 «нужно давать ещё какое-то преимущество с коньками»): roll into an opponent fast and he flies off, hurt
+function skRam(dt) {
+  const v = player.vel, s = Math.hypot(v.x, v.z); if (s < SK_CFG.ram) return;
+  for (const b of bots) {
+    if (b.dead > 0 || (b.ramCd = Math.max(0, (b.ramCd || 0) - dt)) > 0) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz);
+    if (d > player.r + 0.75 || Math.abs(b.pos.y - player.pos.y) > 1.6 || (dx * v.x + dz * v.z) < 0.3 * d * s) continue;   // in front of you, close
+    if (typeof mdMate === 'function' && mdMate(b)) continue;
+    b.ramCd = 0.8; const ux = v.x / s, uz = v.z / s, dmg = Math.round(SK_CFG.ramDmg + 4 * (s - SK_CFG.ram));
+    damageBot(b, dmg, false, new THREE.Vector3(b.pos.x, b.pos.y + 1.1, b.pos.z), { kind: 'sword' });
+    b.vx = (b.vx || 0) + ux * SK_CFG.ramPush; b.vz = (b.vz || 0) + uz * SK_CFG.ramPush; b.vy = Math.max(b.vy || 0, 4); b.onGround = false; b.padT = 0.25;
+    v.x *= 0.8; v.z *= 0.8; camKick = Math.max(camKick, 0.12); sfx('land', 0.8, 0.7); vib(30);
+    SK.rams = (SK.rams || 0) + 1; SK.log.push({ ev: 'ram', who: b.name, dmg });
+  }
+}
 
 // ---- opponents: grab skates on the way or detour to a near free pair; roll with inertia; slow strides of their own walk/run cycle
 function skBot(b, mx, mz, speed, dt, sees) {
@@ -29128,6 +29147,7 @@ function skTick(dt, prevY) {
   if (SK.t > 0) {
     if (deadT > 0) skEndMe('dead');
     else if ((SK.t -= dt) <= 0) skEndMe('time');
+    else try { skRam(dt); } catch (e) { console.error(e); }
   }
   if (deadT <= 0 && player.onGround) { const S = skNearFree(player.pos, SK_CFG.grabR); if (S) skTake(S, player); }
   if (SK.t > 0 && SK.me) {   // your feet: side by side, striding while you push, tucked together in the air
