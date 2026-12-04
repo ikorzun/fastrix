@@ -28830,6 +28830,50 @@ function dthAbandon(how) {
 function dthQuit() { dthAbandon('menu'); }
 __on(window, 'pagehide', () => { if (pauseOpen && !document.body.classList.contains('playing')) dthAbandon('left_paused'); });
 
+// ===== OPPONENT JUMP CALM (begin) =====
+// Ivan 2026-12-03 23:52: «боты слишком много и часто прыгают, нужно сделать чуть меньше».
+// Opponents keep every jump they NEED (stuck on a ledge, a planned wall bounce, a long jump out of a slide, hopping the laser)
+// but the "for show" jumps get rarer and are spaced out:
+//  - a voluntary ground jump (random strafe hop, roam hop, flee hop) happens only now and then (keep) and needs a pause since the last one (gap s, by level);
+//  - jumpy (the per-opponent taste for super/double jumps) is scaled by cfg.jumpyK, so fun supers and air doubles drop too;
+//  - "for fun" wall bounces in a fight are thinned by cfg.seekKeep.
+// Glue (patch_jumps.py): wraps bmSpawn and bmPlan by name (outermost bmPlan wrapper, after the wall jump module). No anchor edits.
+const JMP = { on: true, cfg: { gap: [3, 5], gapLvl: 0.6, keep: 0.5, keepLvl: 0.2, jumpyK: 0.55, seekKeep: 0.55, needStuck: 0.3 },
+  stat: { asked: 0, kept: 0, cut: 0, need: 0, seekCut: 0 } };
+function jmpLvl(b) { return typeof pkLvl === 'function' ? pkLvl(b) : (typeof diff === 'number' ? diff : 0.4); }
+{
+  const sp0 = bmSpawn;
+  bmSpawn = function (b) {
+    const r = sp0.apply(this, arguments);
+    try { const M = b.bm; if (M && JMP.on && !M.jmpK) { M.jumpy *= JMP.cfg.jumpyK; M.jmpK = 1; } } catch (e) {}
+    return r;
+  };
+  const plan1 = bmPlan;
+  bmPlan = function (b, dt, now, sees, fo, dist, toP, mx, mz, speed, wantJump) {
+    const W0 = b.bm && b.bm.wj, seek0 = W0 ? W0.seekT : 0;
+    const O = plan1.apply(this, arguments);
+    if (!JMP.on || !O || b.dead > 0) return O;
+    b.jmpCd = (b.jmpCd || 0) - dt;
+    const M = b.bm, W = M && M.wj, C = JMP.cfg;
+    // a wall bounce planned this very frame (seekT went from 0 to > 0): thin the ones that are only for show
+    let seekNew = W && W.seekT > 0 && seek0 <= 0;
+    if (seekNew && b.stuckT <= C.needStuck && b.mode !== 'flee' && Math.random() > C.seekKeep) { W.seekT = 0; O.jump = false; JMP.stat.seekCut++; seekNew = false; }
+    if (!O.jump || !b.onGround) return O;
+    JMP.stat.asked++;
+    // jumps that are needed always go
+    if (b.stuckT > C.needStuck || seekNew || (W && W.seekT > 0) || b.ljT === 1 || b.padGoal && M && M.padGo) { JMP.stat.need++; b.jmpCd = Math.max(b.jmpCd, 0.6); return O; }
+    if (b.jmpCd > 0) { O.jump = false; JMP.stat.cut++; return O; }
+    // only some of the wished hops happen, then a pause until the next one: a stronger opponent hops a little more often
+    const L = Math.max(0, Math.min(1, jmpLvl(b)));
+    if (Math.random() > C.keep + C.keepLvl * L) { O.jump = false; JMP.stat.cut++; return O; }
+    b.jmpCd = (C.gap[0] + Math.random() * (C.gap[1] - C.gap[0])) * (1 - C.gapLvl * 0.5 * L) * (b.mode === 'flee' ? 0.7 : 1);
+    JMP.stat.kept++;
+    return O;
+  };
+}
+window.fxJumps = JMP;
+// ===== OPPONENT JUMP CALM (end) =====
+
 frame();
 })();
 </script>
