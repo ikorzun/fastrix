@@ -28840,12 +28840,12 @@ function skAllowed() {   // may skates be on the map in this match
 // ---- one roller skate, rebuilt from the ChatGPT sketch (sketch/sketch1.png; Ivan 3.12 23:49 «попробуй ChatGPT … эскиз, потом в 3D»):
 // a chunky retro quad skate in the colours of his Figma icon: royal-blue high-top boot with a darker toe cap and heel, a big yellow
 // star on each side, yellow welt, collar, tongue and laces with a bow, chrome plate, trucks with springs, fat faceted blue wheels with
-// white hubs, a yellow toe stop. Origin = the ankle joint, +Z = toes, the foot cube's bottom 0.3·sy below. Two pieces so the boot can
+// white hubs (wheels yellow and no toe stop since 4.12). Origin = the ankle joint, +Z = toes, the foot cube's bottom 0.3·sy below. Two pieces so the boot can
 // follow a bending leg: 'foot' (everything at and under the ankle) rides the foot joint, 'shaft' (the high top) rides the lower leg.
 // Each piece is one merged geometry with vertex colours (one draw call), cached by body size.
 const skMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex, flatShading: true });
 const skGeos = {};
-const SKC = { blue: 0x1846d2, dark: 0x0f2c92, yel: 0xf2a900, yel2: 0xb87400, chrome: 0xe2e7ef, steel: 0x98a1b0, spring: 0x353a46, wheel: 0x1a4be0, hub: 0xf6f7fb };
+const SKC = { blue: 0x1846d2, dark: 0x0f2c92, yel: 0xf2a900, yel2: 0xb87400, chrome: 0xe2e7ef, steel: 0x98a1b0, spring: 0x353a46, wheel: 0xffb400, hub: 0xf6f7fb };
 const SK_WR = 0.093, SK_DROP = 0.19;   // wheel radius; the wheels' bottom below the foot cube's bottom (= how much the body is lifted)
 function skStarShape(R, r) { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? sh.lineTo(Math.cos(a) * q, Math.sin(a) * q) : sh.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return sh; }
 function skGeo(sx, sy, sz, piece) {
@@ -28897,8 +28897,7 @@ function skGeo(sx, sy, sz, piece) {
         put(new THREE.CylinderGeometry(SK_WR * 0.4, SK_WR * 0.4, ww + 0.014, 10), SKC.hub, x, yw, z, 0, 0, Math.PI / 2);
       }
     }
-    // the toe stop: a fat tapered yellow plug angled forward under the toe, just clear of the floor
-    put(new THREE.CylinderGeometry(0.04, 0.054, 0.1, 8), SKC.yel, 0, y0 - SK_DROP + 0.075, zc + Lb * 0.47, 0.45);
+    // no toe stop (Ivan 4.12 09:52: «убери впереди на носке вот эту жёлтую пипку»)
   } else {
     // the high top over the lower leg: blue shaft, yellow tongue with laces and a bow in front, an open yellow collar, a dark back tab
     put(rbox(WS, SH - 0.05, D, 0.05), SKC.blue, 0, (SH - 0.05) / 2, zs);
@@ -28917,7 +28916,7 @@ function skGeo(sx, sy, sz, piece) {
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeBoundingSphere(); return skGeos[key] = G;
 }
-const SK_STD = [0.4, 0.4, 0.4];   // a stock body (studs 0.4 m): your own skates and the pickup
+const SK_STD = [0.4, 0.4, 0.4], SK_HOVER = 0.68;   // a stock body (studs 0.4 m): your own skates and the pickup
 // one skate as a group (foot piece + shaft on top), for your own feet and the pickup
 function skWhole(sx, sy, sz, low) { const g = new THREE.Group(); g.add(new THREE.Mesh(skGeo(sx, sy, sz, 'foot'), skMat)); if (!low) g.add(new THREE.Mesh(skGeo(sx, sy, sz, 'shaft'), skMat)); return g; }
 // two skates; `at` = { footL, footR, legL, legR, sy } joints to ride on (shafts at the ankle in the lower leg's frame), else placed by hand under `par`
@@ -28947,8 +28946,8 @@ function skBuild() {
   for (const [x, z] of SK_SPOTS) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const ring = new THREE.Mesh(skRingGeo, skRingMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
-    const b = new THREE.Group(); b.position.y = 0.75; b.scale.setScalar(2.1); g.add(b);   // the pair in the sketch's hero pose, spinning
-    const P = skPair(b, ...SK_STD); P.L.position.set(0.15, 0, -0.06); P.R.position.set(-0.15, 0.02, 0.08); P.L.rotation.set(0, 0.25, 0.08); P.R.rotation.set(0, 0.25, -0.06);
+    const b = new THREE.Group(); b.position.y = SK_HOVER; b.scale.setScalar(1.47); g.add(b);   // ONE skate (Ivan 4.12: a pair was too big; 30 % smaller), spinning
+    const one = skWhole(...SK_STD); one.position.set(0, 0.04, -0.12); one.rotation.set(-0.12, 0, 0.1); b.add(one);   // centred on its middle, slight hero tilt
     const beam = new THREE.Mesh(skBeamGeo, skBeamMat); beam.position.y = 0.02; g.add(beam);   // a soft golden column: «grab me» from afar
     g.visible = false; scene.add(g); SK.spots.push({ x, z, g, b, ring, beam, cd: 0, by: null, ph: SK.spots.length * 1.7 });
   }
@@ -29123,7 +29122,7 @@ function skTick(dt, prevY) {
   const now = performance.now() * 0.001;
   for (const S of SK.spots) {
     if (S.cd > 0 && (S.cd -= dt) <= 0) { S.cd = 0; S.g.visible = true; }
-    if (S.g.visible) { S.b.rotation.y = now * 1.6 + S.ph; S.b.position.y = 0.6 + Math.sin(now * 2.2 + S.ph) * 0.08; S.ring.material.opacity = 0.4 + 0.2 * Math.sin(now * 3 + S.ph); S.beam.scale.set(1, 0.9 + 0.1 * Math.sin(now * 2 + S.ph), 1); }
+    if (S.g.visible) { S.b.rotation.y = now * 1.6 + S.ph; S.b.position.y = SK_HOVER + Math.sin(now * 2.2 + S.ph) * 0.08; S.ring.material.opacity = 0.4 + 0.2 * Math.sin(now * 3 + S.ph); S.beam.scale.set(1, 0.9 + 0.1 * Math.sin(now * 2 + S.ph), 1); }
   }
   for (const b of bots) if (b.skT > 0 && b.dead > 0) skEndBot(b); else if (b.dead > 0 && b.skGo) { if (b.skGo.by === b) b.skGo.by = null; b.skGo = null; }
   if (SK.t > 0) {
