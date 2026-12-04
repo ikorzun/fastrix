@@ -28662,15 +28662,15 @@ function wtTick(dt) {
 // Offline only (online both players must see the same map), never in the Ladder (fixed guns per rung) or a newcomer's first match.
 var LK_CFG = {
   blocks: 2, first: 20, respawn: 30, gap: 9,
-  batFirst: 45, batEvery: 60, batT: 20, batSpd: 1.3, batDmg: 50, batKick: 15, batUp: 7.5, batReach: 3.6, batMag: 7, batCone: 0.55,
+  batAt: [110, 300], batT: 15, batSpd: 1.3, batDmg: 9999, batKick: 15, batUp: 7.5, batReach: 3.6, batMag: 7, batCone: 0.55,
   bombFuse: 2.2, coins: [30, 60], stag: 6,
-  w: { bat: 20, coins: 22, power: 18, heal: 12, bomb: 18 }
+  w: { bat: 0, coins: 26, power: 22, heal: 14, bomb: 20 }
 };
-var LK = { swT: -1, swHit: true, blocks: [], bat: null, batOn: false, batT: 0, prevW: -1, total: 0, batWait: 0, n: 0, log: [], bombs: [], hudK: '', swName: '', swIcon: '' };
+var LK = { swT: -1, swHit: true, blocks: [], bat: null, batOn: false, batT: 0, prevW: -1, total: 0, batWait: 0, batN: 0, n: 0, log: [], bombs: [], hudK: '', swName: '', swIcon: '' };
 LK.page = window.__fxLucky === true || /\/lucky\//.test(location.pathname) || /[?&]lucky=1/.test(location.search);
 (function () { try { const q = new URLSearchParams(location.search), n = k => { const v = parseFloat(q.get(k)); return isFinite(v) && v >= 0 ? v : null; };
-  if (n('lkfirst') != null) LK_CFG.first = n('lkfirst'); if (n('batfirst') != null) LK_CFG.batFirst = n('batfirst');
-  if (LK.page) { if (n('lkfirst') == null) LK_CFG.first = 4; LK_CFG.stag = 2; if (n('batfirst') == null) LK_CFG.batFirst = 8; } } catch (e) {} })();
+  if (n('lkfirst') != null) LK_CFG.first = n('lkfirst'); if (n('batfirst') != null) LK_CFG.batAt = [n('batfirst'), n('batfirst') + 50];
+  if (LK.page) { if (n('lkfirst') == null) LK_CFG.first = 4; LK_CFG.stag = 2; if (n('batfirst') == null) LK_CFG.batAt = [8, 50]; } } catch (e) {} })();
 
 function lkOn() {
   try { if (document.body.classList.contains('fxNetOn')) return false; } catch (e) {}
@@ -28905,9 +28905,9 @@ function batStrike() {
     if (b.dead > 0 || (typeof mdMate === 'function' && mdMate(b))) continue;
     const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, dy = b.pos.y - player.pos.y, d = Math.hypot(dx, dz) || 0.01;
     if (Math.abs(dy) > 2.2) continue; const dot = (dx * fx + dz * fz) / (fl * d);
-    if ((d < R && dot > 0.3) || (b === LK.swTgt && d < R + 1.4)) {   // the magnet target is hit for sure once in reach
+    if ((d < R && dot > 0.3) || (b === LK.swTgt && d < R + 2)) {   // the magnet target is hit for sure once in reach (a slow frame can cut the lunge short)
       hit = true; const k = d > 0.05 ? [dx / d, dz / d] : [fx / fl, fz / fl];
-      damageBot(b, LK_CFG.batDmg, false, swV.set(b.pos.x, b.pos.y + 1.3, b.pos.z), { kind: 'sword' });
+      LK.cubeB = b; LK.cubeFrom = player.pos.clone(); try { damageBot(b, LK_CFG.batDmg, false, swV.set(b.pos.x, b.pos.y + 1.3, b.pos.z), { kind: 'sword' }); } finally { LK.cubeB = null; }
       if (b.dead <= 0) batFling(b, k[0], k[1]);
       lkLog('smash', { who: b.name, dead: b.dead > 0 });
     } else if (dot > 0.85 && d < nearD) { near = b; nearD = d; }
@@ -28915,6 +28915,73 @@ function batStrike() {
   if (!hit && near && !LK.swTgt) { player.vel.x += fx / fl * 12; player.vel.z += fz / fl * 12; }
   LK.swTgt = null;
   if (hit) { camKick = Math.max(camKick, 0.2); sfx('thump', 1, 0.75); sfx('hit', 0.9, 0.6); try { vib(25); } catch (e) {} }
+}
+
+// one hit kills and smashes the opponent into small cubes (Ivan 3.12 23:51 «разночить соперника в мелкие кубики»):
+// the game's own death pieces (the 15 body blocks, or the avatar limbs) are hidden and each is cut into a grid of little cubes
+// that keep its colours (read from the skin texture under each cell) and fly away from the hitter (game debris: bounce, shrink, gone on respawn)
+var lkCubeGeo = null, lkCubeMat = {}, lkImgD = new WeakMap(), lkCV = null, lkCC = null;
+function lkImgData(img) {
+  if (!img || !img.width) return null; let d = lkImgD.get(img); if (d !== undefined) return d;
+  try { const w = Math.min(256, img.width), h = Math.min(256, img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const x = cv.getContext('2d'); x.drawImage(img, 0, 0, w, h); d = { w, h, px: x.getImageData(0, 0, w, h).data }; } catch (e) { d = null; }
+  lkImgD.set(img, d); return d;
+}
+// colour samples of a mesh: one per triangle (local centroid + texture colour × vertex colour × material colour)
+function lkSamples(o) {
+  const g = o.geometry, P = g && g.attributes.position; if (!P) return [];
+  if (g.userData.lkS) return g.userData.lkS;
+  const mat = Array.isArray(o.material) ? o.material[0] : o.material, U = g.attributes.uv, C = mat && mat.vertexColors ? g.attributes.color : null;
+  const D = mat && mat.map && U ? lkImgData(mat.map.image) : null, flip = !(mat && mat.map && mat.map.flipY === false), base = mat && mat.color ? mat.color : new THREE.Color(1, 1, 1);
+  const I = g.index, n = I ? I.count : P.count, out = [];
+  for (let t = 0; t + 2 < n; t += 3) {
+    const ix = [0, 1, 2].map(k => I ? I.getX(t + k) : t + k);
+    let x = 0, y = 0, z = 0, u = 0, v = 0, r = 1, gg = 1, bb = 1;
+    for (const i of ix) { x += P.getX(i) / 3; y += P.getY(i) / 3; z += P.getZ(i) / 3; if (U) { u += U.getX(i) / 3; v += U.getY(i) / 3; } }
+    if (D) { const px = Math.max(0, Math.min(D.w - 1, Math.floor((u - Math.floor(u)) * D.w))), fv = v - Math.floor(v), py = Math.max(0, Math.min(D.h - 1, Math.floor((flip ? 1 - fv : fv) * D.h))), q = (py * D.w + px) * 4;
+      if (D.px[q + 3] < 100) continue; r = D.px[q] / 255; gg = D.px[q + 1] / 255; bb = D.px[q + 2] / 255; }
+    if (C) { r *= C.getX(ix[0]); gg *= C.getY(ix[0]); bb *= C.getZ(ix[0]); }
+    out.push([x, y, z, r * base.r, gg * base.g, bb * base.b]);
+  }
+  g.userData.lkS = out; return out;
+}
+function lkCubeMatFor(r, g, b, like) {
+  const q = v => Math.round(Math.max(0, Math.min(1, v)) * 15), key = (q(r) << 8) | (q(g) << 4) | q(b);
+  if (!lkCubeMat[key]) { const c = new THREE.Color(q(r) / 15, q(g) / 15, q(b) / 15);
+    lkCubeMat[key] = like && like.gradientMap ? new THREE.MeshToonMaterial({ color: c, gradientMap: like.gradientMap }) : new THREE.MeshLambertMaterial({ color: c }); }
+  return lkCubeMat[key];
+}
+function lkCubeBurst(b, from, n0) {
+  if (typeof debris === 'undefined') return;
+  if (!lkCubeGeo) { lkCubeGeo = new THREE.BoxGeometry(1, 1, 1); lkCV = new THREE.Vector3(); lkCC = new THREE.Vector3(); }
+  let dx = b.pos.x - from.x, dz = b.pos.z - from.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  const fresh = debris.slice(n0 || 0).filter(e => e.owner === b), gunLast = !b.limbs && !!(b.gunG && b.gunG.children[0]);
+  if (gunLast && fresh.length) fresh.pop();   // the gun just drops
+  const wq = new THREE.Quaternion(), ws = new THREE.Vector3(), wp = new THREE.Vector3(), CELL = 0.15, CAP = 170; let made = 0;
+  for (const e of fresh) {
+    const meshes = []; e.m.updateMatrixWorld(true); e.m.traverse(o => { if (o.isMesh && o.visible !== false && o.geometry && o.geometry.attributes.position) meshes.push(o); });
+    if (!meshes.length) continue; if (e.tmp && e.m.parent) e.m.parent.remove(e.m); else e.m.visible = false;   // a removed block piece also leaves the game's block physics
+    for (const o of meshes) {
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bx = g.boundingBox; if (bx.isEmpty()) continue;
+      o.matrixWorld.decompose(wp, wq, ws); const sz = bx.getSize(lkCV), S = lkSamples(o), mat0 = Array.isArray(o.material) ? o.material[0] : o.material;
+      const N = [0, 1, 2].map(a => Math.max(1, Math.min(3, Math.round(Math.abs(sz.getComponent(a) * ws.getComponent(a)) / CELL))));
+      const cl = [sz.x / N[0], sz.y / N[1], sz.z / N[2]], cw = Math.min(...cl.map((c, a) => Math.abs(c * ws.getComponent(a)))) * 0.94;
+      for (let i = 0; i < N[0]; i++) for (let j = 0; j < N[1]; j++) for (let k = 0; k < N[2]; k++) {
+        if (made >= CAP) break;
+        lkCC.set(bx.min.x + cl[0] * (i + 0.5), bx.min.y + cl[1] * (j + 0.5), bx.min.z + cl[2] * (k + 0.5));
+        let best = null, bd = 1e9; for (const s of S) { const d = (s[0] - lkCC.x) ** 2 + (s[1] - lkCC.y) ** 2 + (s[2] - lkCC.z) ** 2; if (d < bd) { bd = d; best = s; } }
+        const col = best ? best.slice(3) : (b.color ? [b.color.r, b.color.g, b.color.b] : [1, 0.35, 0.3]);
+        const m = new THREE.Mesh(lkCubeGeo, lkCubeMatFor(col[0], col[1], col[2], mat0));
+        m.position.copy(lkCC).applyMatrix4(o.matrixWorld); m.quaternion.copy(wq); m.scale.setScalar(cw); scene.add(m); if (typeof markClean === 'function') markClean(m);
+        const sp = 4 + Math.random() * 7;
+        debris.push({ m, tmp: true, sw: m.scale.clone(), owner: b, rest: false,
+          v: new THREE.Vector3(dx * sp + (Math.random() - .5) * 7, 3 + Math.random() * 6, dz * sp + (Math.random() - .5) * 7),
+          w: new THREE.Vector3((Math.random() - .5) * 20, (Math.random() - .5) * 20, (Math.random() - .5) * 20) }); made++;
+      }
+    }
+  }
+  try { burstAt(tmpV.set(b.pos.x, b.pos.y + 1.2, b.pos.z), 0xffd23f, 18, 9, 0.18); camKick = Math.max(camKick, 0.3); sfx('thump', 1, 0.6); } catch (e) {}
+  lkLog('cubes', { who: b.name, n: made });
 }
 
 // ---- the bat on the map: spinning in a light beam, take it by running into it
@@ -28930,7 +28997,7 @@ function batPickInit() {
 }
 function batDrop() {
   const B = LK.bat, sp = lkFreeSpot(); if (!sp) { LK.batWait = 3; return; }
-  B.y = gcGround(sp[0], sp[1], 40); B.p.set(sp[0], B.y, sp[1]); B.st = 'ground';
+  B.y = gcGround(sp[0], sp[1], 40); B.p.set(sp[0], B.y, sp[1]); B.st = 'ground'; LK.batN++;
   B.g.visible = B.beam.visible = B.ring.visible = true; B.ring.position.set(sp[0], B.y + 0.07, sp[1]);
   B.beam.scale.set(1, 16, 1); B.beam.position.set(sp[0], B.y + 8, sp[1]);
   burstAt(tmpV.set(sp[0], B.y + 1, sp[1]), 0xffd23f, 16, 5); lkLog('batDrop', { x: Math.round(sp[0]), z: Math.round(sp[1]) });
@@ -28940,14 +29007,15 @@ function batPickTick(dt) {
   const B = LK.bat; if (!B) return;
   if (B.st === 'idle') {
     if (LK.batOn) return;
-    const el = LK.total - matchT; if (el < LK_CFG.batFirst || matchT < 25) return;
+    // a couple of times per match (Ivan 3.12 23:51 «пару раз за матч»): at fixed points of the match, never in the last 25 s
+    const el = LK.total - matchT, at = LK_CFG.batAt[LK.batN]; if (at == null || el < at || matchT < 25) return;
     if ((LK.batWait -= dt) <= 0) batDrop(); return;
   }
   const now = performance.now() * 0.001;
   B.spin.rotation.y += dt * 2.2; B.g.position.set(B.p.x, B.y + 1.25 + Math.sin(now * 3) * 0.12, B.p.z);
   const k = 1 + (now * 1.4 % 1) * 0.5; B.ring.scale.set(k, k, 1); B.ring.material.opacity = 0.75 * (1.5 - k) * 2; B.beam.material.opacity = 0.24 + Math.sin(now * 4) * 0.06;
   const pd = Math.hypot(player.pos.x - B.p.x, player.pos.z - B.p.z), py = player.pos.y - B.y;
-  if (deadT <= 0 && pd < 1.9 && py > -1 && py < 2.8 && !lkCarryLg() && batStart('map')) { batPickHide(); LK.batWait = LK_CFG.batEvery; }
+  if (deadT <= 0 && pd < 1.9 && py > -1 && py < 2.8 && !lkCarryLg() && batStart('map')) { batPickHide(); LK.batWait = 0; }
 }
 
 // ---- HUD: a plate in the game's own power-up list on the left, under health (Ivan 3.12 18:37 «слева, а не по центру»)
@@ -28965,7 +29033,7 @@ function lkHud() {
 function lkReset() {
   if (LK.batOn) batEnd('reset');
   for (const b of LK.blocks) { b.st = 'off'; b.t = b.k * LK_CFG.stag; lkHide(b); }
-  batPickHide(); LK.batWait = 0; LK.total = 0; LK.n = 0; LK.log = []; lkBombsClear();
+  batPickHide(); LK.batWait = 0; LK.batN = 0; LK.total = 0; LK.n = 0; LK.log = []; lkBombsClear();
   for (const b of bots) { b.lkSpin = 0; if (b.g) { b.g.rotation.x = 0; b.g.rotation.z = 0; } }
 }
 function lkTick(dt) {
@@ -29010,6 +29078,7 @@ function lkTick(dt) {
   // no gun swaps while the bat is in hand (it is the only weapon for 20 s)
   const sw0 = switchWeapon; switchWeapon = function (i, quiet) { try { if (LK.batOn && !LK.sw && WEAPONS[i] && WEAPONS[i].id !== 'sword') return; } catch (e) {} return sw0.apply(this, arguments); };
   if (typeof afTarget === 'function') { const af0 = afTarget; afTarget = function () { try { if (LK.batOn && W && W.id === 'sword') return batFindTarget(); } catch (e) {} return af0.apply(this, arguments); }; }
+  const bb0 = burstBot; burstBot = function (b, kind, from) { const n0 = typeof debris !== 'undefined' ? debris.length : 0, r = bb0.apply(this, arguments); try { if (LK.cubeB === b) lkCubeBurst(b, LK.cubeFrom || player.pos, n0); } catch (e) { console.error('[bat cubes]', e); } return r; };
   const ss0 = swordSwing; swordSwing = function () { if (LK.batOn) { try { return batSwing(); } catch (e) { console.error('[bat]', e); } } return ss0.apply(this, arguments); };
   const bn0 = banner; banner = function (text, cls) { if (lkBoomNow && text === 'СВОЯ ГРАНАТА РАНИЛА!') text = 'БОМБА РАНИЛА!'; return bn0.call(this, text, cls); };
   const up0 = updatePower; updatePower = function () { const r = up0.apply(this, arguments); try { lkHud(); } catch (e) {} return r; };
