@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v128+bbeff26', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v129+bbeff26', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -203,7 +203,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v128+bbeff26' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v129+bbeff26' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -1541,8 +1541,8 @@ html.rot90 #rotate { display: none !important; }
   #hurtDir .hb { left: 0; right: 0; bottom: 0; height: 30vh; background: linear-gradient(0deg, rgba(255,36,58,.9), rgba(255,36,58,.3) 40%, rgba(255,36,58,0)); }
   #hurtDir .arc { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
   #hurtDir .arc svg { position: absolute; left: -60px; top: -150px; width: 120px; height: 40px; overflow: visible; }
-  #hurtDir .arc path { fill: none; stroke: var(--ds-color-ink); stroke-width: 16; stroke-linecap: round; }
-  #hurtDir .arc path.in { stroke: #ff3b4e; stroke-width: 9; }
+  #hurtDir .arc path { fill: none; stroke: none; stroke-width: 0; stroke-linecap: round; }   /* patch129t: no navy under-stroke */
+  #hurtDir .arc path.in { stroke: #ff3b4e; stroke-width: 11; }
   /* right-mouse aim: small crosshair; sniper: full scope */
   #cross.ads { transform: scale(.6) !important; }
   #scope { inset: 0; display: none; z-index: 2;
@@ -12357,10 +12357,10 @@ function losBuild() {
 
 // ----- bullet bStreaks: a bright head with a fading tail that flies from the muzzle to the hit point
 const STREAK_N = 72;
-function streakTex() {   // a toon capsule: navy ink edge, white core (tinted per shot), fading tail on the left, round head on the right
+function streakTex() {   // a capsule: white core (tinted per shot), no ink edge (patch129t, Ivan 3.12 23:55), fading tail on the left, round head on the right
   const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d');
   const cap = (pad, col) => { g.fillStyle = col; g.beginPath(); const r = 16 - pad; g.moveTo(40, 16 - r * 0.35); g.lineTo(256 - 16, 16 - r); g.arc(256 - 16, 16, r, -Math.PI / 2, Math.PI / 2); g.lineTo(40, 16 + r * 0.35); g.closePath(); g.fill(); };
-  cap(1, '#1b1036'); cap(6, '#ffffff');
+  cap(4, '#ffffff');   /* patch129t: no navy edge */
   g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 256, 0);
   gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 32);
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return t;
