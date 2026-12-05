@@ -204,10 +204,13 @@
     const E = B.EVENT_NAME;
     if (!bridgeHooked) {
       bridgeHooked = true;
-      M.on(E.MULTIPLAYER_STATE_CHANGED, s => { if (!M.roomId) NET.state = 'связь: ' + s; });
-      M.on(E.MULTIPLAYER_MESSAGE_RECEIVED, m => { if (T && T.bridge) onMsg({ type: m.type, data: m.data, from: m.from }); });
-      M.on(E.MULTIPLAYER_PLAYER_LEFT, p => { const q = NET.peers.get(p.id); if (q) removePeer(q); });
-      M.on(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q); });
+      // bridge.multiplayer lives for the whole page: each handler retires with this arena (__LS, emptied by __fxKill),
+      // or every arena switch would keep the old arena alive and answering room messages (review v145: +25 MB a switch)
+      const mpOn = (ev, f) => { M.on(ev, f); if (typeof __LS !== 'undefined') __LS.push([{ removeEventListener() { try { M.off(ev, f); } catch (e) {} } }]); };
+      mpOn(E.MULTIPLAYER_STATE_CHANGED, s => { if (!M.roomId) NET.state = 'связь: ' + s; });
+      mpOn(E.MULTIPLAYER_MESSAGE_RECEIVED, m => { if (T && T.bridge) onMsg({ type: m.type, data: m.data, from: m.from }); });
+      mpOn(E.MULTIPLAYER_PLAYER_LEFT, p => { const q = NET.peers.get(p.id); if (q) removePeer(q); });
+      mpOn(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q); });
     }
     const t = { bridge: true, id: null, gone: false,
       send(type, data, to) { if (!M.roomId || t.gone) return; try { M.send(type, data, to ? { to } : undefined); } catch (e) {} },
@@ -221,7 +224,7 @@
   }
   function openRoom() { if (!T) { T = LOCAL ? localTransport() : bridgeTransport(); if (T) since = Date.now(); } return T; }
   function leaveRoom() { if (T) { try { T.leave(); } catch (e) {} T = null; } NET.room = null; }
-  addEventListener('pagehide', () => leaveRoom());
+  (typeof __on === 'function' ? __on : (t, y, f) => t.addEventListener(y, f))(window, 'pagehide', () => leaveRoom());   // retires with the arena
 
   // ----- peers -----
   function peerFor(id, name) {
