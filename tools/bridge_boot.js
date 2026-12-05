@@ -63,13 +63,17 @@
   var T = window.__fxT = (function () {
     var t0 = performance.now(), VER = '__FX_VER__', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
-    var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
+    // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
+    // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
+    // switch (review v145: +25 MB, 22 scenes instead of 11). The deaths are merged here instead, through window.__fxDth.
+    var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0, __dth: 1 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
     function dev() { try { var B = window.bridge; return String((B && B.device && B.device.type) || ''); } catch (e) { return ''; } }
     function ctx() { var o = {}; try { o = api.ctx() || {}; } catch (e) {} o.device = dev(); o.game_version = VER; return o; }
     function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
     function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
-    api.send = function (name, data) { send(name, merge(ctx(), data || {})); };
+    function dth(d) { try { var f = window.__fxDth; if (typeof f !== 'function') return; var x = f(d.how) || {}; for (var k in x) if (!(k in d)) d[k] = x[k]; } catch (e) {} }
+    api.send = function (name, data) { data = data || {}; if (name === 'match_abandoned') dth(data); send(name, merge(ctx(), data)); };
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
@@ -118,6 +122,7 @@
       api.n++; if (telReady) { tel.ms = (tel.ms | 0) + 1; telSave(); }
       if (api.match && !api.match.end) api.send('match_abandoned', { how: 'restart', sec: Math.round((Date.now() - api.match.t) / 1000), match_n: api.match.n });
       api.match = { t: Date.now(), n: api.n, end: false };
+      try { if (typeof window.__fxDthReset === 'function') window.__fxDthReset(); } catch (e) {}   // deaths count per match
       if (telReady && tel.ms === 1) api.step('match1_started'); if (telReady && tel.ms === 2) api.step('match2_started');
       return api.n;
     };
