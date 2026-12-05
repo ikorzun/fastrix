@@ -31028,39 +31028,78 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
 })();
 // ===== STATIC MERGE (end) =====
 
+// ===== KILL COINS -30% (patch_gore r4, Ivan 5.12 23:15 «визуально надо количество монет чуть-чуть уменьшить, когда они рассыпаются… много процентов на 30»)
+// Every mode, outside the splat mode span: a kill throws about 30% fewer coin pieces, the value stays. The value of each skipped piece
+// rides on a piece that flies (o.xv) and is paid in collect(), so purse, chain, quests and telemetry see the same total as before.
+{ const sp0 = spawnLoot, dl0 = dropLoot, co0 = collect; let thin = null;
+  spawnLoot = function (type) {
+    if (thin && type === 'coin') { thin.acc += 0.3;
+      if (thin.acc >= 1 && thin.got.length) { thin.acc -= 1; const t = thin.got[(Math.random() * thin.got.length) | 0]; t.xv = (t.xv || 0) + thin.bv; lastLoot = null; return; } }
+    const r = sp0.apply(this, arguments);
+    if (type === 'coin' && lastLoot) { lastLoot.xv = 0; if (thin) thin.got.push(lastLoot); }
+    return r; };
+  dropLoot = function (b) { thin = { acc: 0, got: [], bv: b && b.val > 1 ? b.val : 1 }; try { return dl0.apply(this, arguments); } finally { thin = null; } };
+  collect = function (u) { const x = u && u.type === 'coin' ? (u.xv | 0) : 0; if (!x) return co0.apply(this, arguments);
+    const v0 = u.val; u.val = (v0 || 1) + x; u.xv = 0; try { return co0.apply(this, arguments); } finally { u.val = v0; } };
+}
+
 /*FX_GORE{*/
+/*FX_BLOOD{*/
 // ===== BLOOD MODE 18+ (patch_gore, Ivan 5.12 21:02 «ужасно кровавый режим… только в настройках… только 18+… следы на 5-10 секунд») =====
 // Off by default; on only by the Settings switch (with an 18+ confirm). When on: a knocked-out opponent's body cubes turn into meat cubes,
 // blood sprays on every hit and kill, flying pieces drip, blood pools and splats lie on the floor for 6-9 s and fade, the screen gets
 // blood drops when you are hit hard. Cosmetic and local only, so online matches show it too (nothing goes over the network).
 // Shop kill effects (kf_*) keep playing: they only get the blood spray and the pool, the meat cubes belong to the default Shatter.
 // Budget per quality tier (GCAP): floor splats 52 / 34 / 18, blood drops and meat bits scaled, the voxel system (TQ.pk) thins them further.
+/*}FX_BLOOD*/
+// ===== SPLAT MODE (patch_gore) =====
+// One module, two looks. Blood (Playgama, Pages): the variant below inside the blood spans. Goo (build.py --goo green|purple, Ivan 5.12 22:40
+// «замени кровь другой жидкостью, зеленой или фиолетовой»): the build cuts the blood spans, so GV_B is null and the goo look takes over:
+// green or purple slime, jelly cubes, no age gate, its own Settings row and countdown words.
 const GORE_EN = !(window.__i18n && window.__i18n.lang === 'ru');
-const GT = GORE_EN ? { row: 'Blood & gore', h: 'Blood & gore is for 18+ only', s: 'Lots of blood and meat. Turn it on only if you are 18 or older.', yes: 'I am 18+, turn on', no: 'Cancel' }
-  : { row: 'Кровь', h: 'Кровь: только 18+', s: 'Много крови и мяса. Включай, только если тебе 18 или больше.', yes: 'Мне 18+, включить', no: 'Отмена' };
-const GORE = { on: false, dec: [], tr: [], scrT: 0 };
-try { const v = localStorage.getItem('arenaGore'); GORE.on = v === '1' || (v === null && /\/gore\//.test(location.pathname)); } catch (e) {}   // the /gore/ review page starts with it on
+const GV_B = [/*FX_BLOOD{*/{ goo: false, key: 'arenaGore', rev: /\/gore\//, def: false, ev: ['gore_on', 'gore_off'], pill: '18+', gate: true,
+  T: GORE_EN ? { row: 'Blood & gore', h: 'Blood & gore is for 18+ only', s: 'Lots of blood and meat. Turn it on only if you are 18 or older.', yes: 'I am 18+, turn on', no: 'Cancel' }
+    : { row: 'Кровь', h: 'Кровь: только 18+', s: 'Много крови и мяса. Включай, только если тебе 18 или больше.', yes: 'Мне 18+, включить', no: 'Отмена' },
+  go: GORE_EN ? ["Let's blood!", 'Paint it red!', 'Ketchup time!', 'Splat party!'] : ['Кровь рекой!', 'Красим в красный!', 'Время кетчупа!', 'Брызги, вперёд!'],
+  drop: [0x9e0b12, 0xc4121c, 0x6e050b, 0xd81c26], bit: [0xc2323c, 0xe07a7a, 0x8c1a22, 0xf1c6b4], hot: [0xffffff, 0xffd24a],
+  meat: [['#b3141f', 4, 3], ['#9a0f19', 2, 5], ['#c0202b', 7, 2]], grain: ['#d9434d', '#e8656c'], fat: '#f3d3c4', dark: '#5e0309', emis: 0x1a0000,
+  splat: ['#7a0610', '#a50d17'], glint: '#c8222c', acc: '#e5323d', cd: '#e3121f' }/*}FX_BLOOD*/][0] || null;
+// goo colour: build.py --goo purple rewrites the word in the marker below
+const GOO_COL = /*FX_GOOCOL*/'green';
+const GV = GV_B || (() => { const P = GOO_COL === 'purple'
+  ? ['#5a1796', '#7a2cc0', '#c99bff', '#a04cf0', 0x8a2be2, 0xa64cf0, 0x5e1a9e, 0xc27cff, 0x14001f, '#6b20b0', '#8e3fd6', '#d9b8ff', '#3b0b66']
+  : ['#1f7a14', '#33a51e', '#a8f57a', '#3fcf22', 0x3fbf2a, 0x5fe03a, 0x2a8f1c, 0x8cf05a, 0x001a04, '#2c9418', '#49c22a', '#c9ff9e', '#145a0c'];
+  return { goo: true, key: 'arenaGoo', rev: null, def: true, ev: ['goo_on', 'goo_off'], pill: '', gate: false,
+    T: GORE_EN ? { row: 'Slime splash' } : { row: 'Слизь' },
+    go: GORE_EN ? ["Let's slime!", 'Goo time!', 'Splat party!', 'Slime it!'] : ['Слизь, вперёд!', 'Время слизи!', 'Брызги, вперёд!', 'Шлёп!'],
+    drop: [P[4], P[5], P[6], P[7]], bit: [P[5], P[7], P[6], P[4]], hot: [0xffffff, 0xffd24a],
+    meat: [[P[9], 4, 3], [P[0], 2, 5], [P[10], 7, 2]], grain: [P[3], P[2]], fat: P[11], dark: P[12], emis: P[8],
+    splat: [P[0], P[1]], glint: P[2], acc: P[3], cd: P[3] }; })();
+const GT = GV.T;
+const GORE = { on: false, dec: [], tr: [], cd: [], scrT: 0 };
+try { const v = localStorage.getItem(GV.key); GORE.on = v === '1' || (v === null && (GV.def || !!(GV.rev && GV.rev.test(location.pathname)))); } catch (e) {}   // the review page starts with it on; goo starts on
 // r2 (Ivan 5.12 22:07 «в 2 раза больше крови после, когда разлетается все»): kill spray, meat bits, floor splats, landing splats and drips doubled
-const GCAP = { high: { dec: 52, drop: 1, bits: 20, land: 10 }, mid: { dec: 34, drop: 0.8, bits: 14, land: 6 }, low: { dec: 18, drop: 0.6, bits: 8, land: 4 } };
+// r4: cdrop = blood drops thrown like the kill coins, cland = how many of them leave a splat where they land
+const GCAP = { high: { dec: 52, drop: 1, bits: 20, land: 10, cdrop: 22, cland: 8 }, mid: { dec: 34, drop: 0.8, bits: 14, land: 6, cdrop: 15, cland: 5 }, low: { dec: 18, drop: 0.6, bits: 8, land: 4, cdrop: 9, cland: 3 } };
 const gCap = () => GCAP[(typeof TQ !== 'undefined' && TQ.tier) || 'high'] || GCAP.high;
-const G_BLOOD = [0x9e0b12, 0xc4121c, 0x6e050b, 0xd81c26], G_MEAT = [0xc2323c, 0xe07a7a, 0x8c1a22, 0xf1c6b4];
+const G_BLOOD = GV.drop, G_MEAT = GV.bit;
 const gPick = a => a[(Math.random() * a.length) | 0];
 let gSeed = 7; const gRnd = () => ((gSeed = (gSeed * 16807) % 2147483647) / 2147483647);
 function gCanvas(n, draw) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
 // ---- meat: 16 px raw-meat faces (red with pink grain, a few fat streaks and dark spots), three cuts so the pieces differ
-const G_MEATM = [['#b3141f', 4, 3], ['#9a0f19', 2, 5], ['#c0202b', 7, 2]].map(([base, fat, dark]) => new THREE.MeshToonMaterial({ gradientMap: typeof gradTex !== 'undefined' ? gradTex : null, emissive: 0x1a0000,
+const G_MEATM = GV.meat.map(([base, fat, dark]) => new THREE.MeshToonMaterial({ gradientMap: typeof gradTex !== 'undefined' ? gradTex : null, emissive: GV.emis,
   map: gCanvas(16, (x, n) => { x.fillStyle = base; x.fillRect(0, 0, n, n);
-    for (let i = 0; i < 26; i++) { x.fillStyle = gRnd() < 0.5 ? '#d9434d' : '#e8656c'; x.fillRect((gRnd() * n) | 0, (gRnd() * n) | 0, 1 + ((gRnd() * 3) | 0), 1); }
-    for (let i = 0; i < fat; i++) { x.fillStyle = '#f3d3c4'; const y = (gRnd() * n) | 0, x0 = (gRnd() * n) | 0; x.fillRect(x0, y, 3 + ((gRnd() * 6) | 0), 1); }
-    for (let i = 0; i < dark; i++) { x.fillStyle = '#5e0309'; x.fillRect((gRnd() * n) | 0, (gRnd() * n) | 0, 2, 2); } }) }));
+    for (let i = 0; i < 26; i++) { x.fillStyle = gRnd() < 0.5 ? GV.grain[0] : GV.grain[1]; x.fillRect((gRnd() * n) | 0, (gRnd() * n) | 0, 1 + ((gRnd() * 3) | 0), 1); }
+    for (let i = 0; i < fat; i++) { x.fillStyle = GV.fat; const y = (gRnd() * n) | 0, x0 = (gRnd() * n) | 0; x.fillRect(x0, y, 3 + ((gRnd() * 6) | 0), 1); }
+    for (let i = 0; i < dark; i++) { x.fillStyle = GV.dark; x.fillRect((gRnd() * n) | 0, (gRnd() * n) | 0, 2, 2); } }) }));
 const G_BOX = new THREE.BoxGeometry(1, 1, 1);
 // ---- floor blood: one instanced quad mesh, 56 slots, per-slot alpha; a 32 px two-tone splat drawn with hard pixel edges, no outline
 const G_SPLAT = gCanvas(32, (x, n) => {
   const blob = (cx, cy, r, c) => { x.fillStyle = c; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy <= r * r) x.fillRect(cx + xx, cy + yy, 1, 1); };
-  for (const c of ['#7a0610', '#a50d17']) { const k = c === '#7a0610' ? 0 : 1;
+  for (let k = 0; k < 2; k++) { const c = GV.splat[k];
     blob(16, 16, 9 - k * 2, c); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.4, d = 6 + gRnd() * 4; blob((16 + Math.cos(a) * d) | 0, (16 + Math.sin(a) * d) | 0, 3 - k, c); }
     if (!k) for (let i = 0; i < 9; i++) { const a = gRnd() * 6.283, d = 11 + gRnd() * 4; blob((16 + Math.cos(a) * d) | 0, (16 + Math.sin(a) * d) | 0, gRnd() < 0.4 ? 1 : 0, c); } }
-  x.fillStyle = '#c8222c'; x.fillRect(12, 12, 3, 2); x.fillRect(19, 15, 2, 2);   // a wet glint
+  x.fillStyle = GV.glint; x.fillRect(12, 12, 3, 2); x.fillRect(19, 15, 2, 2);   // a wet glint
 });
 const G_DN = 56, gDecGeo = new THREE.PlaneGeometry(1, 1); gDecGeo.rotateX(-Math.PI / 2);
 const gDecA = new THREE.InstancedBufferAttribute(new Float32Array(G_DN), 1); gDecA.setUsage(THREE.DynamicDrawUsage); gDecGeo.setAttribute('aA', gDecA);
@@ -31091,7 +31130,7 @@ function gDecTick(dt) {
   }
   gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true;
 }
-function gClear() { for (const d of GORE.dec) { gDecIM.setMatrixAt(d.i, gM4.makeScale(0, 0, 0)); gDecA.array[d.i] = 0; } GORE.dec.length = 0; GORE.tr.length = 0; gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true; }
+function gClear() { for (const d of GORE.dec) { gDecIM.setMatrixAt(d.i, gM4.makeScale(0, 0, 0)); gDecA.array[d.i] = 0; } GORE.dec.length = 0; GORE.tr.length = 0; GORE.cd.length = 0; gCdIM.count = 0; gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true; }
 // ---- sprays (the game's voxel cubes: one instanced mesh already in every frame, no new draw calls)
 function gSpray(p, dx, dz, n, sp, up) {
   const f = gCap().drop; n = Math.round(n * f);
@@ -31113,6 +31152,7 @@ function goreKill(b, kind, from, n0) {
   gSplat(b.pos.x, b.pos.y + 0.5, b.pos.z, 2.2 + Math.random() * 0.9);
   for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, d = 0.9 + Math.random() * 0.9; gSplat(b.pos.x + Math.cos(a) * d, b.pos.y + 0.5, b.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); }
   const ns = big ? 6 : 4; for (let k = 1; k <= ns; k++) { const d = 0.9 + k * (big ? 0.6 : 0.45) + Math.random() * 0.5; gSplat(b.pos.x + dx * d + (Math.random() - 0.5) * 0.6, b.pos.y + 0.5, b.pos.z + dz * d + (Math.random() - 0.5) * 0.6, 0.55 + Math.random() * 0.5); }
+  gCoinDrops(b);
   const rig = b.blkBuilt && b.blkBuilt.rigid; if (!rig || typeof BLK_DEB === 'undefined') return;
   let land = gCap().land;   // only the first few pieces to land leave a splat
   for (let i = n0; i < BLK_DEB.length; i++) { const e = BLK_DEB[i]; if (e.owner !== b) continue;
@@ -31130,6 +31170,42 @@ function gTrTick(dt) {
     if (!e.sleep && r.t < 1.8 && (r.nx -= dt) <= 0) { r.nx = 0.025 / f; emit(vox, p.x, p.y, p.z, e.v.x * 0.2, e.v.y * 0.2 - 1, e.v.z * 0.2, gPick(G_BLOOD), 0.6, 22, 0.05 + Math.random() * 0.04); }
   }
 }
+// ---- r4 (Ivan 5.12 23:15 «вот как монеты рассыпаются, вот так вот после убийства все должно рассыпаться еще каплями крови вперемешку с монетами»):
+// drops thrown out of the body exactly like the kill coins (same spread, 22 g, 0.45 bounce, 0.7 slide), so they fly mixed with the coins;
+// a drip trail in flight, a small splat where the first few land, then they shrink away. One instanced mesh, visible (and compiled) only while on.
+const G_CDN = 96, gCdGeo = new THREE.BoxGeometry(1, 1, 1), gCdMat = new THREE.MeshToonMaterial({ gradientMap: typeof gradTex !== 'undefined' ? gradTex : null, emissive: GV.emis });
+const gCdIM = new THREE.InstancedMesh(gCdGeo, gCdMat, G_CDN); gCdIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gCdIM.frustumCulled = false;
+{ const c = new THREE.Color(1, 1, 1); for (let i = 0; i < G_CDN; i++) gCdIM.setColorAt(i, c); }
+gCdIM.count = 0; scene.add(gCdIM); if (typeof markClean === 'function') try { markClean(gCdIM); } catch (e) {}
+gCdIM.visible = GORE.on;
+const gCdC = new THREE.Color();
+function gCoinDrops(b) {
+  if (!GORE.on || !b || !b.pos) return; const cap = gCap(); let ls = cap.cland;
+  for (let k = 0; k < cap.cdrop; k++) { if (GORE.cd.length >= G_CDN) GORE.cd.shift();
+    const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 8;
+    GORE.cd.push({ p: new THREE.Vector3(b.pos.x + (Math.random() - .5) * 0.6, b.pos.y + 1.3, b.pos.z + (Math.random() - .5) * 0.6), v: new THREE.Vector3(Math.cos(a) * sp, 6 + Math.random() * 7, Math.sin(a) * sp),
+      s: 0.2 + Math.random() * 0.16, c: gPick(G_BLOOD), r: Math.random() * 6.283, t: 0, ls: ls-- > 0, landed: false, gone: 0, nx: 0 }); }
+}
+function gCdTick(dt) {
+  const D = GORE.cd; if (!D.length && !gCdIM.count) return;
+  const lk = dt * (typeof worldK === 'number' ? worldK : 1), SS = (typeof S === 'number' ? S : 60) - 1.2, f = gCap().drop;
+  for (let k = D.length - 1; k >= 0; k--) { const d = D[k]; d.t += dt;
+    if (!d.landed) {
+      d.v.y -= 22 * lk; d.p.addScaledVector(d.v, lk); d.r += dt * 9;
+      let fl = 0; try { fl = groundHeightAt(d.p.x, d.p.z, d.p.y, 0.05) + d.s * 0.5; } catch (e) {}
+      if (d.p.y < fl) { d.p.y = fl; if (d.ls) { d.ls = false; gSplat(d.p.x, d.p.y, d.p.z, 0.28 + Math.random() * 0.26); }
+        d.v.y *= -0.45; d.v.x *= 0.7; d.v.z *= 0.7; if (Math.abs(d.v.y) < 1.2) d.landed = true; }
+      if (Math.abs(d.p.x) > SS) { d.p.x = Math.sign(d.p.x) * SS; d.v.x *= -0.5; }
+      if (Math.abs(d.p.z) > SS) { d.p.z = Math.sign(d.p.z) * SS; d.v.z *= -0.5; }
+      if ((d.nx -= dt) <= 0) { d.nx = 0.06 / f; emit(vox, d.p.x, d.p.y, d.p.z, d.v.x * 0.1, d.v.y * 0.1 - 1, d.v.z * 0.1, d.c, 0.45, 22, 0.05 + Math.random() * 0.03); }
+      if (d.t > 3) d.landed = true;
+    } else d.gone += dt;
+    if (d.gone > 0.35) D.splice(k, 1);
+  }
+  for (let i = 0; i < D.length; i++) { const d = D[i], sc = d.s * (d.landed ? Math.max(0, 1 - d.gone / 0.35) : 1);
+    gS.set(sc, sc * (d.landed ? 0.55 : 1), sc); gQ.setFromAxisAngle(gYA, d.r); gCdIM.setMatrixAt(i, gM4.compose(d.p, gQ, gS)); gCdIM.setColorAt(i, gCdC.setHex(d.c)); }
+  gCdIM.count = D.length; gCdIM.instanceMatrix.needsUpdate = true; if (gCdIM.instanceColor) gCdIM.instanceColor.needsUpdate = true;
+}
 // ---- the screen: a few blood drops at the edges when you take a hard hit (DOM, no WebGL), never over the crosshair
 const gScr = document.createElement('div'); gScr.id = 'goreScr';
 gScr.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .15s;';
@@ -31139,7 +31215,7 @@ try { (renderer.domElement.parentNode || document.body).insertBefore(gScr, rende
 function gScrTick(dt) { if (GORE.scrT <= 0) return; GORE.scrT -= dt; const k = Math.max(0, Math.min(1, GORE.scrT / 0.9)); gScr.style.opacity = k.toFixed(2); if (GORE.scrT <= 0) gScr.style.opacity = '0'; }
 // ---- hooks (outermost: after kfx, vfx dissolve, lucky, destructibles)
 // while the knockout burst runs, its white/gold/body-colour cubes come out blood red (kill effects bring their own colours and stay)
-const G_REC = c => (c === 0xffffff || c === 0xffd24a) ? gPick(G_MEAT) : gPick(G_BLOOD);
+const G_REC = c => GV.hot.includes(c) ? gPick(G_MEAT) : gPick(G_BLOOD);
 { const bb = burstBot; burstBot = function (b, kind, from) { const n0 = typeof BLK_DEB !== 'undefined' ? BLK_DEB.length : 0; let r;
     let kfx = false; try { kfx = from === player.pos && typeof kfOnId === 'function' && kfOnId() !== 'kf_shatter'; } catch (e) {}
     if (GORE.on && !kfx) { const ba = burstAt; burstAt = function (p, color, n, speed, size) { return ba.call(this, p, G_REC(color), n, speed, size); }; try { r = bb.apply(this, arguments); } finally { burstAt = ba; } }
@@ -31158,31 +31234,31 @@ const G_REC = c => (c === 0xffffff || c === 0xffd24a) ? gPick(G_MEAT) : gPick(G_
       if (!(was > 0) && deadT > 0) { const p = gP.set(player.pos.x, player.pos.y + 1.1, player.pos.z).clone(); gSpray(p, 0, 0, 100, 5, 5); gBits(p, 0, 0, gCap().bits); gSplat(player.pos.x, player.pos.y + 0.5, player.pos.z, 2.4);
         for (let k = 0; k < 4; k++) { const a = Math.random() * 6.283, d = 1 + Math.random() * 1.4; gSplat(player.pos.x + Math.cos(a) * d, player.pos.y + 0.5, player.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); } }
     } catch (e) {} return r; }; }
-{ const uf = updateFx; updateFx = function (dt) { uf(dt); if (GORE.on || GORE.dec.length || GORE.scrT > 0) try { gDecTick(dt); gTrTick(dt); gScrTick(dt); } catch (e) {} }; }
-// ---- start countdown (Ivan 5.12 22:07 «вместо желтого… кроваво-красным… в самом начале, чтобы понимать, в каком режиме… Let's blood»):
-// with the mode on, 3-2-1 and the go word come out blood red, and the go word is a silly blood line instead of «Let's go!»
-const G_GO = GORE_EN ? ["Let's blood!", 'Paint it red!', 'Ketchup time!', 'Splat party!'] : ['Кровь рекой!', 'Красим в красный!', 'Время кетчупа!', 'Брызги, вперёд!'];
+{ const uf = updateFx; updateFx = function (dt) { uf(dt); if (GORE.on || GORE.dec.length || GORE.cd.length || GORE.scrT > 0) try { gDecTick(dt); gTrTick(dt); gCdTick(dt); gScrTick(dt); } catch (e) {} }; }
+// ---- start countdown (Ivan 5.12 22:07: the countdown in the mode colour from the very start, so you know which mode is on):
+// with the mode on, 3-2-1 and the go word come out in the mode colour, and the go word is one of the variant lines (GV.go)
+const G_GO = GV.go;
 let gGoI = -1;
 if (typeof cdSay === 'function') { const cs = cdSay; cdSay = function (t, go) { const on = GORE.on;
     if (on && go) { gGoI = gGoI < 0 ? 0 : (gGoI + 1 + ((Math.random() * (G_GO.length - 1)) | 0)) % G_GO.length; t = G_GO[gGoI]; }
     const r = cs.call(this, t, go); try { cdB.classList.toggle('gore', on); } catch (e) {} return r; }; }
 { const nm = newMatch; newMatch = function () { try { gClear(); } catch (e) {} return nm.apply(this, arguments); }; }
-// ---- Settings: «Blood & gore [18+]» switch under Graphics, both in the lobby and in the pause; turning it on asks for 18+ once
+// ---- Settings: the mode switch under Graphics, both in the lobby and in the pause; the blood look asks for an age confirm once
 function goreSet(on) {
-  GORE.on = !!on; gDecIM.visible = GORE.on; if (!GORE.on) { gClear(); GORE.scrT = 0; gScr.style.opacity = '0'; }
-  try { store('arenaGore', GORE.on ? '1' : '0'); } catch (e) {}
-  try { if (window.__fxT && typeof window.__fxT.send === 'function') window.__fxT.send('meta_action', { action: GORE.on ? 'gore_on' : 'gore_off' }); } catch (e) {}
+  GORE.on = !!on; gDecIM.visible = GORE.on; gCdIM.visible = GORE.on; if (!GORE.on) { gClear(); GORE.scrT = 0; gScr.style.opacity = '0'; }
+  try { store(GV.key, GORE.on ? '1' : '0'); } catch (e) {}
+  try { if (window.__fxT && typeof window.__fxT.send === 'function') window.__fxT.send('meta_action', { action: GV.ev[GORE.on ? 0 : 1] }); } catch (e) {}
   try { refreshSettings(); } catch (e) {}
 }
-const G_ROW = () => `<div class="trow gore"><span class="grlb">${GT.row}<b class="gr18" translate="no">18+</b></span><button type="button" class="tsw${GORE.on ? '' : ' off'}" data-k="gore" role="switch" aria-checked="${GORE.on}" aria-label="${GT.row} 18+"></button></div>`;
+const G_ROW = () => `<div class="trow gore"><span class="grlb">${GT.row}${GV.pill ? `<b class="gr18" translate="no">${GV.pill}</b>` : ''}</span><button type="button" class="tsw${GORE.on ? '' : ' off'}" data-k="gore" role="switch" aria-checked="${GORE.on}" aria-label="${GT.row}${GV.pill ? ' ' + GV.pill : ''}"></button></div>`;
 { const sh = settingsHTML; settingsHTML = function (inPause) { let h = sh.apply(this, arguments);
     try { const r0 = h.indexOf('class="tcol r"'), e1 = h.lastIndexOf('</div>'), e2 = h.lastIndexOf('</div>', e1 - 1);   // the end of the right column's last group
       if (r0 > 0 && e2 > r0) h = h.slice(0, e2) + G_ROW() + h.slice(e2); } catch (e) {}
     return h; }; }
-function goreAsk() {   // a small dialog over everything (lobby and pause): title, one line, Cancel / I am 18+
+function goreAsk() {   // a small dialog over everything (lobby and pause): title, one line, Cancel / confirm
   let d = document.getElementById('goreAsk'); if (d) d.remove();
   d = document.createElement('div'); d.id = 'goreAsk'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', GT.h);
-  d.innerHTML = `<div class="ga-box"><button type="button" class="ga-x" data-ga="no" aria-label="${GT.no}">${(typeof IC !== 'undefined' && IC.x) || '×'}</button><b class="ga-18" translate="no">18+</b><h4>${GT.h}</h4><p>${GT.s}</p>`
+  d.innerHTML = `<div class="ga-box"><button type="button" class="ga-x" data-ga="no" aria-label="${GT.no}">${(typeof IC !== 'undefined' && IC.x) || '×'}</button><b class="ga-18" translate="no">${GV.pill}</b><h4>${GT.h}</h4><p>${GT.s}</p>`
     + `<div class="ga-r"><button type="button" class="sec" data-ga="no">${GT.no}</button><button type="button" class="pri ga-yes" data-ga="yes">${GT.yes}</button></div></div>`;
   document.body.appendChild(d);
   d.addEventListener('click', e => { const b = e.target.closest('[data-ga]'); if (!b && e.target !== d) return; e.stopPropagation(); const yes = b && b.dataset.ga === 'yes'; d.remove(); try { tap(); } catch (er) {} if (yes) goreSet(true); });
@@ -31190,11 +31266,11 @@ function goreAsk() {   // a small dialog over everything (lobby and pause): titl
   if (!isTouch) { const f = d.querySelector('.sec'); if (f) f.focus({ preventScroll: true }); }
 }
 const goreClick = e => { const t = e.target.closest('.tsw[data-k="gore"]'); if (!t) return; e.stopPropagation(); e.preventDefault(); try { tap(); } catch (er) {}
-  if (GORE.on) goreSet(false); else goreAsk(); };
+  if (GORE.on || !GV.gate) goreSet(!GORE.on); else goreAsk(); };
 { const on = typeof __on === 'function' ? __on : (t, y, f, o) => t.addEventListener(y, f, o); for (const el of [setGrid, pV]) on(el, 'click', goreClick, true); }
 { const st = document.createElement('style'); st.id = 'goreCss'; st.textContent = `
 html:root body :is(#setGrid, #pV) .trow.gore .grlb { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-html:root body :is(#setGrid, #pV) .trow.gore .gr18, html:root body #goreAsk .ga-18 { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 7px; border-radius: 10px; background: #e5323d; color: #fff; font: 800 12px/1 var(--stk, sans-serif); letter-spacing: .02em; border: 0; box-shadow: none; flex: none; }
+html:root body :is(#setGrid, #pV) .trow.gore .gr18, html:root body #goreAsk .ga-18 { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 7px; border-radius: 10px; background: ${GV.acc}; color: #fff; font: 800 12px/1 var(--stk, sans-serif); letter-spacing: .02em; border: 0; box-shadow: none; flex: none; }
 #goreAsk { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: rgba(12,6,28,.55); padding: 16px; }
 #goreAsk .ga-box { position: relative; width: min(420px, 100%); background: rgba(27,16,54,.96); color: #fff; border-radius: 22px; padding: 20px 20px 16px; text-align: left; }
 #goreAsk .ga-x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 18px; border: 0; background: rgba(255,255,255,.12); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
@@ -31205,14 +31281,14 @@ html:root body :is(#setGrid, #pV) .trow.gore .gr18, html:root body #goreAsk .ga-
 #goreAsk .ga-r { display: flex; gap: 10px; }
 #goreAsk .ga-r button { flex: 1 1 0; min-height: 48px; border-radius: 24px; border: 0; font: 800 15px/1.1 var(--stk, sans-serif); cursor: pointer; padding: 0 12px; }
 #goreAsk .ga-r .sec { background: rgba(255,255,255,.14); color: #fff; }
-#goreAsk .ga-r .ga-yes { background: #e5323d; color: #fff; }
-html:root body #cdown b.gore { color: #e3121f; }
+#goreAsk .ga-r .ga-yes { background: ${GV.acc}; color: #fff; }
+html:root body #cdown b.gore { color: ${GV.cd}; }
 html:root body #cdown b.go.gore { font-size: calc(84px * var(--u, 1)); white-space: nowrap; width: max-content; max-width: 94vw; justify-self: center; }
 `; document.head.appendChild(st); }
-window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap, go: () => G_GO };
+window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap, go: () => G_GO, goo: GV.goo, cd: () => GORE.cd.length };
 // an arena switch retires this instance (window.__fxKill): drop the window handle and the GPU bits so nothing pins the old scene
 try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__gore; const a = document.getElementById('goreAsk'); if (a) a.remove(); gScr.remove();
-  gDecGeo.dispose(); gDecMat.dispose(); G_SPLAT.dispose(); G_BOX.dispose(); for (const m of G_MEATM) { m.map.dispose(); m.dispose(); } } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+  gDecGeo.dispose(); gDecMat.dispose(); gCdGeo.dispose(); gCdMat.dispose(); G_SPLAT.dispose(); G_BOX.dispose(); for (const m of G_MEATM) { m.map.dispose(); m.dispose(); } } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 
 /*}FX_GORE*/
 
