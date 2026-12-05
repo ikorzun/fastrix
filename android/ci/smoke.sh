@@ -9,6 +9,8 @@ adb shell settings put global window_animation_scale 0 || true
 adb install -r "$APK" || { echo "SMOKE FAIL install"; exit 1; }
 adb logcat -c
 T0=$(date +%s)
+# the one-time "Viewing full screen" hint would cover the game in the screenshots
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell am start -W -n $PKG/.MainActivity
 READY=0
 for i in $(seq 1 90); do
