@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v139+bbeff26', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v140+bbeff26', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
     function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
@@ -203,7 +203,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v139+bbeff26' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v140+bbeff26' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -27959,6 +27959,7 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
     setv('--zwC', String(C)); setv('--zwW', (Math.floor(w * 10) / 10) + 'px'); setv('--zwH', Math.floor(h) + 'px'); setv('--zwB', bar + 'px');
     setv('--zwGo', go + 'px'); setv('--zwT', tt + 'px'); setv('--zwS', ts + 'px'); setv('--zwBi', (touch ? 4 : 7) + 'px'); setv('--zwGap', gap + 'px'); setv('--zwRn', String(rows));
     setv('--zwGh', (h < 110 ? 34 : 40) + 'px'); setv('--zwGf', (h < 110 ? 20 : 24) + 'px');
+    if (touch) { setv('--zwGo', Math.round(go * 0.7) + 'px'); setv('--zwGh', Math.round((h < 110 ? 34 : 40) * 0.7) + 'px'); setv('--zwGf', Math.round((h < 110 ? 20 : 24) * 0.7) + 'px'); }   /* patch88b: phone title + Play -30% (Ivan 05.12 13:06) */
     tog('zwR', !!rnd); tog('zw87', true);
     if (rnd) strip(rnd, maps);
     /* r3: a title that does not fit left of Play steps down 1 px at a time (min 14 px) instead of touching the button */
@@ -29533,6 +29534,11 @@ body.touch #chRow .chs > .chN { top: 3px; left: auto; right: 4px; }`;
   __on(window, 'resize', kick);
 })();
 
+
+(() => {   /* patch88b: one plate, no ink/white rim around plates, badges and buttons (Ivan 05.12 12:46) */
+  const st = document.createElement('style'); st.id = 'v88b'; st.textContent = "html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .nbLk87::after, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .nbn::after, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .dot::after, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .d87::before, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .d87::after { border-color: transparent !important; box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .sndb.mb::before { box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .nbLk87.sndb::before, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .nbLk87.d87::before { display: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #mLvlN { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .chN { border-color: transparent !important; box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .wcd, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .ecd { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .tact { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .tact:not(.buy):not(.on):not(.lk) { background: #ece7fb !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .skc { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .skc.sel { box-shadow: 0 0 0 3px var(--yel, #ffd23f) !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .skc .swt, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #lobby .skc .chk, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .rar { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .tsw, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) kbd { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .tsw::after { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .av, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) .spark { box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #dead #dRev { border-color: transparent !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #dead #dRev .pr { background: transparent !important; border-color: transparent !important; padding-left: 0 !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #dead #dWait { box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #fxLoad .fl-tip, html:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #fxLoad .fl-map { border-color: transparent !important; box-shadow: none !important; }\nhtml:root body:is(#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b#v88b, body) #arsStage .xhset .sw.on { box-shadow: 0 0 0 3px var(--yel, #ffd23f) !important; }\n"; document.head.appendChild(st);
+})();
+
 /* patch_wanted */
 // ===== WANTED «Розыск» (patch_wanted, thread «Изучить неожиданные события с игроком», 2026-12-02) =====
 // Ivan 2.12 22:56 picked «Розыск лидера» from the research doc (https://claude.ai/artifact/CNfjqpCLHtzjTfMVkJDYLD).
@@ -30852,6 +30858,14 @@ function skClear() {
   const up0 = updatePower; updatePower = function () {
     const r = up0.apply(this, arguments);
     try { const t = performance.now(); if (t - pT > 250) { pT = t; measure(); } pick(); } catch (e) {}
+    return r; };
+})();
+
+
+(() => {   /* patch140d: no hide sign while dead (Ivan 05.12 12:46 «плашка на плашке») */
+  const hh0 = hsHud; hsHud = function (dt) {
+    const r = hh0.apply(this, arguments);
+    try { if (deadT > 0 && hsEl && hsEl.h.classList.contains('on')) { hsEl.h.classList.remove('on'); hsShown = false; } } catch (e) {}
     return r; };
 })();
 
