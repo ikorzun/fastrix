@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Build a Playgama-ready archive from any single-file version of the arena.
 
-Usage:  python3 -I tools/build.py [--no-bridge] <arena.html> [out_dir]
+Usage:  python3 -I tools/build.py [--no-bridge | --crazygames] <arena.html> [out_dir]
         (run from /mnt/project-files/shooter_game)
+
+--crazygames builds the CrazyGames archive instead: the CrazyGames HTML5 SDK v3
+plus tools/cg_bridge.js (the same window.bridge surface over that SDK) in place
+of Playgama Bridge, the same boot layer and hooks, no Playgama file, word or
+config in the output (the build stops otherwise), offline play only.
 
 The single-file HTML stays the source of truth while the main arena thread
 keeps editing it. This step only rewires what Playgama forbids (rule 1.2.5:
@@ -28,6 +33,10 @@ PRECONNECT_RE = re.compile(r'<link[^>]+rel="preconnect"[^>]*>')
 EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)
 BRIDGE_CDN = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
+CG_SDK = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
+CG_JS = os.path.join(HERE, 'tools', 'cg_bridge.js')
+CG_TITLE = 'Fastrix: FPS Arena Shooter'   # no "Online": the CrazyGames build plays offline (tools/cg_bridge.js)
+TARGET = 'playgama'   # or 'crazygames' (--crazygames)
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 GAME_VER = 'dev'
 # Names the hooks rely on in the main game script; the build stops if one is gone.
@@ -40,7 +49,9 @@ window.__fx = {
   pause: function (src) { if (window.__fxAdOpen) return; if (playing && matchOver <= 0) { window.__fxPauseBy = 'host'; showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); window.__fxPauseBy = ''; window.__fxHostMenu = pauseOpen; } },
   // the host's pause is over: close the pause menu it opened, unless the player has moved on inside it
   unpause: function () { var m = window.__fxHostMenu; window.__fxHostMenu = false; try { if (m && pauseOpen && pmMode === 'pause' && pvCur === 'main' && matchOver <= 0) resumeGame(); } catch (e) {} },
-  audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} }
+  audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} },
+  // a match is on screen and running: not over (results, rewards), no pause menu (CrazyGames gameplayStart/Stop)
+  live: function () { try { return !!playing && matchOver <= 0 && !pauseOpen; } catch (e) { return false; } }
 };
 (function () {
   // Interstitial (Ivan 28.11 14:16, 14:23): never during a match and never over the results. Only when
@@ -88,6 +99,7 @@ window.__fx = {
       A('match_ended', { mode: aMode(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
         duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN });
       if (T) T.matchEnd();
+      if (place === 1 && window.bridge && typeof window.bridge.happytime === 'function') window.bridge.happytime();
     } catch (e) {}
     return r;
   };
@@ -155,9 +167,14 @@ def inject_bridge(html):
     main = main[:tail.start()] + HOOKS_JS + main[tail.start():] if tail else main + HOOKS_JS
     html = html[:a] + main + html[b:]
     boot = open(BOOT_JS, encoding='utf-8').read().replace('__FX_VER__', GAME_VER)
-    head = '<script src="%s"></script>\n<script>%s</script>\n' % (BRIDGE_CDN, boot)
+    if TARGET == 'crazygames':
+        cg = open(CG_JS, encoding='utf-8').read()
+        head = '<script src="%s"></script>\n<script>%s</script>\n<script>%s</script>\n' % (CG_SDK, cg, boot)
+    else:
+        head = '<script src="%s"></script>\n<script>%s</script>\n' % (BRIDGE_CDN, boot)
     html = re.sub(r'<head>\s*', lambda m: m.group(0) + head, html, count=1)
-    html = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % STORE_TITLE, html, count=1)
+    title = CG_TITLE if TARGET == 'crazygames' else STORE_TITLE
+    html = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % title, html, count=1)
     return html, len(parked)
 
 
@@ -169,13 +186,18 @@ def main():
         sys.exit(__doc__)
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     use_bridge = '--no-bridge' not in sys.argv
+    global TARGET
+    if '--crazygames' in sys.argv:
+        if not use_bridge:
+            sys.exit('--crazygames and --no-bridge do not go together')
+        TARGET = 'crazygames'
     src = args[0]
     global GAME_VER   # telemetry game_version: arena version from the file name + tools commit, e.g. v80+e6ab95a
     mv = re.search(r'_v(\d+[a-z]?)\.html$', os.path.basename(src))
     try: rev = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=5).stdout.strip()
     except Exception: rev = ''
     GAME_VER = ('v' + mv.group(1) if mv else 'dev') + ('+' + rev if rev else '')
-    out = args[1] if len(args) > 1 else os.path.join(HERE, 'dist')
+    out = args[1] if len(args) > 1 else os.path.join(HERE, 'dist_cg' if TARGET == 'crazygames' else 'dist')
     html = open(src, encoding='utf-8').read()
 
     html, n3 = THREE_RE.subn('<script src="three.min.js"></script>', html)
@@ -209,12 +231,27 @@ def main():
             if need not in html:
                 sys.exit('bridge: boot layer lost %r (saves / Esc rule): stop' % need)
 
+    if TARGET == 'crazygames':
+        # Blood & gore 18+ (patch_gore) never ships here: CrazyGames takes PEGI 12 games only (Ivan 5.12 21:57,
+        # «Только Playgama и Pages»). Same cut as --no-gore; the build stops if any of it is left.
+        html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+        if 'FX_GORE' in html or 'arenaGore' in html:
+            sys.exit('crazygames: blood mode code is still in the build after cutting its span: stop')
+        if ng:
+            print('gore    : cut %d span(s) (CrazyGames: no 18+ mode)' % ng)
+        html = re.sub(r'Playgama Bridge', 'portal SDK', html)
+        html = re.sub(r'(?i)playgama', 'portal', html)
+        for need in ("window.CrazyGames && window.CrazyGames.SDK", CG_SDK, 'window.__fxAdGate', 'window.__fxStore = {'):
+            if need not in html:
+                sys.exit('crazygames: %r missing in the build: stop' % need)
+
     problems = []
     for rx, what in ((EXTERNAL_RE, 'src/href to the network'), (CSS_URL_RE, 'css url() to the network'),
                      (FETCH_RE, 'fetch/import from the network')):
         for m in rx.finditer(html):
-            if html.startswith(BRIDGE_CDN, m.end() - 2) or BRIDGE_CDN in html[m.start():m.start() + 90]:
-                continue  # the Bridge SDK itself is loaded from Playgama's CDN by design
+            sdk_url = CG_SDK if TARGET == 'crazygames' else BRIDGE_CDN
+            if html.startswith(sdk_url, m.end() - 2) or sdk_url in html[m.start():m.start() + 90]:
+                continue  # the portal's SDK itself is loaded from its CDN by design
             line = html.count('\n', 0, m.start()) + 1
             problems.append('BLOCKER 1.2.5 %s at line %d: %s' % (what, line, html[m.start():m.start() + 90].replace('\n', ' ')))
 
@@ -228,7 +265,7 @@ def main():
     # ★ ☆ ♥ are ordinary font glyphs, not emoji
     count(r'(?![★☆♥])[\U0001F300-\U0001FAFF☀-➿]', 'TODO 4.3.2 emoji characters in the file')
     count(r'Esc\s*[—-]', 'TODO 1.5.2 game text mentions Esc (browser reserves it)')
-    if 'playgama-bridge.js' not in html:
+    if TARGET == 'playgama' and 'playgama-bridge.js' not in html:
         notes.append('TODO 1.1.1 Playgama Bridge script not added yet (stage 1)')
 
     if not use_bridge and os.path.isdir(os.path.join(VENDOR, 'home_icon')):
@@ -252,13 +289,20 @@ def main():
         for f in os.listdir(hi):
             shutil.copy(os.path.join(hi, f), out if f.endswith('.webmanifest') else os.path.join(out, 'icons'))
     cfg = os.path.join(HERE, 'playgama-bridge-config.json')
-    if os.path.exists(cfg):
+    if os.path.exists(cfg) and TARGET != 'crazygames':
         shutil.copy(cfg, out)
     lic = os.path.join(out, 'licenses')
     os.makedirs(lic)
     for f in os.listdir(VENDOR):
         if f.startswith('LICENSE'):
             shutil.copy(os.path.join(VENDOR, f), lic)
+
+    if TARGET == 'crazygames':
+        for root, _, files in os.walk(out):
+            for f in files:
+                p = os.path.join(root, f)
+                if 'playgama' in f.lower() or b'playgama' in open(p, 'rb').read().lower():
+                    sys.exit('crazygames: "playgama" left in %s: stop' % os.path.relpath(p, out))
 
     zpath = out.rstrip('/') + '.zip'
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -272,6 +316,7 @@ def main():
     print('built   :', out, '(%.1f MB unpacked)' % (size / 1e6))
     print('archive :', zpath, '(%.1f MB)' % (os.path.getsize(zpath) / 1e6))
     print('replaced: three.js tag x%d, Google Fonts link x%d' % (n3, nf))
+    print('target  :', TARGET if use_bridge else 'pages')
     print('bridge  :', 'on, %d game scripts start after bridge.initialize()' % nparked if use_bridge else 'off (--no-bridge)')
     for p in problems:
         print(p)
