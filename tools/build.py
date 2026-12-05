@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a Playgama-ready archive from any single-file version of the arena.
 
-Usage:  python3 -I tools/build.py [--no-bridge] [--no-gore] <arena.html> [out_dir]
+Usage:  python3 -I tools/build.py [--no-bridge] [--no-gore | --goo[=green|purple]] <arena.html> [out_dir]
         (run from /mnt/project-files/shooter_game)
 
 The single-file HTML stays the source of truth while the main arena thread
@@ -16,6 +16,8 @@ no external resources) and checks the result; it never edits game code.
     (tools/bridge_boot.js + hooks below). --no-bridge skips this.
   - --no-gore cuts the Blood & gore 18+ mode (patch_gore, its /*FX_GORE{*/ span) for a
     platform that does not take it; the Settings row goes with it
+  - --goo[=green|purple] keeps the mode but as green or purple slime (cuts its /*FX_BLOOD{*/ spans):
+    no blood, no meat, no age gate; Settings row «Slime splash», on by default
   - reports anything still loaded from the network and other known blockers
   - writes out_dir/ and out_dir.zip (index.html at the archive root)
 """
@@ -202,6 +204,22 @@ def main():
         if 'FX_GORE' in html or 'arenaGore' in html:
             sys.exit('gore: blood mode code is still in the build after cutting its span: stop')
         print('gore    : cut %d span(s)' % ng)
+    goo = [a for a in sys.argv if a == '--goo' or a.startswith('--goo=')]
+    if goo and '--no-gore' not in sys.argv:
+        # Goo look of the splat mode (patch_gore r3, Ivan 5.12 22:40 «замени кровь другой жидкостью, зеленой или фиолетовой»):
+        # the blood variant lives in /*FX_BLOOD{*/ spans; cut them and the module falls back to green or purple slime, no age gate
+        col = goo[0].split('=', 1)[1] if '=' in goo[0] else 'green'
+        if col not in ('green', 'purple'):
+            sys.exit('goo: colour must be green or purple')
+        html, nb = re.subn(r'/\*FX_BLOOD\{\*/.*?/\*\}FX_BLOOD\*/', '', html, flags=re.S)
+        if nb and col != 'green':
+            html, nc = re.subn(r"/\*FX_GOOCOL\*/'green'", "/*FX_GOOCOL*/'%s'" % col, html)
+            if nc != 1:
+                sys.exit('goo: colour marker not found: stop')
+        for bad in ('FX_BLOOD', 'Blood & gore', "Let's blood", 'arenaGore', '#e3121f'):
+            if bad in html:
+                sys.exit('goo: blood look is still in the build (%r): stop' % bad)
+        print('goo     : cut %d blood span(s), colour %s' % (nb, col) if nb else 'goo     : no splat mode in this arena version')
 
     nparked = 0
     if use_bridge:
