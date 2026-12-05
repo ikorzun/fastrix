@@ -85,6 +85,7 @@ async function run(browser, mode) {
   check(await p.evaluate(() => typeof window.__fxRewarded === 'function') === (mode === 'full'), 'rewarded buttons ' + (mode === 'full' ? 'on (Full Launch)' : 'off'));
   check(await p.evaluate(() => window.__fxTouch === true) === (mode !== 'blocked'), 'touch controls from the SDK device type');
   check(await p.evaluate(() => !document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen), 'no own full screen (the portal has its own)');
+  check(await p.evaluate(() => !window.__gore && !/blood\s*&\s*gore/i.test(document.documentElement.innerHTML)), 'no Blood & gore 18+ mode (PEGI 12)');
   check(!net.some((u) => !/sdk\.crazygames\.com/.test(u)), 'no network requests but the SDK: ' + JSON.stringify(net.filter((u) => !/sdk\.crazygames\.com/.test(u)).slice(0, 3)));
 
   // a match: start, play, end

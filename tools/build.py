@@ -232,6 +232,13 @@ def main():
                 sys.exit('bridge: boot layer lost %r (saves / Esc rule): stop' % need)
 
     if TARGET == 'crazygames':
+        # Blood & gore 18+ (patch_gore) never ships here: CrazyGames takes PEGI 12 games only (Ivan 5.12 21:57,
+        # «Только Playgama и Pages»). Same cut as --no-gore; the build stops if any of it is left.
+        html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+        if 'FX_GORE' in html or 'arenaGore' in html:
+            sys.exit('crazygames: blood mode code is still in the build after cutting its span: stop')
+        if ng:
+            print('gore    : cut %d span(s) (CrazyGames: no 18+ mode)' % ng)
         html = re.sub(r'Playgama Bridge', 'portal SDK', html)
         html = re.sub(r'(?i)playgama', 'portal', html)
         for need in ("window.CrazyGames && window.CrazyGames.SDK", CG_SDK, 'window.__fxAdGate', 'window.__fxStore = {'):
