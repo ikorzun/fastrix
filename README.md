@@ -42,10 +42,13 @@ CrazyGames HTML5 SDK v3 (`https://sdk.crazygames.com/crazygames-sdk-v3.js`, ед
 - Сохранения через Data module (аккаунт игрока на CrazyGames), если модуль выключен, то localStorage. Сейчас около 3,5 КБ из 1 МБ.
 - Настройка сайта `muteAudio` глушит игру; `happytime()` при победе в матче.
 - Свой полноэкранный режим выключен (у CrazyGames он свой), Esc игра не слушает (как и на Playgama).
-- Только офлайн: соперники компьютерные, онлайн Playgama Bridge сюда не входит (условия CrazyGames: ни чужого SDK, ни бренда).
+- Только офлайн: онлайн Playgama Bridge сюда не входит (условия CrazyGames: ни чужого SDK, ни бренда).
   Заголовок страницы `Fastrix: FPS Arena Shooter`, без «Online».
 - В архиве нет слова «Playgama» и файла `playgama-bridge-config.json`: сборка останавливается, если что-то осталось.
   Телеметрия игры (`bridge.analytics.send`) здесь никуда не уходит.
+- Красной крови нет (CrazyGames берёт только PEGI 12). Режим брызг идёт как слизь: сборка вырезает блоки `/*FX_BLOOD{*/`,
+  цвет зелёный, `--goo=purple` даёт фиолетовый; строка в настройках «Slime splash», без 18+. В версии арены без слизи
+  режим вырезается целиком (`/*FX_GORE{*/`). Сборка останавливается, если осталось «Blood & gore», «Let's blood», `arenaGore` или `#e3121f`.
 
 `tools/cg_check.js` собирает копию с тестовым крючком и гоняет её в Chromium с подменным SDK в трёх режимах:
 Full Launch (реклама идёт), Basic Launch (реклама запрещена, Data module выключен) и без SDK (блокировщик рекламы).

@@ -7,7 +7,7 @@
 //   blocked  no SDK at all (an ad blocker): the game must still run and save in the browser
 // Checks: loadingStart/Stop, gameplayStart/Stop only around a live match, no ad at the match end or over the results,
 // the midgame only after «Play again», the next match waits for it, rewarded pays only after adFinished, the
-// game is paused and silent during an ad, the save reaches the Data module and survives a reload. Exit 1 on any FAIL.
+// game is paused and silent during an ad, no red blood (the splat mode only as slime; GOO=purple for purple), the save reaches the Data module and survives a reload. Exit 1 on any FAIL.
 const { chromium } = require('playwright');
 const cp = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const HERE = path.dirname(path.dirname(path.resolve(__filename)));
@@ -22,7 +22,7 @@ fs.mkdirSync(work, { recursive: true });
 const hooked = path.join(work, path.basename(src));
 fs.writeFileSync(hooked, html);
 const out = path.join(work, 'cg');
-const b = cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames', hooked, out], { encoding: 'utf8' });
+const b = cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames'].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : [], [hooked, out]), { encoding: 'utf8' });
 process.stdout.write(b.stdout); process.stderr.write(b.stderr);
 if (b.status !== 0) { console.error('build failed'); process.exit(1); }
 
@@ -85,7 +85,10 @@ async function run(browser, mode) {
   check(await p.evaluate(() => typeof window.__fxRewarded === 'function') === (mode === 'full'), 'rewarded buttons ' + (mode === 'full' ? 'on (Full Launch)' : 'off'));
   check(await p.evaluate(() => window.__fxTouch === true) === (mode !== 'blocked'), 'touch controls from the SDK device type');
   check(await p.evaluate(() => !document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen), 'no own full screen (the portal has its own)');
-  check(await p.evaluate(() => !window.__gore && !/blood\s*&\s*gore/i.test(document.documentElement.innerHTML)), 'no Blood & gore 18+ mode (PEGI 12)');
+  const gore = await p.evaluate(() => { const h = document.documentElement.innerHTML;
+    return { red: /blood\s*&\s*gore|Let's blood|arenaGore/i.test(h), mode: !!window.__gore, goo: !!(window.__gore && window.__gore.goo),
+      col: window.__gore && window.__gore.col, row: /Slime splash/.test(h) }; });
+  check(!gore.red && (!gore.mode || (gore.goo && gore.row)), 'no red blood, no 18+ mode (PEGI 12)' + (gore.mode ? ': slime, row «Slime splash»' : ': no splat mode in this arena') + ' ' + JSON.stringify(gore));
   check(!net.some((u) => !/sdk\.crazygames\.com/.test(u)), 'no network requests but the SDK: ' + JSON.stringify(net.filter((u) => !/sdk\.crazygames\.com/.test(u)).slice(0, 3)));
 
   // a match: start, play, end

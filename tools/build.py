@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a Playgama-ready archive from any single-file version of the arena.
 
-Usage:  python3 -I tools/build.py [--no-bridge | --crazygames] <arena.html> [out_dir]
+Usage:  python3 -I tools/build.py [--no-bridge | --crazygames [--goo=purple]] <arena.html> [out_dir]
         (run from /mnt/project-files/shooter_game)
 
 --crazygames builds the CrazyGames archive instead: the CrazyGames HTML5 SDK v3
@@ -232,13 +232,28 @@ def main():
                 sys.exit('bridge: boot layer lost %r (saves / Esc rule): stop' % need)
 
     if TARGET == 'crazygames':
-        # Blood & gore 18+ (patch_gore) never ships here: CrazyGames takes PEGI 12 games only (Ivan 5.12 21:57,
-        # «Только Playgama и Pages»). Same cut as --no-gore; the build stops if any of it is left.
-        html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
-        if 'FX_GORE' in html or 'arenaGore' in html:
-            sys.exit('crazygames: blood mode code is still in the build after cutting its span: stop')
-        if ng:
-            print('gore    : cut %d span(s) (CrazyGames: no 18+ mode)' % ng)
+        # No red blood here: CrazyGames takes PEGI 12 games only (Ivan 5.12 21:57 «Только Playgama и Pages»).
+        # Ivan 5.12 22:40 «замени кровь другой жидкостью, зеленой или фиолетовой»: with patch_gore r3 the mode ships as
+        # slime (cut its /*FX_BLOOD{*/ spans, colour green or --goo=purple, no age gate, row «Slime splash»).
+        # An arena with the mode but no slime variant (r1/r2) loses the whole mode, as before.
+        gcol = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--goo=')), 'green')
+        if gcol not in ('green', 'purple'):
+            sys.exit('crazygames: --goo colour must be green or purple')
+        if 'FX_BLOOD{' in html:
+            html, nb = re.subn(r'/\*FX_BLOOD\{\*/.*?/\*\}FX_BLOOD\*/', '', html, flags=re.S)
+            html, nc = re.subn(r"/\*FX_GOOCOL\*/'green'", "/*FX_GOOCOL*/'%s'" % gcol, html)
+            if nc != 1:
+                sys.exit('crazygames: slime colour marker not found: stop')
+            print('goo     : cut %d blood span(s), slime %s (CrazyGames: no blood)' % (nb, gcol))
+        else:
+            html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+            if 'FX_GORE' in html:
+                sys.exit('crazygames: blood mode code is still in the build after cutting its span: stop')
+            if ng:
+                print('gore    : cut %d span(s) (CrazyGames: no 18+ mode, no slime variant in this arena)' % ng)
+        for bad in ('FX_BLOOD', 'Blood & gore', "Let's blood", 'arenaGore', '#e3121f'):
+            if bad in html:
+                sys.exit('crazygames: blood look is still in the build (%r): stop' % bad)
         html = re.sub(r'Playgama Bridge', 'portal SDK', html)
         html = re.sub(r'(?i)playgama', 'portal', html)
         for need in ("window.CrazyGames && window.CrazyGames.SDK", CG_SDK, 'window.__fxAdGate', 'window.__fxStore = {'):
