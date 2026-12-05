@@ -7377,7 +7377,7 @@ function twUpload() {
     try { const pk = EMOJI_PACKS.find(k => k.id === prog.emoji) || EMOJI_PACKS[0]; for (const ch of pk.e.concat(['\u{1f921}'])) { const sp = new THREE.Sprite(emojiMat(ch)); sp.layers.set(3); tmp.add(sp); } } catch (e) {}   // kill emoji
     try { tmp.add(new THREE.Mesh(nadeGeo, nadeMat), new THREE.Mesh(nadeBandGeo, nadeBand)); } catch (e) {}   // the first grenade
     // perf 3.12: what used to be built at its first use in a fight
-    try { for (const id in WL) { const m = wlModel({ wid: id }); if (m) { const c = m.clone(true); c.traverse(o => { if (o.isMesh) o.material = wlMat(o.material); }); tmp.add(c); } } } catch (e) {}   // opponents' gun models
+    try { for (const id in WL) { const m = wlModel({ wid: id }); if (m) { const c = m.clone(true); c.traverse(o => { if (o.isMesh) o.material = wlMat(o.material, o.geometry); }); tmp.add(c); } } } catch (e) {}   // opponents' gun models
     try { if (!meAv) meAv = makeMeAv(); } catch (e) {}   // own avatar for the death shatter
     try { const kg = [KF_GEO.box || (KF_GEO.box = new THREE.BoxGeometry(1, 1, 1)), KF_GEO.sph || (KF_GEO.sph = new THREE.SphereGeometry(1, 16, 12))]; const km = KF_GEO.twMat || (KF_GEO.twMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); for (const g of kg) tmp.add(new THREE.Mesh(g, km)); } catch (e) {}   // kill-effect shapes
     try { const pk = EMOJI_PACKS.find(k => k.id === prog.emoji) || EMOJI_PACKS[0]; for (const ch of pk.e.concat(['\u{1f921}'])) emojiSticker(ch); } catch (e) {}   // kill-pop stickers
@@ -7754,6 +7754,18 @@ function renderHi(crtK) {
     if (!fbOk || bad) { hiFail = true; console.warn('hi-res mix unavailable, using the old mix', fbOk, bad); setGfx(gfx); }
   }
 }
+/* patch_gc G4: every pass of the game scene sees the same lights (a light a pass skips counts there at intensity 0), so three.js
+   does not re-resolve every lit material's program twice a frame. Instance-owned: wraps this instance's renderer only.
+   renderer.__g4off = true turns it off (tests). */
+(() => { const R0 = renderer.render, C0 = renderer.compile;
+  const lift = (s, c) => { if (s !== scene || !c || !c.layers || renderer.__g4off) return null; let L = null; const ch = scene.children;
+    for (let i = 0; i < ch.length; i++) { const o = ch[i]; if (!o.isLight || !o.visible || o.castShadow || o.layers.test(c.layers)) continue;
+      (L || (L = [])).push(o, o.layers.mask, o.intensity); o.layers.mask |= c.layers.mask; o.intensity = 0; }
+    return L; };
+  const put = L => { for (let i = 0; i < L.length; i += 3) { L[i].layers.mask = L[i + 1]; L[i].intensity = L[i + 2]; } };
+  renderer.render = function (s, c) { const L = lift(s, c); try { return R0.apply(this, arguments); } finally { if (L) put(L); } };
+  renderer.compile = function (s, c) { const L = lift(s, c); try { return C0.apply(this, arguments); } finally { if (L) put(L); } };
+})();
 function renderScene(crtK) {   // q44b: matrices once per frame, every pass reuses them
   scene.autoUpdate = true; scene.updateMatrixWorld(); scene.autoUpdate = false;
   try { renderScene0(crtK); } finally { scene.autoUpdate = true; }
@@ -12541,11 +12553,13 @@ function wjClamp(e, axis) {
   return hit;
 }
 // returns true if blocked (used by bots to pick a new path)
-function collideXZ(axis, e = player) {
-  const p = e.pos; let blocked = false;
-  for (const b of solids) {
-    if (b.stair || p.y >= b.max.y - 0.02 || p.y + e.h <= b.min.y) continue;
-    if (p.x + e.r > b.min.x && p.x - e.r < b.max.x && p.z + e.r > b.min.z && p.z - e.r < b.max.z) {
+function collideXZ(axis, e = player) {   /* patch_gc G1: same tests on locals (p.y/x/z are read again per box: a step-up or push changes them) */
+  const p = e.pos; let blocked = false; const r = +e.r, h = +e.h;
+  for (let si = 0, sn = solids.length; si < sn; si++) { const b = solids[si];
+    if (b.stair) continue; const mn = b.min, mx = b.max, py = p.y;
+    if (py >= mx.y - 0.02 || py + h <= mn.y) continue;
+    const px = p.x, pz = p.z;
+    if (px + r > mn.x && px - r < mx.x && pz + r > mn.z && pz - r < mx.z) {
       // auto step-up for low ledges
       if (b.max.y - p.y <= 0.45 && e.onGround) { if (e === player) stepCam = Math.max(-0.6, stepCam - (b.max.y - p.y)); p.y = b.max.y; continue; }
       blocked = true;
@@ -12616,6 +12630,36 @@ function hsPaperHit(r, end) {   // holes where a shot went through paper, entry 
 // Glue (patch_los.py): after solidMeshes is made; canSee / botLos / aiHidden / the cover ray use losList().
 const LOS = { n: -1, list: [], id: new THREE.Matrix4() };
 function losList() { if (LOS.n !== solidMeshes.length) losBuild(); return LOS.list; }
+/* patch_gc G2: any-hit sight ray = (rc.intersectObjects(list, false).length > 0) without building the hit list (three r128 Mesh.raycast steps) */
+const GCL = { s: new THREE.Sphere(), m: new THREE.Matrix4(), r: new THREE.Ray(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), p: new THREE.Vector3(), w: new THREE.Vector3(), tmp: [] };
+function losAny(rc, list) {
+  const L = GCL, ray = rc.ray;
+  for (let i = 0, n = list.length; i < n; i++) {
+    const o = list[i]; if (!o.layers.test(rc.layers)) continue;
+    const g = o.geometry, mat = o.material;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.raycast !== THREE.Mesh.prototype.raycast || Array.isArray(mat) || !g || !g.isBufferGeometry
+      || (mat && mat.morphTargets && g.morphAttributes && g.morphAttributes.position)) {
+      L.tmp.length = 0; o.raycast(rc, L.tmp); const hit = L.tmp.length > 0; L.tmp.length = 0; if (hit) return true; continue; }
+    if (mat === undefined) continue;
+    if (g.boundingSphere === null) g.computeBoundingSphere();
+    L.s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (ray.intersectsSphere(L.s) === false) continue;
+    L.m.copy(o.matrixWorld).invert(); L.r.copy(ray).applyMatrix4(L.m);
+    if (g.boundingBox !== null && L.r.intersectsBox(g.boundingBox) === false) continue;
+    const P = g.attributes.position; if (P === undefined) continue;
+    const I = g.index, dr = g.drawRange, back = mat.side === THREE.BackSide, cull = mat.side !== THREE.DoubleSide;
+    const start = Math.max(0, dr.start), end = Math.min(I !== null ? I.count : P.count, dr.start + dr.count);
+    for (let k = start; k < end; k += 3) {
+      if (I !== null) { L.a.fromBufferAttribute(P, I.getX(k)); L.b.fromBufferAttribute(P, I.getX(k + 1)); L.c.fromBufferAttribute(P, I.getX(k + 2)); }
+      else { L.a.fromBufferAttribute(P, k); L.b.fromBufferAttribute(P, k + 1); L.c.fromBufferAttribute(P, k + 2); }
+      const t = back ? L.r.intersectTriangle(L.c, L.b, L.a, true, L.p) : L.r.intersectTriangle(L.a, L.b, L.c, cull, L.p);
+      if (t === null) continue;
+      L.w.copy(L.p).applyMatrix4(o.matrixWorld); const d = ray.origin.distanceTo(L.w);
+      if (d < rc.near || d > rc.far) continue;
+      return true;
+    }
+  }
+  return false;
+}
 function losBuild() {
   LOS.n = solidMeshes.length; LOS.list = [];
   const C = 12, v = new THREE.Vector3();
@@ -12770,7 +12814,10 @@ function wlModel(b) {
 function wlLen(b) { const s = WL[b.wid]; return s ? s.len : 0; }
 // the light models colour by vertex: keep that in the game's toon look (gobGunMat would paint them one flat colour)
 let WL_VC = null;
-function wlMat(m) { if (!m || !m.vertexColors) return gobGunMat(m); return WL_VC || (WL_VC = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex })); }
+let WL_VC4 = null;   /* patch_gc G3: RGBA-coloured models get their own twin, so the shared material keeps one program */
+function wlMat(m, g) { if (!m || !m.vertexColors) return gobGunMat(m); const c = g && g.attributes && g.attributes.color;
+  if (c && c.itemSize === 4) return WL_VC4 || (WL_VC4 = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex }));
+  return WL_VC || (WL_VC = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex })); }
 // grip point from the model (userData.grip, model units) in the gun's parent space, or null to use the box rule
 function wlGrip(gun) { const g = gun && gun.userData && gun.userData.grip; if (!g || g.length < 3) return null; gun.position.set(0, 0, 0); gun.updateMatrix(); return new THREE.Vector3(g[0], g[1], g[2]).applyMatrix4(gun.matrix); }
 // ===== OPPONENT LOADOUTS (end) =====
@@ -14530,7 +14577,7 @@ function blkSetWeapon(b) {
   if (b.gunG && b.gunG.parent) b.gunG.parent.remove(b.gunG);
   if (b.blkTool === false) { b.gunG = null; b.gobW = null; return; }
   const src = wlModel(b) || GOB.gun[w] || GOB.gun.rifle; if (!src) return; const gun = src.clone(true);
-  gun.traverse(o => { if (o.isMesh) { o.material = wlMat(o.material); o.frustumCulled = false; } });
+  gun.traverse(o => { if (o.isMesh) { o.material = wlMat(o.material, o.geometry); o.frustumCulled = false; } });
   gun.rotation.y = -Math.PI / 2; gun.updateMatrixWorld(true); _bkBox.setFromObject(gun);
   const K = b.blkBuilt.k, len = _bkBox.max.z - _bkBox.min.z || 1, s = (wlLen(b) || BLK_GUN_LEN[w] || 0.9) * (K.sx / BLK_STUD) / len; gun.scale.setScalar(s); gun.updateMatrixWorld(true); _bkBox.setFromObject(gun);
   // the handle (rear part, lower part of the gun) sits inside the block hand, like a Roblox tool Grip at RightGripAttachment
@@ -15228,7 +15275,7 @@ function canSee(b) {
   eyeB.set(b.pos.x, b.pos.y + 1.85, b.pos.z); eyeP.set(player.pos.x, player.pos.y + player.h - 0.1, player.pos.z);
   const d = eyeB.distanceTo(eyeP); if (d > 60) return false;
   dirV.subVectors(eyeP, eyeB).normalize(); losRay.set(eyeB, dirV); losRay.far = d;
-  return losRay.intersectObjects(losList(), false).length === 0;
+  return !losAny(losRay, losList());
 }
 
 let hp = 100, deaths = 0, kills = 0, deadT = 0, dmgT = 0, killer = '';
@@ -15685,7 +15732,7 @@ let noise = null, botNoise = null;   // botNoise: where bots last shot at each o
 function hiddenFromPlayer(x, z) {
   cvA.set(player.pos.x, player.pos.y + player.h - 0.1, player.pos.z); cvB.set(x, 1.3, z);
   const d = cvA.distanceTo(cvB); cvD.subVectors(cvB, cvA).normalize(); coverRay.set(cvA, cvD); coverRay.far = d;
-  return coverRay.intersectObjects(losList(), false).length > 0;
+  return losAny(coverRay, losList());
 }
 // ===== bot AI v2 (bots thread): threats, cover hidden from every threat, peeking, running away, bot-vs-bot noise =====
 const aiA = new THREE.Vector3(), aiB = new THREE.Vector3(), aiD = new THREE.Vector3(), aiRay = new THREE.Raycaster();
@@ -15697,7 +15744,7 @@ function aiThreats(b) {
 }
 function aiHidden(x, z, T) {
   for (const e of T) { aiA.set(e[0], e[1], e[2]); aiB.set(x, 1.3, z); const d = aiA.distanceTo(aiB); aiD.subVectors(aiB, aiA).normalize(); aiRay.set(aiA, aiD); aiRay.far = d;
-    if (!aiRay.intersectObjects(losList(), false).length) return false; }
+    if (!losAny(aiRay, losList())) return false; }
   return true;
 }
 // a near spot that no threat can see, not towards them
@@ -15793,7 +15840,7 @@ function botShoot(b, dist, moving) {
 
 const botEye = new THREE.Vector3(), botEye2 = new THREE.Vector3();
 function botLos(a, o) { botEye.set(a.pos.x, a.pos.y + 1.7, a.pos.z); botEye2.set(o.pos.x, o.pos.y + 1.5, o.pos.z); const d = botEye.distanceTo(botEye2);
-  dirV.subVectors(botEye2, botEye).normalize(); losRay.set(botEye, dirV); losRay.far = d; return losRay.intersectObjects(losList(), false).length === 0; }
+  dirV.subVectors(botEye2, botEye).normalize(); losRay.set(botEye, dirV); losRay.far = d; return !losAny(losRay, losList()); }
 function findBotFoe(b, now, maxD) {
   if (b.hunting && Math.random() < 0.6) return null;                               // on a hunt: ignore the others
   if (!rvHungry(b) && Math.random() < 0.25 * diff) return null;                                    // the better you play, the more they focus you
