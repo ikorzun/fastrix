@@ -1,5 +1,5 @@
 # FASTRIX Android: builds the Google Play bundle (AAB) and a test APK from android/ plus the web bundle named in
-# android/web.lock (a release asset made by tools/android_release.sh), then starts the APK on an emulator and checks
+# android/web/ (www.zip + web.lock, made by tools/android_release.sh), then starts the APK on an emulator and checks
 # that the game reaches its menu. Results go to a draft release "android-build-<run>" (AAB, APK, screenshots, log).
 # Nothing is uploaded to Google Play from here.
 name: android
@@ -40,20 +40,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Web bundle from android/web.lock
+      - name: Web bundle from android/web/ (tools/android_release.sh)
         id: web
         run: |
           set -euo pipefail
-          TAG=$(python3 -c "import json;print(json.load(open('android/web.lock'))['tag'])")
-          SHA=$(python3 -c "import json;print(json.load(open('android/web.lock'))['sha256'])")
-          VER=$(python3 -c "import json;print(json.load(open('android/web.lock'))['version'])")
-          gh release download "$TAG" -p www.zip -D /tmp/web --clobber
-          echo "$SHA  /tmp/web/www.zip" | sha256sum -c -
-          rm -rf android/www && mkdir -p android/www && unzip -q /tmp/web/www.zip -d android/www
+          SHA=$(python3 -c "import json;print(json.load(open('android/web/web.lock'))['sha256'])")
+          VER=$(python3 -c "import json;print(json.load(open('android/web/web.lock'))['version'])")
+          echo "$SHA  android/web/www.zip" | sha256sum -c -
+          rm -rf android/www && mkdir -p android/www && unzip -q android/web/www.zip -d android/www
           test -f android/www/index.html
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
+          echo "version=${VER%%+*}" >> "$GITHUB_OUTPUT"
 
       - name: Capacitor sync
         working-directory: android
