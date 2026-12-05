@@ -31090,7 +31090,7 @@ function ckMul(n) {   // x1 + 0.5% per chicken, 0.75% per parrot, 1.25% per ostr
   return Math.min(CK_CFG.cap, Math.round(m * 1000) / 1000);
 }
 function ckTier(n) { let s = 0; for (let i = 0; i < CK_CFG.tiers.length; i++) { s += CK_CFG.tiers[i].n; if (n < s) return i; } return CK_CFG.tiers.length; }
-function ckMulTxt(m) { return '×' + (Math.round(m * 100) / 100).toFixed(2).replace(/0$/, ''); }
+function ckMulTxt(m) { return '×' + (Math.round(m * 1000) / 1000).toFixed(3).replace(/0$/, ''); }   // ×1.005, ×1.10, ×1.25, ×1.50
 
 // ---- block models: boxes merged into one geometry with vertex colours (one draw call per part); legs, wings and the ostrich neck swing
 var CK_GEO = {}, ckMats = {};
@@ -31113,8 +31113,8 @@ function ckMat(gold) {
 }
 const CKC = { W: 0xfbfbfb, G: 0xe4e2ee, R: 0xff3b4e, Y: 0xffb020, K: 0x1b1036, P: 0xffb3c6, B: 0x2f7bff, L: 0xffd23f, S: 0xf2a7a0, O: 0xff9a3c, D: 0x5b5278, M: 0x8a7f9e, E: 0xf3efe4 };
 function ckModels(sp) {
-  const id = sp === 'gold' ? 'ostrich' : sp; if (CK_GEO[id]) return CK_GEO[id];
-  const C = CKC, M = {};
+  const id = sp; if (CK_GEO[id]) return CK_GEO[id];
+  const C = sp === 'gold' ? Object.assign({}, CKC, { D: 0xfff0b8, S: 0xffe2a0, M: 0xffd27a, W: 0xffffff }) : CKC, M = {};   // golden: light base under the gold tint
   if (id === 'chicken') {
     const eyes = s => [[0.03, 0.16, 0.16, s * 0.195, 1.06, 0.36, C.W], [0.035, 0.08, 0.08, s * 0.2, 1.06, 0.4, C.K]];
     const head = (col) => [[0.62, 0.5, 0.72, 0, 0.62, 0, col], [0.5, 0.36, 0.2, 0, 0.6, 0.38, col], [0.38, 0.4, 0.36, 0, 1.02, 0.3, col],
