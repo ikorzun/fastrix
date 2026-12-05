@@ -12,6 +12,8 @@ Same source and the same layers as the Playgama build, so nothing is ported by h
                            (Bridge SaaS multiplayer, same rooms as the Playgama build); no loading screen, no ads
        tools/android_bridge.js   window.bridge over the Capacitor plugins (saves, AdMob, pause, back button)
        tools/android_update.js   live updates of the game files without a store review (android/README.md)
+  Blood & gore 18+ (patch_gore, its /*FX_GORE{*/ span) never ships in the app (Ivan 5.12: Playgama and Pages only; it would
+  change the IARC answers): cut here before build.py (and build.py --no-gore once it has it); the build stops if any trace is left.
   4. checks that nothing loads from the network, writes out_dir/ and out_dir.zip (the live-update bundle) with
      version.json (game version, minimum native build).
 
@@ -57,6 +59,7 @@ try {
 } catch (e) {}
 '''
 EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
+GORE_TRACES = ('FX_GORE', 'arenaGore', 'Blood & gore', 'Blood &amp; gore', '__gore')
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)
 FETCH_RE = re.compile(r'''(?:fetch|import)\(\s*["'`]https?://''', re.I)
 
@@ -72,6 +75,9 @@ def main():
         sys.exit('android: %s missing: run "npm ci" in android/ first' % PG_LOCAL)
 
     html = open(src, encoding='utf-8').read()
+    # Blood & gore 18+ is not in the Google Play app (Ivan 5.12 21:57, card «Только Playgama и Pages»)
+    html, ngore = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+    print('gore    : cut %d span(s)' % ngore)
     if not offline:
         patch = open(os.path.join(HERE, 'tools', 'mp_patch.js'), encoding='utf-8').read()
         i = html.rfind('\nframe();')
@@ -83,7 +89,9 @@ def main():
         p = os.path.join(tmp, os.path.basename(src))   # same file name: build.py reads the version from it
         open(p, 'w', encoding='utf-8').write(html)
         stage = os.path.join(tmp, 'stage')
-        r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'tools', 'build.py'), p, stage], capture_output=True, text=True)
+        bp = os.path.join(HERE, 'tools', 'build.py')
+        flags = ['--no-gore'] if '--no-gore' in open(bp, encoding='utf-8').read() else []
+        r = subprocess.run([sys.executable, '-I', bp] + flags + [p, stage], capture_output=True, text=True)
         sys.stdout.write(''.join('  build.py| ' + l + '\n' for l in r.stdout.splitlines()))
         if r.returncode != 0:
             sys.stderr.write(r.stderr)
@@ -112,6 +120,9 @@ def main():
              open(os.path.join(HERE, 'tools', 'android_update.js'), encoding='utf-8').read())
         page = page.replace(PG_CDN_TAG, layer)
         page = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % TITLE, page, count=1)
+        for trace in GORE_TRACES:
+            if trace in page:
+                sys.exit('android: Blood & gore 18+ is still in the page (%r): it must not ship in the app' % trace)
         # the online layer reads window.bridge.multiplayer: refuse a build that lost it
         if not offline and 'joinOrCreateRoom' not in page:
             sys.exit('android: mp_patch is missing from the page')
