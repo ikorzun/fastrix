@@ -31034,13 +31034,14 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
 // blood sprays on every hit and kill, flying pieces drip, blood pools and splats lie on the floor for 6-9 s and fade, the screen gets
 // blood drops when you are hit hard. Cosmetic and local only, so online matches show it too (nothing goes over the network).
 // Shop kill effects (kf_*) keep playing: they only get the blood spray and the pool, the meat cubes belong to the default Shatter.
-// Budget per quality tier (GCAP): floor splats 28 / 18 / 10, blood drops and meat bits scaled, the voxel system (TQ.pk) thins them further.
+// Budget per quality tier (GCAP): floor splats 52 / 34 / 18, blood drops and meat bits scaled, the voxel system (TQ.pk) thins them further.
 const GORE_EN = !(window.__i18n && window.__i18n.lang === 'ru');
 const GT = GORE_EN ? { row: 'Blood & gore', h: 'Blood & gore is for 18+ only', s: 'Lots of blood and meat. Turn it on only if you are 18 or older.', yes: 'I am 18+, turn on', no: 'Cancel' }
   : { row: 'Кровь', h: 'Кровь: только 18+', s: 'Много крови и мяса. Включай, только если тебе 18 или больше.', yes: 'Мне 18+, включить', no: 'Отмена' };
 const GORE = { on: false, dec: [], tr: [], scrT: 0 };
 try { const v = localStorage.getItem('arenaGore'); GORE.on = v === '1' || (v === null && /\/gore\//.test(location.pathname)); } catch (e) {}   // the /gore/ review page starts with it on
-const GCAP = { high: { dec: 28, drop: 1, bits: 10, land: 5 }, mid: { dec: 18, drop: 0.8, bits: 7, land: 3 }, low: { dec: 10, drop: 0.6, bits: 4, land: 2 } };
+// r2 (Ivan 5.12 22:07 «в 2 раза больше крови после, когда разлетается все»): kill spray, meat bits, floor splats, landing splats and drips doubled
+const GCAP = { high: { dec: 52, drop: 1, bits: 20, land: 10 }, mid: { dec: 34, drop: 0.8, bits: 14, land: 6 }, low: { dec: 18, drop: 0.6, bits: 8, land: 4 } };
 const gCap = () => GCAP[(typeof TQ !== 'undefined' && TQ.tier) || 'high'] || GCAP.high;
 const G_BLOOD = [0x9e0b12, 0xc4121c, 0x6e050b, 0xd81c26], G_MEAT = [0xc2323c, 0xe07a7a, 0x8c1a22, 0xf1c6b4];
 const gPick = a => a[(Math.random() * a.length) | 0];
@@ -31053,7 +31054,7 @@ const G_MEATM = [['#b3141f', 4, 3], ['#9a0f19', 2, 5], ['#c0202b', 7, 2]].map(([
     for (let i = 0; i < fat; i++) { x.fillStyle = '#f3d3c4'; const y = (gRnd() * n) | 0, x0 = (gRnd() * n) | 0; x.fillRect(x0, y, 3 + ((gRnd() * 6) | 0), 1); }
     for (let i = 0; i < dark; i++) { x.fillStyle = '#5e0309'; x.fillRect((gRnd() * n) | 0, (gRnd() * n) | 0, 2, 2); } }) }));
 const G_BOX = new THREE.BoxGeometry(1, 1, 1);
-// ---- floor blood: one instanced quad mesh, 32 slots, per-slot alpha; a 32 px two-tone splat drawn with hard pixel edges, no outline
+// ---- floor blood: one instanced quad mesh, 56 slots, per-slot alpha; a 32 px two-tone splat drawn with hard pixel edges, no outline
 const G_SPLAT = gCanvas(32, (x, n) => {
   const blob = (cx, cy, r, c) => { x.fillStyle = c; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy <= r * r) x.fillRect(cx + xx, cy + yy, 1, 1); };
   for (const c of ['#7a0610', '#a50d17']) { const k = c === '#7a0610' ? 0 : 1;
@@ -31061,7 +31062,7 @@ const G_SPLAT = gCanvas(32, (x, n) => {
     if (!k) for (let i = 0; i < 9; i++) { const a = gRnd() * 6.283, d = 11 + gRnd() * 4; blob((16 + Math.cos(a) * d) | 0, (16 + Math.sin(a) * d) | 0, gRnd() < 0.4 ? 1 : 0, c); } }
   x.fillStyle = '#c8222c'; x.fillRect(12, 12, 3, 2); x.fillRect(19, 15, 2, 2);   // a wet glint
 });
-const G_DN = 32, gDecGeo = new THREE.PlaneGeometry(1, 1); gDecGeo.rotateX(-Math.PI / 2);
+const G_DN = 56, gDecGeo = new THREE.PlaneGeometry(1, 1); gDecGeo.rotateX(-Math.PI / 2);
 const gDecA = new THREE.InstancedBufferAttribute(new Float32Array(G_DN), 1); gDecA.setUsage(THREE.DynamicDrawUsage); gDecGeo.setAttribute('aA', gDecA);
 const gDecMat = new THREE.ShaderMaterial({ uniforms: { map: { value: G_SPLAT } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: 'attribute float aA; varying float vA; varying vec2 vU; void main() { vU = uv; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
@@ -31107,10 +31108,11 @@ function goreKill(b, kind, from, n0) {
   if (!b || !b.pos) return;
   let dx = b.pos.x - from.x, dz = b.pos.z - from.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const big = kind === 'nade' || kind === 'shotgun' || kind === 'sniper', cp = gP.set(b.pos.x, b.pos.y + 1.2, b.pos.z).clone();
-  gSpray(cp, dx, dz, big ? 70 : 46, big ? 8 : 6, 4); gSpray(cp, -dx * 0.3, -dz * 0.3, 14, 3, 5);
-  gBits(cp, dx, dz, gCap().bits + (big ? 3 : 0));
-  gSplat(b.pos.x, b.pos.y + 0.5, b.pos.z, 1.7 + Math.random() * 0.8);
-  const ns = big ? 3 : 2; for (let k = 1; k <= ns; k++) { const d = 0.9 + k * (big ? 1.1 : 0.8) + Math.random() * 0.5; gSplat(b.pos.x + dx * d + (Math.random() - 0.5) * 0.6, b.pos.y + 0.5, b.pos.z + dz * d + (Math.random() - 0.5) * 0.6, 0.55 + Math.random() * 0.5); }
+  gSpray(cp, dx, dz, big ? 140 : 92, big ? 8 : 6, 4); gSpray(cp, -dx * 0.3, -dz * 0.3, 28, 3, 5); gSpray(cp, 0, 0, 24, 4, 7);
+  gBits(cp, dx, dz, gCap().bits + (big ? 6 : 0));
+  gSplat(b.pos.x, b.pos.y + 0.5, b.pos.z, 2.2 + Math.random() * 0.9);
+  for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, d = 0.9 + Math.random() * 0.9; gSplat(b.pos.x + Math.cos(a) * d, b.pos.y + 0.5, b.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); }
+  const ns = big ? 6 : 4; for (let k = 1; k <= ns; k++) { const d = 0.9 + k * (big ? 0.6 : 0.45) + Math.random() * 0.5; gSplat(b.pos.x + dx * d + (Math.random() - 0.5) * 0.6, b.pos.y + 0.5, b.pos.z + dz * d + (Math.random() - 0.5) * 0.6, 0.55 + Math.random() * 0.5); }
   const rig = b.blkBuilt && b.blkBuilt.rigid; if (!rig || typeof BLK_DEB === 'undefined') return;
   let land = gCap().land;   // only the first few pieces to land leave a splat
   for (let i = n0; i < BLK_DEB.length; i++) { const e = BLK_DEB[i]; if (e.owner !== b) continue;
@@ -31125,7 +31127,7 @@ function gTrTick(dt) {
     if (!e.m.parent || r.t > 2.5) { T.splice(k, 1); continue; }
     const p = e.m.position;
     if (!r.land && e.cts && e.cts.length && r.t > 0.12) { r.land = true; gSplat(p.x, p.y, p.z, 0.45 + Math.random() * 0.35); }
-    if (!e.sleep && r.t < 1.4 && (r.nx -= dt) <= 0) { r.nx = 0.05 / f; emit(vox, p.x, p.y, p.z, e.v.x * 0.2, e.v.y * 0.2 - 1, e.v.z * 0.2, gPick(G_BLOOD), 0.6, 22, 0.05 + Math.random() * 0.04); }
+    if (!e.sleep && r.t < 1.8 && (r.nx -= dt) <= 0) { r.nx = 0.025 / f; emit(vox, p.x, p.y, p.z, e.v.x * 0.2, e.v.y * 0.2 - 1, e.v.z * 0.2, gPick(G_BLOOD), 0.6, 22, 0.05 + Math.random() * 0.04); }
   }
 }
 // ---- the screen: a few blood drops at the edges when you take a hard hit (DOM, no WebGL), never over the crosshair
@@ -31153,9 +31155,17 @@ const G_REC = c => (c === 0xffffff || c === 0xffd24a) ? gPick(G_MEAT) : gPick(G_
 { const hp0 = hurtPlayer; hurtPlayer = function (n, who, wpn, from) { const was = deadT; const r = hp0.apply(this, arguments);
     if (GORE.on) try {
       if (n >= 8 && !(was > 0)) GORE.scrT = Math.max(GORE.scrT, Math.min(1.4, 0.6 + n / 40));
-      if (!(was > 0) && deadT > 0) { const p = gP.set(player.pos.x, player.pos.y + 1.1, player.pos.z).clone(); gSpray(p, 0, 0, 50, 5, 5); gBits(p, 0, 0, gCap().bits); gSplat(player.pos.x, player.pos.y + 0.5, player.pos.z, 1.9); }
+      if (!(was > 0) && deadT > 0) { const p = gP.set(player.pos.x, player.pos.y + 1.1, player.pos.z).clone(); gSpray(p, 0, 0, 100, 5, 5); gBits(p, 0, 0, gCap().bits); gSplat(player.pos.x, player.pos.y + 0.5, player.pos.z, 2.4);
+        for (let k = 0; k < 4; k++) { const a = Math.random() * 6.283, d = 1 + Math.random() * 1.4; gSplat(player.pos.x + Math.cos(a) * d, player.pos.y + 0.5, player.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); } }
     } catch (e) {} return r; }; }
 { const uf = updateFx; updateFx = function (dt) { uf(dt); if (GORE.on || GORE.dec.length || GORE.scrT > 0) try { gDecTick(dt); gTrTick(dt); gScrTick(dt); } catch (e) {} }; }
+// ---- start countdown (Ivan 5.12 22:07 «вместо желтого… кроваво-красным… в самом начале, чтобы понимать, в каком режиме… Let's blood»):
+// with the mode on, 3-2-1 and the go word come out blood red, and the go word is a silly blood line instead of «Let's go!»
+const G_GO = GORE_EN ? ["Let's blood!", 'Paint it red!', 'Ketchup time!', 'Splat party!'] : ['Кровь рекой!', 'Красим в красный!', 'Время кетчупа!', 'Брызги, вперёд!'];
+let gGoI = -1;
+if (typeof cdSay === 'function') { const cs = cdSay; cdSay = function (t, go) { const on = GORE.on;
+    if (on && go) { gGoI = gGoI < 0 ? 0 : (gGoI + 1 + ((Math.random() * (G_GO.length - 1)) | 0)) % G_GO.length; t = G_GO[gGoI]; }
+    const r = cs.call(this, t, go); try { cdB.classList.toggle('gore', on); } catch (e) {} return r; }; }
 { const nm = newMatch; newMatch = function () { try { gClear(); } catch (e) {} return nm.apply(this, arguments); }; }
 // ---- Settings: «Blood & gore [18+]» switch under Graphics, both in the lobby and in the pause; turning it on asks for 18+ once
 function goreSet(on) {
@@ -31196,8 +31206,10 @@ html:root body :is(#setGrid, #pV) .trow.gore .gr18, html:root body #goreAsk .ga-
 #goreAsk .ga-r button { flex: 1 1 0; min-height: 48px; border-radius: 24px; border: 0; font: 800 15px/1.1 var(--stk, sans-serif); cursor: pointer; padding: 0 12px; }
 #goreAsk .ga-r .sec { background: rgba(255,255,255,.14); color: #fff; }
 #goreAsk .ga-r .ga-yes { background: #e5323d; color: #fff; }
+html:root body #cdown b.gore { color: #e3121f; }
+html:root body #cdown b.go.gore { font-size: calc(84px * var(--u, 1)); white-space: nowrap; width: max-content; max-width: 94vw; justify-self: center; }
 `; document.head.appendChild(st); }
-window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap };
+window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap, go: () => G_GO };
 // an arena switch retires this instance (window.__fxKill): drop the window handle and the GPU bits so nothing pins the old scene
 try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__gore; const a = document.getElementById('goreAsk'); if (a) a.remove(); gScr.remove();
   gDecGeo.dispose(); gDecMat.dispose(); G_SPLAT.dispose(); G_BOX.dispose(); for (const m of G_MEATM) { m.map.dispose(); m.dispose(); } } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
