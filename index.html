@@ -11799,8 +11799,15 @@ const comboEl = document.getElementById('combo'), xpEl = document.getElementById
 let laneUntil = 0;
 const stampQ = [];
 const laneFree = () => performance.now() >= laneUntil;
+/* patch_killhitch K3: DOM reads of a kill wait for the end of the task: all reads first (one flush), then the writes */
+const fxRd = [], fxWr = []; let fxQd = false;
+function fxDefer(rd, wr) { if (rd) fxRd.push(rd); if (wr) fxWr.push(wr); if (!fxQd) { fxQd = true; queueMicrotask(fxRun); } }
+function fxRun() { fxQd = false; const R = fxRd.splice(0), Q = fxWr.splice(0);
+  for (const f of R) { try { f(); } catch (e) { setTimeout(() => { throw e; }); } }
+  for (const f of Q) { try { f(); } catch (e) { setTimeout(() => { throw e; }); } } }
 function stamp(text, cls, icon, opt) { const r = Object.assign({ text, cls, icon }, opt || {}); if (stampQ.length >= 4) payReward(stampQ.shift()); stampQ.push(r); }
 function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+const fxCenter = centerOf;
 const SPARK_COL = ['#ffd23f', '#ff5d5d', '#3ee08a', '#38c6ff', '#ff8ad8', '#b691ff', '#ffffff'];
 function laneSparks(el) {
   if (!el.isConnected) return; const [x, y] = centerOf(el);
@@ -11825,8 +11832,14 @@ function flyTo(src, from, to, n, onEach) {
       { duration: 620 + i * 40, delay: i * 60, easing: 'ease-in', fill: 'backwards' }).onfinish = () => { d.remove(); onEach(i); };
   }
 }
-function payReward(r, el) {
-  const from = el && el.isConnected ? centerOf(el) : [innerWidth / 2, 130];
+function payReward(r, el) {   /* patch_killhitch K4: measured in the read phase, coins fly from the write phase of the same task */
+  let C = null;
+  fxDefer(() => { C = new Map(); if (el && el.isConnected) C.set(el, centerOf(el)); if (r.coins) C.set(coinN, centerOf(coinN)); if (r.gems) C.set(gemN, centerOf(gemN)); },
+    () => fxPay(r, el, C));
+}
+function fxPay(r, el, C) {
+  const centerOf = e => (C && C.has(e) ? C.get(e) : fxCenter(e));
+  const from = el && C && C.has(el) ? centerOf(el) : [innerWidth / 2, 130];
   if (r.coins) { const n = Math.min(8, 2 + Math.ceil(r.coins / 15)); let paid = 0;
     flyTo(ICONS.coin, from, centerOf(coinN), n, i => { const add = i === n - 1 ? r.coins - paid : Math.floor(r.coins / n); paid += add; coins += add; coinN.textContent = coins; restart(purse, 'bump'); sfx('coin', 0.45, 1.25 + i * 0.06); if (i === n - 1) saveProg(); }); }
   if (r.gems) { const n = Math.min(5, r.gems); let paid = 0;
@@ -12227,9 +12240,9 @@ function killPop(b, head, lead) {
   kPops.push(pop); if (kPops.length > 3) kPops.shift();
   const now = performance.now(), busy = now - emoSfxAt < 350; emoSfxAt = now; emoSound(lead, busy ? 0.6 : 1);
   // the victim's name pops big next to the kill, then files itself into the newest kill-feed line
-  const fe = feedEl.firstElementChild, sp = fe && fe.lastElementChild, r = sp && sp.getBoundingClientRect();
-  const ok = r && r.width > 0;
-  nameFly.push({ name: b.name, p: pop.p, t: 0, tx: ok ? r.left + r.width / 2 : innerWidth - 80, ty: ok ? r.top + r.height / 2 : 40, tf: ok ? parseFloat(getComputedStyle(sp).fontSize) || 12 : 12 });
+  const fe = feedEl.firstElementChild, sp = fe && fe.lastElementChild, nf = { name: b.name, p: pop.p, t: 0, tx: innerWidth - 80, ty: 40, tf: 12 };
+  nameFly.push(nf);   /* patch_killhitch K6: target measured in the read phase; it is first used 90 ms later */
+  fxDefer(() => { const r = sp && sp.getBoundingClientRect(); if (r && r.width > 0) { nf.tx = r.left + r.width / 2; nf.ty = r.top + r.height / 2; nf.tf = parseFloat(getComputedStyle(sp).fontSize) || 12; } });
   if (nameFly.length > 3) nameFly.shift();
 }
 function coinTag(p, n) { coinTags.push({ p: p.clone(), n, t: 0 }); if (coinTags.length > 28) coinTags.shift(); }
@@ -15376,14 +15389,16 @@ function boardOrder() { if (mdTdm()) return mdOrder(); return fighters.slice().s
 const raceEl = document.getElementById('race'), rMeK = document.getElementById('rMeK'), rLdT = document.getElementById('rLdT'), rLdK = document.getElementById('rLdK');
 const dmLead = document.getElementById('dmLead'), dmLeadN = document.getElementById('dmLeadN'), dmLeadK = document.getElementById('dmLeadK'), dmMeR = document.getElementById('dmMeR'), dmMeK = document.getElementById('dmMeK');
 let leadWas = null;
+/* patch_killhitch K2: the board writes only what changed (the same textContent still replaced the text node and dirtied layout) */
+function fxTx(e, v) { v = String(v); if (e.textContent !== v) e.textContent = v; }
 function drawBoard(pop) {
   const order = boardOrder();
   leadBot = mdTdm() ? mdLead(order) : order[0] && !order[0].me && order[0].sk >= 3 ? order[0] : null;   // v19: the crown
-  order.forEach((f, i) => { const el = f.boardEl; el.style.order = i; el.children[1].textContent = '#' + (i + 1); el.children[2].textContent = f.sk;
+  order.forEach((f, i) => { const el = f.boardEl; if (el.style.order !== String(i)) el.style.order = i; fxTx(el.children[1], '#' + (i + 1)); fxTx(el.children[2], f.sk);
     el.classList.toggle('lead', i === 0 && f.sk > 0); const im = el.firstElementChild; if (im && f.avURL && im.getAttribute('src') !== f.avURL) im.src = f.avURL; });
-  const L = order[0], S2 = L === meF ? order[1] : L; dmLead.firstElementChild.textContent = L === meF ? 2 : 1; dmLeadN.textContent = S2 ? S2.name : '—'; dmLeadK.textContent = S2 ? S2.sk : 0;
-  dmMeR.textContent = order.indexOf(meF) + 1; dmMeK.textContent = meF.sk;
-  { const ahead = L === meF && (!order[1] || meF.sk > order[1].sk); rMeK.textContent = meF.sk; rLdT.textContent = ahead ? '2-й' : 'Лидер'; rLdK.textContent = ahead ? order[1].sk : L.sk; }
+  const L = order[0], S2 = L === meF ? order[1] : L; fxTx(dmLead.firstElementChild, L === meF ? 2 : 1); fxTx(dmLeadN, S2 ? S2.name : '—'); fxTx(dmLeadK, S2 ? S2.sk : 0);
+  fxTx(dmMeR, order.indexOf(meF) + 1); fxTx(dmMeK, meF.sk);
+  { const ahead = L === meF && (!order[1] || meF.sk > order[1].sk); fxTx(rMeK, meF.sk); fxTx(rLdT, ahead ? '2-й' : 'Лидер'); fxTx(rLdK, ahead ? order[1].sk : L.sk); }
   if (leadWas && leadWas !== L) { restart(dmLead, 'pop'); restart(raceEl, 'pop'); } leadWas = L;
   if (typeof drawPauseBoard === 'function') drawPauseBoard();
   mdBoard(order);
@@ -16187,7 +16202,15 @@ function updateBots(dt) {
 const feedEl = document.getElementById('feed'), hitring = document.getElementById('hitring'), killicon = document.getElementById('killicon');
 const popsEl = document.getElementById('pops'), streakFill = document.getElementById('streakFill'), streakN = document.getElementById('streakN'), streakEl = document.getElementById('streak');
 let streak = 0;
-function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+/* patch_killhitch K1: the animation is replayed with a style-only flush (getComputedStyle) instead of el.offsetWidth (a full layout).
+   K7: the HUD pieces a kill bumps (hit ring, kill icon, combo, multiplier, purse, XP bar, leader plates, scoreboard rows) replay
+   at the end of the task, all after one flush; nothing reads their classes in between. Everything else replays at once as before. */
+const fxRsQ = new Map(); let fxRsOn = false;
+function fxRsLazy(el) { try { return el === hitring || el === killicon || el === comboEl || el === cmulEl || el === purse || el === xpEl || el === dmLead || el === raceEl || el.parentElement === dmRow; } catch (e) { return false; } }
+function restart(el, cls) { el.classList.remove(cls);
+  if (fxRsLazy(el)) { let q = fxRsQ.get(el); if (!q) fxRsQ.set(el, q = new Set()); q.add(cls); if (!fxRsOn) { fxRsOn = true; fxDefer(null, fxRsRun); } return; }
+  void getComputedStyle(el).animationName; el.classList.add(cls); }
+function fxRsRun() { fxRsOn = false; const L = [...fxRsQ]; fxRsQ.clear(); for (const [el] of L) void getComputedStyle(el).animationName; for (const [el, q] of L) for (const c of q) el.classList.add(c); }
 const ME_COL = '#ffd23f', tmpCol = new THREE.Color(), WHITE_C = new THREE.Color(0xffffff);
 const NADE_SVG = '<rect x="17" y="8" width="14" height="15" rx="6"/><rect x="20" y="3" width="8" height="6"/><rect x="28" y="4" width="9" height="3"/>';
 function plural(n, one, few, many) { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? many : k === 1 ? one : k >= 2 && k <= 4 ? few : many; }
@@ -27727,7 +27750,8 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   const fit = () => { const q = document.querySelector('#hudv #quests .q'); if (!q || !q.offsetWidth) return; const t = q.querySelector(':scope > span:not(.qb)'); if (!t) return;
     q.classList.remove('lpf1', 'lpf2'); if (t.scrollWidth <= t.clientWidth + 1) return;
     q.classList.add('lpf1'); if (t.scrollWidth <= t.clientWidth + 1) return; q.classList.replace('lpf1', 'lpf2'); };
-  const dq = drawQuests; drawQuests = function () { const r = dq.apply(this, arguments); try { fit(); requestAnimationFrame(() => { try { fit(); } catch (e) {} }); } catch (e) {} return r; };
+  let fitQ = false; const fitOnce = () => { fitQ = false; fit(); };   /* patch_killhitch K5: once per task, after all quest updates */
+  const dq = drawQuests; drawQuests = function () { const r = dq.apply(this, arguments); try { if (!fitQ) { fitQ = true; fxDefer(null, fitOnce); } requestAnimationFrame(() => { try { fit(); } catch (e) {} }); } catch (e) {} return r; };
   { const qs = document.getElementById('quests'); if (qs) new MutationObserver(() => { try { fit(); } catch (e) {} }).observe(qs, { attributes: true, attributeFilter: ['style'] }); }   /* the room up to the scoreboard changed */
   window.__v87zs = fit;
 })();
@@ -30775,6 +30799,161 @@ function skClear() {
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}   // q136: late patch elements retire with the instance
+// ===== STATIC MERGE (patch_merge, thread «Подготовить игру для Google Play», Ivan 5.12 13:26 «собери эти изменения») =====
+// Fewer draw calls with the same picture: world meshes that never move are drawn as a few merged meshes, one per material and
+// 24 m cell (cells keep frustum culling). The original meshes stay where they are, untouched and visible, so every raycast,
+// collision list, destructible and visibility toggle works exactly as before; only the main camera skips them (Layers.test).
+// Layers 0 and 3 only (the gun layer 1 and the outline layer 2 are left alone); transparent and shader materials are left alone.
+// The first-person gun's parts merge the same way inside the gun model (checked every frame: a skin or gun swap shows at once).
+// Every half second the world batches are re-checked: if any original moved, changed or faded its material (hiding), was hidden/shown or left the scene, that
+// batch is dropped and its originals draw themselves again. window.__fxMerge() reports; ?nomerge or localStorage fxNoMerge=1 = off.
+// r2 (core review 5.12): the scan backs off 1 s → 2 → 4 → 8 → 16 s while it finds nothing new (back to 1 s at a new match, a
+// dropped batch; a world mesh that moved after merging, like the Arena train, is never merged again); matrices are compared as numbers, not strings; destructible props (DS[i].mm, their instanced
+// models) are never merged, and any mesh whose vertices are edited in place drops its batch; __fxKill forgets the window handles.
+(function () {
+  var OFF = false; try { OFF = /[?&]nomerge\b/.test(location.search) || localStorage.getItem('fxNoMerge') === '1'; } catch (e) {}
+  var CELL = 24, MIN = 2, MAX_V = 60000, GET = ['getX', 'getY', 'getZ', 'getW'], SCAN_MIN = 1000, SCAN_MAX = 16000;
+  var M = { on: !OFF, batches: [], merged: 0, calls0: 0, drops: 0, built: 0, snap: new Map(), stable: new Map(), every: 1000, scans: 0, scanMs: 0, frame: 0, root: null, err: null };
+  window.__fxMerge = function () { return { on: M.on, batches: M.batches.length, merged: M.merged, built: M.built, drops: M.drops, every: M.every, scans: M.scans, scanMs: Math.round(M.scanMs * 10) / 10, err: M.err }; };
+  window.__fxMerge.M = M;   // tests read the batches
+  if (OFF) return;
+  // the main camera does not draw a merged original (raycasters and other cameras still see it)
+  // (once per page: an arena switch starts a new game instance on the same THREE)
+  // core 5.12: no page-wide patch of THREE.Layers.prototype.test any more. A function made inside this game instance and left on
+  // the THREE prototype kept the whole first instance alive after an arena switch (soak2: 22 scenes instead of 11, +30 MB).
+  // Each merged original gets its own layers.test instead, removed again when its batch is dropped.
+  var FXT = function (l) { if (l._fxCam) return false; return THREE.Layers.prototype.test.call(this, l); };
+  camera.layers._fxCam = true;
+  M.root = new THREE.Group(); M.root.name = 'fxMerged'; M.root.matrixAutoUpdate = false; scene.add(M.root);
+  var own = new Set(), movers = new WeakSet();
+  function skipSet() {
+    var s = new Set();
+    var add = function (v) { if (v && v.isObject3D) v.traverse(function (o) { s.add(o); }); };
+    try { for (var i = 0; i < bots.length; i++) for (var k in bots[i]) add(bots[i][k]); } catch (e) {}
+    try { for (var j = 0; j < loot.length; j++) add(loot[j].mesh); } catch (e) {}
+    // destructibles: dsShow collapses a prop's vertices inside the shared map mesh d.mm, and hides its instanced models
+    try { if (typeof DS !== 'undefined') for (var d = 0; d < DS.length; d++) { add(DS[d].mm); var I = DS[d].inst; if (I) for (var q = 0; q < I.length; q++) add(I[q][0]); } } catch (e) {}
+    return s;
+  }
+  function shown(o) { for (var q = o; q; q = q.parent) { if (!q.visible) return false; if (q === scene) return true; } return false; }
+  function sig(g) { var a = g.attributes, k = []; for (var n in a) k.push(n + a[n].itemSize + (a[n].normalized ? 'n' : '')); k.sort(); return k.join(',') + (g.index ? '|i' : '') + (g.morphAttributes && Object.keys(g.morphAttributes).length ? '|m' : ''); }
+  function candidate(o, skip) {
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isLine || o.isPoints || o.isSprite) return false;
+    if (own.has(o) || skip.has(o) || movers.has(o) || Array.isArray(o.material) || !o.material || !o.geometry || !o.geometry.isBufferGeometry) return false;
+    var m = o.material; if (m.transparent || m.isShaderMaterial || m.isRawShaderMaterial || m.morphTargets || m.skinning) return false;
+    if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || o.onAfterRender !== THREE.Object3D.prototype.onAfterRender) return false;
+    // groups (BoxGeometry has 6) do not matter with one material: the renderer draws the whole geometry
+    if (!o.geometry.attributes.position || o.geometry.attributes.position.count > 20000) return false;
+    var a = anchorOf(o); if (!a) return false;
+    if (a === scene ? (o.layers.mask !== 1 && o.layers.mask !== 8) : o.layers.mask !== 2) return false;
+    return shown(o);
+  }
+  // world meshes merge in world space; the first-person gun (layer 1, under the camera) merges inside each parent group
+  // gun parts merge only with their siblings: a slide, a magazine or the whole model move as groups when firing and reloading
+  function anchorOf(o) { var under = false; for (var q = o.parent; q; q = q.parent) { if (q === camera) { under = true; break; } if (q === scene) return scene; } return under && o.parent !== camera ? o.parent : null; }
+  var _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
+  function relM(o, a) { if (a === scene) return o.matrixWorld; _inv.copy(a.matrixWorld).invert(); return _rel.multiplyMatrices(_inv, o.matrixWorld); }
+  // a mesh's matrix relative to its anchor, kept as 16 numbers; 'same' within 1e-4 (the gun's parent moves, so its relative matrix
+  // carries float noise even when the part is still)
+  function keyInto(o, a, t, off) { var e = relM(o, a || scene).elements; for (var i = 0; i < 16; i++) t[off + i] = e[i]; return t; }
+  function sameKey(o, a, t, off) { var e = relM(o, a || scene).elements; for (var i = 0; i < 16; i++) { var d = e[i] - t[off + i]; if (d > 1e-4 || d < -1e-4) return false; } return true; }
+  function pver(o) { return o.geometry.attributes.position.version; }
+  function merge(list, anc) {
+    var g0 = list[0].geometry, names = Object.keys(g0.attributes), out = new THREE.BufferGeometry(), nv = 0, ni = 0, idx = !!g0.index;
+    list.forEach(function (o) { nv += o.geometry.attributes.position.count; ni += idx ? o.geometry.index.count : 0; });
+    var arr = {}; names.forEach(function (n) { var a = g0.attributes[n]; arr[n] = new Float32Array(nv * a.itemSize); });
+    var ia = idx ? (nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null;
+    var v = new THREE.Vector3(), nm = new THREE.Matrix3(), vo = 0, io = 0;
+    list.forEach(function (o) {
+      var g = o.geometry, c = g.attributes.position.count, mw = relM(o, anc).clone(); nm.getNormalMatrix(mw);
+      names.forEach(function (n) {
+        var a = g.attributes[n], t = arr[n], sz = a.itemSize;
+        for (var i = 0; i < c; i++) {
+          if (n === 'position') { v.fromBufferAttribute(a, i).applyMatrix4(mw); t[(vo + i) * 3] = v.x; t[(vo + i) * 3 + 1] = v.y; t[(vo + i) * 3 + 2] = v.z; }
+          else if (n === 'normal') { v.fromBufferAttribute(a, i).applyMatrix3(nm).normalize(); t[(vo + i) * 3] = v.x; t[(vo + i) * 3 + 1] = v.y; t[(vo + i) * 3 + 2] = v.z; }
+          else { for (var k = 0; k < sz; k++) t[(vo + i) * sz + k] = a[GET[k]](i); }
+        }
+      });
+      if (idx) { var ix = g.index.array, gi = g.index.count; for (var j = 0; j < gi; j++) ia[io + j] = ix[j] + vo; io += gi; }
+      vo += c;
+    });
+    names.forEach(function (n) { out.setAttribute(n, new THREE.BufferAttribute(arr[n], g0.attributes[n].itemSize, g0.attributes[n].normalized)); });
+    if (idx) out.setIndex(new THREE.BufferAttribute(ia, 1));
+    out.computeBoundingSphere(); out.computeBoundingBox();
+    return out;
+  }
+  function build(cands) {
+    var groups = new Map();
+    cands.forEach(function (o) {
+      var anc = anchorOf(o); if (!anc || relM(o, anc).determinant() < 0) return;   // a mirrored mesh flips its winding: leave it alone (rare)
+      var p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (anc !== scene) p.set(0, 0, 0);
+      var k = anc.uuid + '|' + o.material.uuid + '|' + sig(o.geometry) + '|' + o.renderOrder + '|' + o.layers.mask + '|' + Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL);
+      var a = groups.get(k); if (!a) { groups.set(k, a = []); a.anc = anc; } a.push(o);
+    });
+    groups.forEach(function (list) {
+      while (list.length >= MIN) {
+        var part = [], nv = 0;
+        while (list.length && nv < MAX_V) { var o = list.shift(); nv += o.geometry.attributes.position.count; part.push(o); }
+        if (part.length < MIN) break;
+        var anc = list.anc, g = merge(part, anc), mesh = new THREE.Mesh(g, part[0].material);
+        mesh.matrixAutoUpdate = false; mesh.renderOrder = part[0].renderOrder; mesh.layers.mask = part[0].layers.mask; mesh.name = 'fxMerged:' + (part[0].material.name || part[0].material.type);
+        own.add(mesh); (anc === scene ? M.root : anc).add(mesh);
+        var keys = new Float32Array(part.length * 16); part.forEach(function (x, j) { keyInto(x, anc, keys, j * 16); });
+        var b = { mesh: mesh, anc: anc, list: part, masks: part.map(function (x) { return x.layers.mask; }), keys: keys, vers: part.map(pver), mats: part.map(function (x) { return x.material; }), geos: part.map(function (x) { return x.geometry; }) };
+        part.forEach(function (x) { x.layers._fxM = true; x.layers.test = FXT; });
+        M.batches.push(b); M.merged += part.length; M.built++;
+      }
+    });
+  }
+  function drop(b) {
+    b.list.forEach(function (x) { delete x.layers._fxM; delete x.layers.test; });
+    if (b.mesh.parent) b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); own.delete(b.mesh); M.merged -= b.list.length; M.drops++;
+    b.list.forEach(function (x) { M.stable.delete(x); });
+  }
+  function validate(gunOnly) {
+    for (var i = M.batches.length - 1; i >= 0; i--) {
+      var b = M.batches[i], bad = false; if (gunOnly && b.anc === scene) continue;
+      for (var j = 0; j < b.list.length && !bad; j++) {
+        var o = b.list[j];
+        if (o.material !== b.mats[j] || o.material.transparent || o.geometry !== b.geos[j] || pver(o) !== b.vers[j] || !shown(o) || anchorOf(o) !== b.anc || o.layers.mask !== b.masks[j]) bad = true;
+        // a world mesh that moved after it stood still (the Arena train at its stop) is a mover: never merged again
+        else if (!sameKey(o, b.anc, b.keys, j * 16)) { bad = true; if (b.anc === scene) movers.add(o); }
+      }
+      if (bad) { drop(b); M.batches.splice(i, 1); wake(); }
+    }
+  }
+  function scan() {
+    // two looks 1 s apart: a mesh whose world matrix did not change is static
+    var skip = skipSet(), seen = new Set(), ready = [], pending = 0, n0 = M.built;
+    scene.traverse(function (o) {
+      if (o.layers._fxM || !candidate(o, skip)) return;
+      seen.add(o); var a = anchorOf(o), t = M.snap.get(o);
+      if (t && t.v === pver(o) && sameKey(o, a, t, 0)) { var n = (M.stable.get(o) || 0) + 1; M.stable.set(o, n); if (n >= 2) ready.push(o); else pending++; }
+      else { M.stable.set(o, 0); if (!t) { t = new Float32Array(16); M.snap.set(o, t); } keyInto(o, a, t, 0); t.v = pver(o); }
+    });
+    M.snap.forEach(function (_, o) { if (!seen.has(o)) { M.snap.delete(o); M.stable.delete(o); } });
+    if (ready.length >= MIN) build(ready);
+    // nothing new and nothing about to settle: look again later (1 → 2 → 4 → 8 → 16 s)
+    if (M.built === n0 && !pending) M.every = Math.min(SCAN_MAX, M.every * 2); else M.every = SCAN_MIN;
+  }
+  function wake() { M.every = SCAN_MIN; }
+  // by the clock, not by frames: a slow phone gets its merge as soon as a fast one
+  var tV = 0, tS = 0;
+  M.tick = function () {
+    var now = performance.now(), all = now - tV > 500; if (all) tV = now;
+    try { validate(!all); } catch (e) { M.err = String(e && e.message || e); }
+    if (now - tS > M.every) { tS = now; try { scan(); } catch (e) { M.err = String(e && e.message || e); } M.scans++; M.scanMs += performance.now() - now; }
+  };
+  // a new match moves bots, loot and props around: look again at once
+  try { if (typeof newMatch === 'function') { var nm0 = newMatch; newMatch = function () { wake(); tS = 0; return nm0.apply(this, arguments); }; } } catch (e) {}
+  var rs0 = renderScene;
+  renderScene = function () { try { M.tick(); } catch (e) {} return rs0.apply(this, arguments); };
+  window.__fxMergeOff = function () { M.batches.forEach(drop); M.batches.length = 0; M.on = false; M.tick = function () {}; };
+  // an arena switch retires this instance (window.__fxKill, review/patch_q136): the window handles must not pin its scene
+  try { var k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__fxMerge; delete window.__fxMergeOff; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+})();
+// ===== STATIC MERGE (end) =====
+
 frame();
 })();
 </script>
