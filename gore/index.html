@@ -31031,16 +31031,20 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
 // ===== KILL COINS -30% (patch_gore r4, Ivan 5.12 23:15 «визуально надо количество монет чуть-чуть уменьшить, когда они рассыпаются… много процентов на 30»)
 // Every mode, outside the splat mode span: a kill throws about 30% fewer coin pieces, the value stays. The value of each skipped piece
 // rides on a piece that flies (o.xv) and is paid in collect(), so purse, chain, quests and telemetry see the same total as before.
-{ const sp0 = spawnLoot, dl0 = dropLoot, co0 = collect; let thin = null;
+// r5 (Ivan 5.12 23:36 «Убери у монет, когда они появляются при взрыве после врага, счетчик чисел, иначе слишком все пестрит»): coins from a
+// kill burst (o.kd) give no «+N» number when picked up; the purse still counts. Coins lying on the map keep their number.
+{ const sp0 = spawnLoot, dl0 = dropLoot, co0 = collect, ct0 = coinTag; let thin = null, noTag = false;
   spawnLoot = function (type) {
     if (thin && type === 'coin') { thin.acc += 0.3;
       if (thin.acc >= 1 && thin.got.length) { thin.acc -= 1; const t = thin.got[(Math.random() * thin.got.length) | 0]; t.xv = (t.xv || 0) + thin.bv; lastLoot = null; return; } }
     const r = sp0.apply(this, arguments);
-    if (type === 'coin' && lastLoot) { lastLoot.xv = 0; if (thin) thin.got.push(lastLoot); }
+    if (type === 'coin' && lastLoot) { lastLoot.xv = 0; lastLoot.kd = !!thin; if (thin) thin.got.push(lastLoot); }
     return r; };
   dropLoot = function (b) { thin = { acc: 0, got: [], bv: b && b.val > 1 ? b.val : 1 }; try { return dl0.apply(this, arguments); } finally { thin = null; } };
-  collect = function (u) { const x = u && u.type === 'coin' ? (u.xv | 0) : 0; if (!x) return co0.apply(this, arguments);
-    const v0 = u.val; u.val = (v0 || 1) + x; u.xv = 0; try { return co0.apply(this, arguments); } finally { u.val = v0; } };
+  coinTag = function () { if (noTag) return; return ct0.apply(this, arguments); };
+  collect = function (u) { const coin = u && u.type === 'coin', x = coin ? (u.xv | 0) : 0, v0 = coin ? u.val : 0;
+    if (x) { u.val = (v0 || 1) + x; u.xv = 0; } noTag = coin && !!u.kd;
+    try { return co0.apply(this, arguments); } finally { noTag = false; if (x) u.val = v0; } };
 }
 
 /*FX_GORE{*/
@@ -31076,12 +31080,17 @@ const GV = GV_B || (() => { const P = GOO_COL === 'purple'
     meat: [[P[9], 4, 3], [P[0], 2, 5], [P[10], 7, 2]], grain: [P[3], P[2]], fat: P[11], dark: P[12], emis: P[8],
     splat: [P[0], P[1]], glint: P[2], acc: P[3], cd: P[3] }; })();
 const GT = GV.T;
-const GORE = { on: false, dec: [], tr: [], cd: [], scrT: 0 };
+const GORE = { on: false, dec: [], tr: [], cd: [], scrT: 0, st: 0 };
 try { const v = localStorage.getItem(GV.key); GORE.on = v === '1' || (v === null && (GV.def || !!(GV.rev && GV.rev.test(location.pathname)))); } catch (e) {}   // the review page starts with it on; goo starts on
 // r2 (Ivan 5.12 22:07 «в 2 раза больше крови после, когда разлетается все»): kill spray, meat bits, floor splats, landing splats and drips doubled
 // r4: cdrop = blood drops thrown like the kill coins, cland = how many of them leave a splat where they land
-const GCAP = { high: { dec: 52, drop: 1, bits: 20, land: 10, cdrop: 22, cland: 8 }, mid: { dec: 34, drop: 0.8, bits: 14, land: 6, cdrop: 15, cland: 5 }, low: { dec: 18, drop: 0.6, bits: 8, land: 4, cdrop: 9, cland: 3 } };
+// r5 (Ivan 5.12 23:36 «нужно еще больше частей крови… после убийства нескольких врагов… прогрессия, как еще больше, еще мяснее»): more drops, and mx = the
+// highest kill-streak multiplier this tier allows (phones stay light)
+const GCAP = { high: { dec: 52, drop: 1, bits: 20, land: 10, cdrop: 34, cland: 10, mx: 2.2 }, mid: { dec: 34, drop: 0.8, bits: 14, land: 6, cdrop: 22, cland: 6, mx: 1.7 }, low: { dec: 18, drop: 0.6, bits: 8, land: 4, cdrop: 12, cland: 4, mx: 1.35 } };
 const gCap = () => GCAP[(typeof TQ !== 'undefined' && TQ.tier) || 'high'] || GCAP.high;
+// kill streak in this mode: your knockouts in a row without dying (GORE.st); 1st x1, 2nd x1.25, 3rd x1.5, 4th x1.8, 5th+ x2.2, capped per tier (slime x1.5)
+const G_STM = [1, 1, 1.25, 1.5, 1.8, 2.2];
+const gMul = () => Math.min(G_STM[Math.min(5, GORE.st)], gCap().mx, GV.goo ? 1.5 : 9);
 const G_BLOOD = GV.drop, G_MEAT = GV.bit;
 const gPick = a => a[(Math.random() * a.length) | 0];
 let gSeed = 7; const gRnd = () => ((gSeed = (gSeed * 16807) % 2147483647) / 2147483647);
@@ -31130,7 +31139,7 @@ function gDecTick(dt) {
   }
   gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true;
 }
-function gClear() { for (const d of GORE.dec) { gDecIM.setMatrixAt(d.i, gM4.makeScale(0, 0, 0)); gDecA.array[d.i] = 0; } GORE.dec.length = 0; GORE.tr.length = 0; GORE.cd.length = 0; gCdIM.count = 0; gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true; }
+function gClear() { GORE.st = 0; for (const d of GORE.dec) { gDecIM.setMatrixAt(d.i, gM4.makeScale(0, 0, 0)); gDecA.array[d.i] = 0; } GORE.dec.length = 0; GORE.tr.length = 0; GORE.cd.length = 0; gCdIM.count = 0; gDecIM.instanceMatrix.needsUpdate = true; gDecA.needsUpdate = true; }
 // ---- sprays (the game's voxel cubes: one instanced mesh already in every frame, no new draw calls)
 function gSpray(p, dx, dz, n, sp, up) {
   const f = gCap().drop; n = Math.round(n * f);
@@ -31138,21 +31147,28 @@ function gSpray(p, dx, dz, n, sp, up) {
     emit(vox, p.x, p.y, p.z, dx * s + (Math.random() - 0.5) * sp * 0.9, up * (0.3 + Math.random()) + (Math.random() - 0.3) * 2, dz * s + (Math.random() - 0.5) * sp * 0.9,
       gPick(G_BLOOD), 0.5 + Math.random() * 0.6, 22, 0.06 + Math.random() * 0.08); }
 }
+function gChunks(p, dx, dz, n) {   // streak meat: fewer, bigger, slower chunks
+  for (let k = 0; k < n; k++) { const s = 1.5 + Math.random() * 3;
+    emit(vox, p.x, p.y, p.z, dx * s + (Math.random() - 0.5) * 4, 4 + Math.random() * 4, dz * s + (Math.random() - 0.5) * 4, gPick(G_MEAT), 1.4 + Math.random() * 0.6, 22, 0.26 + Math.random() * 0.14); }
+}
 function gBits(p, dx, dz, n) {
   for (let k = 0; k < n; k++) { const s = 2 + Math.random() * 4;
     emit(vox, p.x, p.y, p.z, dx * s + (Math.random() - 0.5) * 5, 3 + Math.random() * 4, dz * s + (Math.random() - 0.5) * 5, gPick(G_MEAT), 1.1 + Math.random() * 0.7, 22, 0.15 + Math.random() * 0.11); }
 }
 // ---- a knockout: spray, meat bits, a pool under the body and splats thrown along the shot; body cubes turn to meat (Shatter only)
-function goreKill(b, kind, from, n0) {
+function goreKill(b, kind, from, n0, mul) {
+  mul = mul || 1; const ms = Math.sqrt(mul);
   if (!b || !b.pos) return;
   let dx = b.pos.x - from.x, dz = b.pos.z - from.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const big = kind === 'nade' || kind === 'shotgun' || kind === 'sniper', cp = gP.set(b.pos.x, b.pos.y + 1.2, b.pos.z).clone();
-  gSpray(cp, dx, dz, big ? 140 : 92, big ? 8 : 6, 4); gSpray(cp, -dx * 0.3, -dz * 0.3, 28, 3, 5); gSpray(cp, 0, 0, 24, 4, 7);
-  gBits(cp, dx, dz, gCap().bits + (big ? 6 : 0));
-  gSplat(b.pos.x, b.pos.y + 0.5, b.pos.z, 2.2 + Math.random() * 0.9);
+  gSpray(cp, dx, dz, (big ? 170 : 120) * mul, big ? 8 : 6, 4); gSpray(cp, -dx * 0.3, -dz * 0.3, 36 * mul, 3, 5); gSpray(cp, 0, 0, 32 * mul, 4, 7);
+  gBits(cp, dx, dz, Math.round((gCap().bits + (big ? 6 : 0)) * mul));
+  if (mul >= 1.5) gChunks(cp, dx, dz, Math.round(gCap().bits * (mul - 1)));   // a streak gets meatier: big chunks
+  gSplat(b.pos.x, b.pos.y + 0.5, b.pos.z, (2.2 + Math.random() * 0.9) * ms);
   for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, d = 0.9 + Math.random() * 0.9; gSplat(b.pos.x + Math.cos(a) * d, b.pos.y + 0.5, b.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); }
   const ns = big ? 6 : 4; for (let k = 1; k <= ns; k++) { const d = 0.9 + k * (big ? 0.6 : 0.45) + Math.random() * 0.5; gSplat(b.pos.x + dx * d + (Math.random() - 0.5) * 0.6, b.pos.y + 0.5, b.pos.z + dz * d + (Math.random() - 0.5) * 0.6, 0.55 + Math.random() * 0.5); }
-  gCoinDrops(b);
+  gCoinDrops(b, mul);
+  if (mul >= 1.8) GORE.scrT = Math.max(GORE.scrT, 0.45);   // a long streak splashes the screen edges for a moment
   const rig = b.blkBuilt && b.blkBuilt.rigid; if (!rig || typeof BLK_DEB === 'undefined') return;
   let land = gCap().land;   // only the first few pieces to land leave a splat
   for (let i = n0; i < BLK_DEB.length; i++) { const e = BLK_DEB[i]; if (e.owner !== b) continue;
@@ -31173,15 +31189,15 @@ function gTrTick(dt) {
 // ---- r4 (Ivan 5.12 23:15 «вот как монеты рассыпаются, вот так вот после убийства все должно рассыпаться еще каплями крови вперемешку с монетами»):
 // drops thrown out of the body exactly like the kill coins (same spread, 22 g, 0.45 bounce, 0.7 slide), so they fly mixed with the coins;
 // a drip trail in flight, a small splat where the first few land, then they shrink away. One instanced mesh, visible (and compiled) only while on.
-const G_CDN = 96, gCdGeo = new THREE.BoxGeometry(1, 1, 1), gCdMat = new THREE.MeshToonMaterial({ gradientMap: typeof gradTex !== 'undefined' ? gradTex : null, emissive: GV.emis });
+const G_CDN = 160, gCdGeo = new THREE.BoxGeometry(1, 1, 1), gCdMat = new THREE.MeshToonMaterial({ gradientMap: typeof gradTex !== 'undefined' ? gradTex : null, emissive: GV.emis });
 const gCdIM = new THREE.InstancedMesh(gCdGeo, gCdMat, G_CDN); gCdIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gCdIM.frustumCulled = false;
 { const c = new THREE.Color(1, 1, 1); for (let i = 0; i < G_CDN; i++) gCdIM.setColorAt(i, c); }
 gCdIM.count = 0; scene.add(gCdIM); if (typeof markClean === 'function') try { markClean(gCdIM); } catch (e) {}
 gCdIM.visible = GORE.on;
 const gCdC = new THREE.Color();
-function gCoinDrops(b) {
-  if (!GORE.on || !b || !b.pos) return; const cap = gCap(); let ls = cap.cland;
-  for (let k = 0; k < cap.cdrop; k++) { if (GORE.cd.length >= G_CDN) GORE.cd.shift();
+function gCoinDrops(b, mul) {
+  if (!GORE.on || !b || !b.pos) return; const cap = gCap(); mul = mul || 1; let ls = Math.round(cap.cland * Math.min(mul, 1.5));
+  for (let k = 0, n = Math.round(cap.cdrop * mul); k < n; k++) { if (GORE.cd.length >= G_CDN) GORE.cd.shift();
     const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 8;
     GORE.cd.push({ p: new THREE.Vector3(b.pos.x + (Math.random() - .5) * 0.6, b.pos.y + 1.3, b.pos.z + (Math.random() - .5) * 0.6), v: new THREE.Vector3(Math.cos(a) * sp, 6 + Math.random() * 7, Math.sin(a) * sp),
       s: 0.2 + Math.random() * 0.16, c: gPick(G_BLOOD), r: Math.random() * 6.283, t: 0, ls: ls-- > 0, landed: false, gone: 0, nx: 0 }); }
@@ -31220,7 +31236,7 @@ const G_REC = c => GV.hot.includes(c) ? gPick(G_MEAT) : gPick(G_BLOOD);
     let kfx = false; try { kfx = from === player.pos && typeof kfOnId === 'function' && kfOnId() !== 'kf_shatter'; } catch (e) {}
     if (GORE.on && !kfx) { const ba = burstAt; burstAt = function (p, color, n, speed, size) { return ba.call(this, p, G_REC(color), n, speed, size); }; try { r = bb.apply(this, arguments); } finally { burstAt = ba; } }
     else r = bb.apply(this, arguments);
-    if (GORE.on) try { goreKill(b, kind, from || player.pos, n0); } catch (e) {} return r; }; }
+    if (GORE.on) try { const mine = !from || from === player.pos; if (mine) GORE.st++; goreKill(b, kind, from || player.pos, n0, mine ? gMul() : 1); } catch (e) {} return r; }; }
 { const hf = hitFx; hitFx = function (bot, point, kind, head) { const r = hf.apply(this, arguments);
     if (GORE.on && point && bot && kind !== 'trap') try {
       camera.getWorldPosition(gS); let dx = point.x - gS.x, dz = point.z - gS.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
@@ -31231,6 +31247,7 @@ const G_REC = c => GV.hot.includes(c) ? gPick(G_MEAT) : gPick(G_BLOOD);
 { const hp0 = hurtPlayer; hurtPlayer = function (n, who, wpn, from) { const was = deadT; const r = hp0.apply(this, arguments);
     if (GORE.on) try {
       if (n >= 8 && !(was > 0)) GORE.scrT = Math.max(GORE.scrT, Math.min(1.4, 0.6 + n / 40));
+      if (!(was > 0) && deadT > 0) GORE.st = 0;
       if (!(was > 0) && deadT > 0) { const p = gP.set(player.pos.x, player.pos.y + 1.1, player.pos.z).clone(); gSpray(p, 0, 0, 100, 5, 5); gBits(p, 0, 0, gCap().bits); gSplat(player.pos.x, player.pos.y + 0.5, player.pos.z, 2.4);
         for (let k = 0; k < 4; k++) { const a = Math.random() * 6.283, d = 1 + Math.random() * 1.4; gSplat(player.pos.x + Math.cos(a) * d, player.pos.y + 0.5, player.pos.z + Math.sin(a) * d, 0.5 + Math.random() * 0.5); } }
     } catch (e) {} return r; }; }
@@ -31285,7 +31302,7 @@ html:root body :is(#setGrid, #pV) .trow.gore .gr18, html:root body #goreAsk .ga-
 html:root body #cdown b.gore { color: ${GV.cd}; }
 html:root body #cdown b.go.gore { font-size: calc(84px * var(--u, 1)); white-space: nowrap; width: max-content; max-width: 94vw; justify-self: center; }
 `; document.head.appendChild(st); }
-window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap, go: () => G_GO, goo: GV.goo, cd: () => GORE.cd.length };
+window.__gore = { get on() { return GORE.on; }, set: goreSet, splat: gSplat, dec: () => GORE.dec.length, tr: () => GORE.tr.length, cap: gCap, go: () => G_GO, goo: GV.goo, cd: () => GORE.cd.length, st: () => GORE.st, mul: gMul };
 // an arena switch retires this instance (window.__fxKill): drop the window handle and the GPU bits so nothing pins the old scene
 try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__gore; const a = document.getElementById('goreAsk'); if (a) a.remove(); gScr.remove();
   gDecGeo.dispose(); gDecMat.dispose(); gCdGeo.dispose(); gCdMat.dispose(); G_SPLAT.dispose(); G_BOX.dispose(); for (const m of G_MEATM) { m.map.dispose(); m.dispose(); } } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
