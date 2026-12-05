@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a Playgama-ready archive from any single-file version of the arena.
 
-Usage:  python3 -I tools/build.py [--no-bridge] <arena.html> [out_dir]
+Usage:  python3 -I tools/build.py [--no-bridge] [--no-gore] <arena.html> [out_dir]
         (run from /mnt/project-files/shooter_game)
 
 The single-file HTML stays the source of truth while the main arena thread
@@ -14,6 +14,8 @@ no external resources) and checks the result; it never edits game code.
     after bridge.initialize() and the save load, localStorage -> Bridge
     storage, pause/audio events, game_ready, interstitial after each match
     (tools/bridge_boot.js + hooks below). --no-bridge skips this.
+  - --no-gore cuts the Blood & gore 18+ mode (patch_gore, its /*FX_GORE{*/ span) for a
+    platform that does not take it; the Settings row goes with it
   - reports anything still loaded from the network and other known blockers
   - writes out_dir/ and out_dir.zip (index.html at the archive root)
 """
@@ -193,6 +195,13 @@ def main():
                 # rule 1.6.3: the page itself never scrolls (browser default body margin is 8 px)
                 '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}</style>\n</head>\n<body>\n'
                 + html + '\n</body>\n</html>\n')
+
+    if '--no-gore' in sys.argv:
+        # Blood & gore 18+ (patch_gore) for a platform that does not take it: the whole module and its Settings row go
+        html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+        if 'FX_GORE' in html or 'arenaGore' in html:
+            sys.exit('gore: blood mode code is still in the build after cutting its span: stop')
+        print('gore    : cut %d span(s)' % ng)
 
     nparked = 0
     if use_bridge:
