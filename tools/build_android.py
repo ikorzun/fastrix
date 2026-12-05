@@ -39,6 +39,22 @@ window.__fxA = {
   // back in the pause menu: its main page resumes the match, a sub-page (settings…) stays for its own back arrow
   resume: function () { try { if (pauseOpen && pmMode === 'pause' && pvCur === 'main') { resumeGame(); return true; } } catch (e) {} return false; }
 };
+// ad privacy choices row in the lobby settings, only where AdMob/UMP says it is required (window.__fxPrivReq)
+try {
+  var fxRs0 = renderSettings;
+  renderSettings = function () {
+    var r = fxRs0.apply(this, arguments);
+    try {
+      var sb = setGrid.querySelector('.sbx');
+      if (window.__fxPrivReq && sb && !sb.querySelector('[data-fxpriv]')) {
+        var g = document.createElement('div'); g.className = 'tgrp';
+        g.innerHTML = '<h5>Privacy</h5><div class="trow"><span>Ad privacy choices</span><button type="button" class="sec2" data-fxpriv="1">Open</button></div>';
+        var hp = sb.querySelector('#setHelp'); sb.insertBefore(g, hp || null);
+      }
+    } catch (e) {}
+    return r;
+  };
+} catch (e) {}
 '''
 EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)

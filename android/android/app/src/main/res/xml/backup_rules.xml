@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only game progress (Capacitor Preferences) is backed up; downloaded game updates and updater state are not. -->
 <full-backup-content>
-    <include domain="sharedpref" path="." />
-    <exclude domain="file" path="." />
+    <include domain="sharedpref" path="CapacitorStorage.xml" />
 </full-backup-content>

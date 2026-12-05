@@ -108,14 +108,27 @@
     }, function () { over('not loaded'); });
     setTimeout(function () { if (!opened) over('timeout'); }, 25000);
   }
+  // UMP: where consent is required (EEA/UK), Google wants a way to change it later: a row in the game's settings
+  function privNeed(c) { if (c && c.privacyOptionsRequirementStatus) window.__fxPrivReq = c.privacyOptionsRequirementStatus === 'REQUIRED'; }
+  window.__fxPrivacy = function () {
+    if (!Ads || !Ads.showPrivacyOptionsForm) return Promise.resolve(false);
+    return Ads.showPrivacyOptionsForm().then(function () { return within(Ads.requestConsentInfo(), 8000); })
+      .then(function (c) { privNeed(c); npa = !!(c && c.canRequestAds === false); log('privacy options closed', c && c.status); return true; })
+      .catch(function (e) { log('privacy options failed', e && e.message); return false; });
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-fxpriv]');
+    if (!b) return; e.preventDefault(); e.stopPropagation(); window.__fxPrivacy();
+  }, true);
   function adsInit() {
     if (!Ads) return Promise.resolve();
     var consent = function () {
       return within(Ads.requestConsentInfo(), 8000).then(function (c) {
-        log('consent', c && c.status, c && c.isConsentFormAvailable);
+        log('consent', c && c.status, c && c.isConsentFormAvailable, c && c.privacyOptionsRequirementStatus);
+        privNeed(c);
         if (c && c.status === 'REQUIRED' && c.isConsentFormAvailable) return Ads.showConsentForm();
         return c;
-      }).then(function (c) { if (c && c.canRequestAds === false) { npa = true; } }).catch(function (e) { log('consent skipped', e && e.message); });
+      }).then(function (c) { privNeed(c); if (c && c.canRequestAds === false) { npa = true; } }).catch(function (e) { log('consent skipped', e && e.message); });
     };
     return consent().then(function () { return within(Ads.initialize({ initializeForTesting: testing }), 10000); }).then(function () {
       adsOn = true; log('ads on', testing ? '(test units)' : '');

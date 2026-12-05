@@ -41,6 +41,8 @@
     api.native = info ? parseInt(info.build, 10) || 0 : 0;
     var id = api.current ? api.current.id : 'builtin';
     log('running', CFG.ver, 'bundle', id, 'native', api.native);
+    // the app copy runs: nothing queued from an earlier session applies any more (also after a backup restore on a new phone)
+    if (id === 'builtin' && st.next) { st.next = null; save(st); }
     // 2. our guard: a downloaded bundle gets two starts to reach the menu
     if (id !== 'builtin' && st.pending === id) {
       st.tries = (st.tries | 0) + 1;
