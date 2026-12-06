@@ -17093,7 +17093,7 @@ function onTouchStart(e) {
     else if (el && el.id === 'reload') { role = 'reload'; startReload(); reloadBtn.classList.add('on'); }
     else if (el && el.closest && el.closest('#wbar .wc')) { const c = el.closest('.wc'), st = { role: 'wbar', x: t.clientX, y: t.clientY, ox: t.clientX, oy: t.clientY, i: +c.dataset.i, k: c.dataset.k, hold: 0 };
       c.classList.add('on'); if (c.dataset.k === 'cur') st.hold = setTimeout(() => { st.wheel = openWheel(); }, 380); touches[t.identifier] = st; continue; }
-    else if (el && el.closest && el.closest('#pauseBtn')) { role = 'ui'; if (typeof showStart === 'function') setTimeout(() => showStart('Пауза'), 0); }
+    else if (el && el.closest && el.closest('#pauseBtn')) { role = 'ui'; if (window.__fxPz) window.__fxPz.arm(t); else if (typeof showStart === 'function') setTimeout(() => showStart('Пауза'), 0); }
     else if (el && el.closest && el.closest('#slowBtn')) { role = 'ui'; slowGo(); slowBtn.classList.add('on'); vib(10); setTimeout(() => slowBtn.classList.remove('on'), 150); }
     else if (el && el.closest && el.closest('#swapBtn')) { role = 'ui'; const sb = el.closest('#swapBtn'); cycleW(1); vib(10); sb.classList.add('on'); setTimeout(() => sb.classList.remove('on'), 150); }
     else if (el && el.closest && el.closest('#aimBtn')) { role = 'ui'; input.aim = !input.aim; vib(10); }
@@ -31809,6 +31809,103 @@ if (typeof dpxMaskRun === 'function' && typeof DPX === 'object') (function () {
   window.__dpxsnap = { A, flush };
   try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__dpxsnap; if (A.rt) A.rt.dispose(); A.rt = null; A.jobs = []; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 })();
+(function () {
+  if (!isTouch) return;
+  const PZ = window.__fxPz = { n: { btn: 0, btnMiss: 0, menu: 0, menuBlocked: 0, back: 0 }, deadAt: 0, wasDead: false, menuT: null, menuOk: 0 };
+  const near = (a, b, r) => Math.abs(a.clientX - b.x) < r && Math.abs(a.clientY - b.y) < r;
+  const pb = document.getElementById('pauseBtn');
+  PZ.arm = t => { PZ.pt = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now() }; };
+  __on(document, 'touchend', e => {
+    const a = PZ.pt; if (!a) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier !== a.id) continue; PZ.pt = null;
+      const r = pb ? pb.getBoundingClientRect() : null, pad = 14;
+      const onBtn = r && t.clientX > r.left - pad && t.clientX < r.right + pad && t.clientY > r.top - pad && t.clientY < r.bottom + pad;
+      if (onBtn && near(t, a, 18) && performance.now() - a.t < 700 && playing && !pauseOpen) { PZ.n.btn++; showStart('Пауза'); } else PZ.n.btnMiss++;
+    }
+  }, { capture: true, passive: true });
+  __on(document, 'touchcancel', () => { PZ.pt = null; }, { capture: true, passive: true });
+  PZ.iv = setInterval(() => { const d = deadT > 0; if (d && !PZ.wasDead) PZ.deadAt = performance.now(); PZ.wasDead = d; }, 50);
+  const dm = document.getElementById('dMenu');
+  if (dm) {
+    __on(dm, 'touchstart', e => { const t = e.changedTouches[0]; PZ.menuT = t ? { x: t.clientX, y: t.clientY, t: performance.now() } : null; PZ.menuOk = 0; }, { passive: true });
+    __on(dm, 'touchend', e => { const a = PZ.menuT, t = e.changedTouches[0]; PZ.menuT = null;
+      PZ.menuOk = a && t && near(t, a, 18) && a.t - PZ.deadAt >= 900 ? performance.now() : 0; }, { passive: true });
+    __on(dm, 'click', e => {
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (!PZ.menuOk || performance.now() - PZ.menuOk > 800) { PZ.n.menuBlocked++; return; }
+      PZ.menuOk = 0; PZ.n.menu++; sfx('ui_tap', 0.8); showStart('Пауза'); try { setPView('quit'); } catch (er) {}
+    }, true);
+  }
+  const pl = document.getElementById('pauseL');
+  if (pl) __on(pl, 'click', e => {
+    if (!pauseOpen || (pvCur !== 'main' && pvCur !== 'quit') || performance.now() - pauseAt < 500) return;
+    if (e.target.closest && e.target.closest('#pBox, #pRace, button, a, input, select, label, .mpop')) return;
+    PZ.n.back++; resumeGame();
+  });
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { clearInterval(PZ.iv); PZ.pt = null; delete window.__fxPz; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
+const NBX = { on: true, cfg: { accCut: [0.22, 0.12], diffCap: [0.1, 0.22], budget: [1, 2], breath: [6, 3], bbDmg: [0.45, 0.7],
+    baitAt: [1.5, 30, 55], baitD: 12, baitHp: 0.35, baitHold: 4, lvlEnd: 3 },
+  stat: { phase: -1, baits: 0, baitSeen: -1, accCut: 0, bbCut: 0 }, mS: null, baitT: [], firstKill: -1 };
+function nbxPhase() {
+  try {
+    if (!NBX.on || (typeof isTouch !== 'undefined' && isTouch) || document.body.classList.contains('fxNetOn')) return -1;
+    if (typeof MD !== 'undefined' && MD && (MD.mode === 'ladder' || MD.cur === 'ladder')) return -1;
+    if (window.__fxFirstMatch) return 0;
+    return (prog.lvl || 1) < NBX.cfg.lvlEnd ? 1 : -1;
+  } catch (e) { return -1; }
+}
+function nbxLive() { return typeof matchOver !== 'undefined' && matchOver <= 0 && typeof DD !== 'undefined' && DD.S && !(window.__fxTr && window.__fxTr.on); }
+const _nbF = new THREE.Vector3();
+function nbxBait() {
+  const C = NBX.cfg; camera.getWorldDirection(_nbF); const fl = Math.hypot(_nbF.x, _nbF.z) || 1, fx = _nbF.x / fl, fz = _nbF.z / fl;
+  let p = null;
+  for (let k = 0; k < 24 && !p; k++) { const a = (Math.random() - 0.5) * 1.75 * Math.min(1, 0.4 + k / 12), d = 8 + Math.random() * (C.baitD + 2 - 8);
+    const x = player.pos.x + (fx * Math.cos(a) - fz * Math.sin(a)) * d, z = player.pos.z + (fz * Math.cos(a) + fx * Math.sin(a)) * d; if (isFree(x, z)) p = [x, z]; }
+  if (!p) return false;
+  let best = null, bd = 1e9;
+  for (const b of bots) { if (b.dead > 0 || b.nbBait || b.net) continue; const d = Math.hypot(b.pos.x - p[0], b.pos.z - p[1]); if (d < bd) { bd = d; best = b; } }
+  if (!best) return false;
+  const b = best; b.nbBait = performance.now() * 0.001; b.nbP = p; b.goal.set(p[0], 0, p[1]); b.padGoal = false; b.mode = 'roam'; b.holdT = 0; b.flankGoal = null; b.lkG = null;
+  b.nbHp = 1; b.fireCd = Math.max(b.fireCd || 0, C.baitHold + bd / 5); b.react = (b.react || 0.3) + 0.6;
+  NBX.stat.baits++; NBX.stat.baitFrom = +bd.toFixed(1); return true;
+}
+{
+  const lv0 = tpoLevel;
+  tpoLevel = function () { const r = lv0.apply(this, arguments); const ph = nbxPhase();
+    if (ph >= 0) { TPO.budget = Math.min(TPO.budget, NBX.cfg.budget[ph]); TPO.breath = Math.max(TPO.breath, NBX.cfg.breath[ph]); } return r; };
+  const dd0 = ddTick;
+  ddTick = function (dt) { const r = dd0.apply(this, arguments); const ph = nbxPhase(); if (ph >= 0 && typeof diff === 'number') diff = Math.min(diff, NBX.cfg.diffCap[ph]); return r; };
+  const hp0 = rvHitP;
+  rvHitP = function (b) { const r = hp0.apply(this, arguments); const ph = nbxPhase(); if (ph < 0) return r; NBX.stat.accCut++; return r - NBX.cfg.accCut[ph] - (b && b.nbBait ? 0.2 : 0); };
+  const bb0 = botHurtBot;
+  botHurtBot = function (b, o, dmg, wpn) { const ph = nbxPhase(); if (ph >= 0 && o && o.nbBait && o.nbHp) return;
+    if (ph >= 0 && typeof dmg === 'number') { arguments[2] = dmg * NBX.cfg.bbDmg[ph]; NBX.stat.bbCut++; } return bb0.apply(this, arguments); };
+  const u0 = updateBots;
+  updateBots = function (dt) { const r = u0.apply(this, arguments);
+    try {
+      const ph = nbxPhase(); NBX.stat.phase = ph;
+      if (ph < 0 || !nbxLive()) return r;
+      const S = DD.S; if (NBX.mS !== S) { NBX.mS = S; NBX.baitT = NBX.cfg.baitAt.slice(); NBX.firstKill = -1; NBX.stat.baitSeen = -1; for (const b of bots) b.nbBait = 0; }
+      if (S.kills > 0 && NBX.firstKill < 0) NBX.firstKill = S.t;
+      if (NBX.baitT.length && S.t >= NBX.baitT[0] && (typeof deadT !== 'number' || deadT <= 0)) { if (S.kills === 0 || NBX.baitT.length === NBX.cfg.baitAt.length) { if (nbxBait()) NBX.baitT.shift(); } else NBX.baitT.shift(); }
+      const now = performance.now() * 0.001;
+      for (const b of bots) if (b.nbBait) {
+        if (b.dead > 0 || now - b.nbBait > 25) { b.nbBait = 0; b.nbHp = 0; continue; }
+        const d = Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z);
+        if (d < 16 && b.nbHp) { b.nbHp = 0; b.hp = Math.min(b.hp, Math.round((b.maxHp || 100) * NBX.cfg.baitHp)); b.fireCd = Math.max(b.fireCd || 0, 1.5); }
+        if (NBX.stat.baitSeen < 0 && d < 16) NBX.stat.baitSeen = +S.t.toFixed(1);
+        if (b.mode === 'flee' || b.mode === 'cover') b.mode = 'roam';
+        if (d > 14 && !(b.seeT > 0) && b.nbP) { b.mode = 'roam'; b.holdT = 0; b.padGoal = false; b.lkG = null; b.goal.set(b.nbP[0], 0, b.nbP[1]); }
+      }
+    } catch (e) {}
+    return r; };
+}
+window.fxNewbie = NBX;
+try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { for (const b of bots) b.nbBait = 0; delete window.fxNewbie; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 
 frame();
 })();
