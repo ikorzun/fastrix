@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v153+0cf7e0e', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v154+01ddf18', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -77,7 +77,9 @@
     function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
     function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
     function dth(d) { try { var f = window.__fxDth; if (typeof f !== 'function') return; var x = f(d.how) || {}; for (var k in x) if (!(k in d)) d[k] = x[k]; } catch (e) {} }
-    api.send = function (name, data) { data = data || {}; if (name === 'match_abandoned') dth(data); send(name, merge(ctx(), data)); };
+    api.send = function (name, data) { data = data || {}; if (name === 'match_abandoned') dth(data);
+      if (name === 'pace_sample' && api.match && !api.match.end && data.match_n == null) data.match_n = api.match.n;   // direction review 6.12
+      send(name, merge(ctx(), data)); };
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
@@ -208,7 +210,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v153+0cf7e0e' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v154+01ddf18' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -1864,7 +1866,7 @@ html.rot90 #rotate { display: none !important; }
     transform-origin: 50% 40%; animation: flZoom 5s ease-in-out infinite alternate; will-change: transform; }
   @keyframes flZoom { from { transform: scale(1); } to { transform: scale(1.045); } }
   #fxLoad .fl-crt { position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(12, 16, 70, .09) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(14, 12, 80, .32) 100%); }
+    background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(14, 12, 80, .32) 100%); }
   #fxLoad .fl-c { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(600px, 88vw);
     display: flex; flex-direction: column; gap: clamp(5px, 1.3vh, 9px); }
   #fxLoad .fl-row { display: flex; align-items: center; gap: 10px; min-height: 1.4em; }
@@ -1894,9 +1896,7 @@ html:root #fxLoad#fxLoad .fl-bg { inset: auto; left: 50%; top: 44%; width: calc(
   -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0, 0, 0, .75) 22%, rgba(0, 0, 0, 0) 46%); mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0, 0, 0, .75) 22%, rgba(0, 0, 0, 0) 46%); }
 @keyframes flRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 html:root #fxLoad#fxLoad .fl-crt { inset: 0; z-index: 2;
-  background: repeating-linear-gradient(0deg, rgba(12, 16, 70, .13) 0 1px, rgba(255, 255, 255, .035) 1px 2px, transparent 2px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 0, 140, .025) 0 1px, rgba(0, 120, 255, .025) 1px 2px, transparent 2px 3px),
-    radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(14, 12, 80, .42) 100%); }
+  background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(14, 12, 80, .42) 100%); } /*FX_P154C*/
 html:root #fxLoad#fxLoad .fl-lz { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--flcH, 120px) + max(10px, 3vh) + 6px); z-index: 1;
   display: flex; align-items: center; justify-content: center; padding: max(8px, 3vh) 4vw 0; box-sizing: border-box; pointer-events: none; }
 html:root #fxLoad#fxLoad .fl-logo { display: block; max-width: min(100%, 1100px); max-height: 100%; width: auto; height: auto; object-fit: contain;
@@ -32446,7 +32446,10 @@ window.__fx = {
   // Interstitial (Ivan 28.11 14:16, 14:23): never during a match and never over the results. Only when
   // the player has picked «Play again» and taken the rewards, right before the next match is set up,
   // and the next match waits until the ad is closed (or did not come), so a slow ad can never open mid-match.
-  var em = endMatch; endMatch = function () { window.__fxAdOwed = true; return em.apply(this, arguments); };
+  // Ivan 6.12 16:51 «Да, со 2-го матча»: no interstitial after a newcomer's first match. __nb.first() (economy
+  // patch_onboard) is true while the ending match is the first one; it saves NB.m inside endMatch, so read it before.
+  var em = endMatch; endMatch = function () { var first = false; try { first = !!(window.__nb && window.__nb.first()); } catch (e) {}
+    window.__fxAdOwed = !first; return em.apply(this, arguments); };
   var rc = rwCollect, gating = false;
   rwCollect = function () {
     var self = this, args = arguments;
@@ -32477,17 +32480,24 @@ window.__fx = {
     } catch (e) {}
     return r;
   };
-  var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
-  if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
-    if (fresh && !(window.__fxTr && window.__fxTr.on)) { aN = T ? T.matchStart() : aN + 1;   /* the controls training (patch_training) is not a match */
-      if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }
+  var aN = 0, aT0 = 0, aFirstKill = false, aTut = null, aIn = false, aLen = 0;
+  // A match starts at the countdown of a fresh clock. «Play again» runs newMatch() + startCd() and never goPlay,
+  // so hooking goPlay (until 6.12) lost every match after the first one in a row. aIn stops a resume during the
+  // countdown from counting twice; aLen is the clock the match really got (the first match is 3 min, not 8).
+  var sc = startCd; startCd = function () {
+    var fresh = !aIn && matchOver <= 0 && matchT >= MATCH_TIME - 0.001, r = sc.apply(this, arguments);
+    if (fresh && !(window.__fxTr && window.__fxTr.on)) try { aIn = true; aLen = Math.max(0, +matchT || 0);   /* the controls training (patch_training) is not a match */
+      aN = T ? T.matchStart() : aN + 1; if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN, length_sec: Math.round(aLen) }); } catch (e) {}
+    return r;
+  };
+  var nm = newMatch; newMatch = function () { aIn = false; return nm.apply(this, arguments); };
   var em2 = endMatch; endMatch = function () {
     var was = matchOver > 0, r = em2.apply(this, arguments);
     if (!was && matchOver > 0) try {
       var place = typeof boardOrder === 'function' && meF ? boardOrder().indexOf(meF) + 1 : 0;
       A('match_ended', { mode: aMode(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
-        duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN });
-      if (T) T.matchEnd();
+        duration_sec: Math.round(Math.max(0, (aIn ? aLen : MATCH_TIME) - Math.max(0, +matchT || 0))), length_sec: Math.round(aIn ? aLen : MATCH_TIME), match_n: aN });
+      aIn = false; if (T) T.matchEnd();
     } catch (e) {}
     return r;
   };

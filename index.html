@@ -1545,7 +1545,7 @@ html.rot90 #rotate { display: none !important; }
     transform-origin: 50% 40%; animation: flZoom 5s ease-in-out infinite alternate; will-change: transform; }
   @keyframes flZoom { from { transform: scale(1); } to { transform: scale(1.045); } }
   #fxLoad .fl-crt { position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(12, 16, 70, .09) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(14, 12, 80, .32) 100%); }
+    background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(14, 12, 80, .32) 100%); }
   #fxLoad .fl-c { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(600px, 88vw);
     display: flex; flex-direction: column; gap: clamp(5px, 1.3vh, 9px); }
   #fxLoad .fl-row { display: flex; align-items: center; gap: 10px; min-height: 1.4em; }
@@ -1575,9 +1575,7 @@ html:root #fxLoad#fxLoad .fl-bg { inset: auto; left: 50%; top: 44%; width: calc(
   -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0, 0, 0, .75) 22%, rgba(0, 0, 0, 0) 46%); mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0, 0, 0, .75) 22%, rgba(0, 0, 0, 0) 46%); }
 @keyframes flRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 html:root #fxLoad#fxLoad .fl-crt { inset: 0; z-index: 2;
-  background: repeating-linear-gradient(0deg, rgba(12, 16, 70, .13) 0 1px, rgba(255, 255, 255, .035) 1px 2px, transparent 2px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 0, 140, .025) 0 1px, rgba(0, 120, 255, .025) 1px 2px, transparent 2px 3px),
-    radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(14, 12, 80, .42) 100%); }
+  background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(14, 12, 80, .42) 100%); } /*FX_P154C*/
 html:root #fxLoad#fxLoad .fl-lz { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--flcH, 120px) + max(10px, 3vh) + 6px); z-index: 1;
   display: flex; align-items: center; justify-content: center; padding: max(8px, 3vh) 4vw 0; box-sizing: border-box; pointer-events: none; }
 html:root #fxLoad#fxLoad .fl-logo { display: block; max-width: min(100%, 1100px); max-height: 100%; width: auto; height: auto; object-fit: contain;
