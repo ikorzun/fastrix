@@ -1,0 +1,22 @@
+{
+  "name": "fastrix-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FASTRIX Android shell (Capacitor). The game itself is built by ../tools/build_android.py into ./www",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "9.0.0",
+    "@capacitor/android": "9.1.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/preferences": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capgo/capacitor-updater": "9.0.2",
+    "@playgama/bridge": "2.5.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0"
+  }
+}
