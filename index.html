@@ -30428,8 +30428,8 @@ function vxCollect(o, needP) {
     polys.push(c); mask = c.layers.mask;
     if (!needP) return;
     m4.multiplyMatrices(inv, c.matrixWorld);
-    const pa = c.geometry.attributes.position, ix = c.geometry.index, n = ix ? ix.count : pa.count, p = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pa, ix ? ix.getX(i) : i).applyMatrix4(m4); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; box.expandByPoint(v); }
+    const pa = c.geometry.attributes.position, ix = c.geometry.index, n = ix ? ix.count : pa.count, p = new Float32Array(n * 3), dk = vxDn(pa);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pa, ix ? ix.getX(i) : i).multiplyScalar(dk).applyMatrix4(m4); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; box.expandByPoint(v); }
     meshes.push({ p, mi, pr: vxPri(m), g: grp });
   });
   if (!polys.length || mats.length > 250) return null;
@@ -30657,9 +30657,11 @@ function vxJob(key, wid, src, opt, T) {
   S.jobs.push({ key, wid, src, opt, nc: true, targets: [T] }); vxPump();
 }
 function vxIn(c, top) { for (let q = c; q; q = q.parent) if (q === top) return true; return false; }
+function vxDn(a) { if (!a || !a.normalized) return 1; const A = a.isInterleavedBufferAttribute ? a.data.array : a.array;
+  return A instanceof Int16Array ? 1 / 32767 : A instanceof Int8Array ? 1 / 127 : A instanceof Uint16Array ? 1 / 65535 : A instanceof Uint8Array ? 1 / 255 : 1; }
 function vxSoup(geo, m4) {
-  const pa = geo.attributes.position, ix = geo.index, n = ix ? ix.count : pa.count, p = new Float32Array(n * 3), v = new THREE.Vector3();
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(pa, ix ? ix.getX(i) : i); if (m4) v.applyMatrix4(m4); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; }
+  const pa = geo.attributes.position, ix = geo.index, n = ix ? ix.count : pa.count, p = new Float32Array(n * 3), v = new THREE.Vector3(), k = vxDn(pa);
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(pa, ix ? ix.getX(i) : i).multiplyScalar(k); if (m4) v.applyMatrix4(m4); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; }
   return p;
 }
 function vxCore(root) {
