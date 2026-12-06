@@ -70,13 +70,18 @@
     function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
     function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
     api.send = function (name, data) { data = data || {};
-      if (name === 'match_abandoned' || name === 'match_ended') { var pz = api.pz(); if (pz) for (var pk in pz) if (data[pk] == null) data[pk] = pz[pk]; }
+      if (name === 'match_abandoned' || name === 'match_ended') { var pz = api.pz(); if (pz) for (var pk in pz) if (data[pk] == null) data[pk] = pz[pk];
+        var nb = api.nb(); if (nb) for (var nk in nb) if (data[nk] == null) data[nk] = nb[nk]; }
       if (name === 'pace_sample' && api.match && !api.match.end && data.match_n == null) data.match_n = api.match.n;   // direction review 6.12
       send(name, merge(ctx(), data)); };
     // Menu-button taps (phones thread, core phonepause patch): window.__fxPz.n, small whole numbers only.
     // Lives here, page-wide, so no arena closure is kept by it (LEAK RULE).
     api.pz = function () { try { var n = window.__fxPz && window.__fxPz.n; if (!n) return undefined; var o = {};
       ['btn', 'btnMiss', 'menu', 'menuBlocked', 'back'].forEach(function (k) { o['pz_' + k] = Math.min(999, Math.max(0, n[k] | 0)); }); return o; } catch (e) { return undefined; } };
+    // Newbie easing (core bots/patch_newbie, desktop): window.fxNewbie.stat + firstKill, game seconds, -1 = never
+    api.nb = function () { try { var X = window.fxNewbie, st = X && X.stat; if (!st || (st.phase | 0) < 0) return undefined;
+      var sec = function (v) { v = +v; return isFinite(v) && v >= 0 ? Math.min(3600, Math.round(v)) : -1; };
+      return { nb_phase: Math.min(9, st.phase | 0), nb_baits: Math.min(99, Math.max(0, st.baits | 0)), nb_bait_seen: sec(st.baitSeen), nb_first_kill: sec(X.firstKill) }; } catch (e) { return undefined; } };
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
