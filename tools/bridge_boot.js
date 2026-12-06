@@ -74,8 +74,13 @@
     function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
     function dth(d) { try { var f = window.__fxDth; if (typeof f !== 'function') return; var x = f(d.how) || {}; for (var k in x) if (!(k in d)) d[k] = x[k]; } catch (e) {} }
     api.send = function (name, data) { data = data || {}; if (name === 'match_abandoned') dth(data);
+      if (name === 'match_abandoned' || name === 'match_ended') { var pz = api.pz(); if (pz) for (var pk in pz) if (data[pk] == null) data[pk] = pz[pk]; }
       if (name === 'pace_sample' && api.match && !api.match.end && data.match_n == null) data.match_n = api.match.n;   // direction review 6.12
       send(name, merge(ctx(), data)); };
+    // Menu-button taps (phones thread, core phonepause patch): window.__fxPz.n, small whole numbers only.
+    // Lives here, page-wide, so no arena closure is kept by it (LEAK RULE).
+    api.pz = function () { try { var n = window.__fxPz && window.__fxPz.n; if (!n) return undefined; var o = {};
+      ['btn', 'btnMiss', 'menu', 'menuBlocked', 'back'].forEach(function (k) { o['pz_' + k] = Math.min(999, Math.max(0, n[k] | 0)); }); return o; } catch (e) { return undefined; } };
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
