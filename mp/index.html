@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v163+54a12a8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v164+54a12a8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -220,7 +220,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v163+54a12a8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v164+54a12a8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -7205,6 +7205,7 @@ function blkPortraitLater(b) { PQ.push(b); }
 function pqSwap(o, u) { if (o && o !== u) document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === o) im.src = u; }); }
 function pqTick() {
   if (isTouch && !playing && (++tHintN % 10) === 0) tHint();
+  if (!fxlDone && !(fxlGo || document.body.classList.contains('flGo'))) return; /*FX_LOADFAST*/
   if (!PQ.length || (twStep < 3 && playing && twCd())) { tWarm(); if (!PQ.length) return; }
   if (++pqF < 3) return;
   const b = PQ.shift();
@@ -18730,7 +18731,7 @@ if (FXL) { FXL.inst = true; FXL.set(0.8, 'Строю арену…'); }
 })();
 function fxlTick() {
   if (fxlDone) return;
-  const el = performance.now() - fxlT0, g = typeof GOB === 'undefined' || !!GOB.ready, s = fxlSnd >= fxlSndN || el > 6000, q = PQ.length === 0, w = twStep >= 3;
+  const el = performance.now() - fxlT0, g = typeof GOB === 'undefined' || !!GOB.ready, s = fxlSnd >= fxlSndN || el > 6000, q = PQ.length === 0 || !(fxlGo || document.body.classList.contains('flGo')), w = twStep >= 3 || !(fxlGo || document.body.classList.contains('flGo')); /*FX_LOADFAST*/
   FXL.set(0.8 + (g ? 0.04 : 0) + (s ? 0.04 : 0) + (q ? 0.04 : 0) + (w ? 0.05 : 0) + Math.min(0.03, fxlN * 0.01),
     !g ? 'Загружаю персонажей…' : !s ? 'Загружаю звуки…' : !q ? 'Рисую портреты…' : !w ? 'Прогреваю эффекты…' : 'Готово!');
   if ((g && s && q && w && ++fxlN >= 3) || el > 10000) { fxlDone = true; FXL.hide(); const f = fxlGo; fxlGo = null; if (f) f(); }
@@ -33588,6 +33589,224 @@ function fxM4Sync(force) {
   try { fxM4Sync(false); } catch (e) {}
   window.__m4 = { MLEN, len: fxM4Len, sync: fxM4Sync, get T() { return MATCH_TIME; } };
   try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { delete window.__m4; return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
+/*FX_FLOW*/
+var FL_CFG = { lvl: 4, res: 10, take: 5, takeChest: 8, goalLvl: 4, goalDays: 3, goalGun: 'shotgun', goalCoins: 3000, gift: 'silver' };
+(function () {
+  const EN = !!(window.__i18n && window.__i18n.lang === 'en');
+  const T = EN ? { again: 'Fight again', tap: 'Tap!', tom: 'Tomorrow', silver: 'silver chest', goal: g => `Level ${g} in 3 days`, back: 'Welcome back gift!',
+      done: 'Goal done!', gun: 'Shotgun', yours: 'is yours', d: n => n === 1 ? 'last day' : n + ' days left' }
+    : { again: 'Ещё бой', tap: 'Нажми!', tom: 'Завтра', silver: 'серебряный сундук', goal: g => `${g} ур. за 3 дня`, back: 'Подарок за возвращение!',
+      done: 'Цель выполнена!', gun: 'Дробовик', yours: 'твой', d: n => n === 1 ? 'последний день' : n === 2 ? 'осталось 2 дня' : 'осталось 3 дня' };
+  if (!prog.fl || typeof prog.fl !== 'object') prog.fl = {};
+  const F = prog.fl, S = { res: null, take: null, chain: false, c0: 0, g0: 0, live: false, skip: 0, t0: 0, warn: 0, cdOld: '', goalAt: 0 };
+  const save = () => { try { saveProg(); } catch (e) {} };
+  const tel = (action, item) => { try { const X = window.__fxT; if (X && X.send) X.send('meta_action', { action, item: item || '', coins_delta: 0, gems_delta: 0 }); } catch (e) {} };
+  const net = () => { try { return document.body.classList.contains('fxNetOn') || !!(window.__net && window.__net.on); } catch (e) { return false; } };
+  const nb = () => !(prog.nb && prog.nb.old) && (prog.lvl || 1) < FL_CFG.lvl && !net();
+  const day = () => dNum(chDay()) - dNum(F.d0);
+  const goalOn = () => !!F.d0 && !F.goal && !(prog.nb && prog.nb.old) && day() >= 0 && day() < FL_CFG.goalDays;
+  const ladder = () => { try { return (MD && (MD.mode === 'ladder' || MD.mode === 'elim')) || (typeof LD !== 'undefined' && LD && LD.act) || (typeof EL !== 'undefined' && EL && EL.act); } catch (e) { return false; } };
+  const busy = () => { try { return document.hidden || !chOpenEl.hidden || pauseOpen; } catch (e) { return false; } };
+
+  const st = document.createElement('style'); st.id = 'flCss';
+  st.textContent = `body.flGo #lobby { visibility: hidden !important; }
+#flRw { display: none; align-items: center; gap: 4px; margin-left: 8px; padding-left: 8px; border-left: 2px solid rgba(255,255,255,.22); font: inherit; color: #ffd23f; white-space: nowrap; }
+body.playing:not(.over) #flRw.on { display: inline-flex; }
+#flRw img { width: 18px; height: 18px; object-fit: contain; }
+#flRw b { font: inherit; } #flRw .g { color: #8fe3ff; } #flRw .chi { width: 20px; height: 20px; }
+body.touch #flRw { margin-left: 6px; padding-left: 6px; gap: 3px; } body.touch #flRw img { width: 15px; height: 15px; } body.touch #flRw .chi { width: 17px; height: 17px; }
+.clk.flHot { animation: flHot .5s ease-in-out 3; } @keyframes flHot { 50% { transform: scale(1.12); } }
+#resAgain[data-fl] { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+#resAgain .flCd { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin-left: .45em; border-radius: 999px; background: rgba(27,16,54,.18); font-style: normal; }
+#rwd .card.flTap { cursor: pointer; } #rwd .slot.flBob { animation: flBob 1.1s ease-in-out infinite; }
+#rwd .card.flTap::after { content: attr(data-fl); position: absolute; right: -6px; top: -10px; z-index: 5; padding: 3px 10px; border-radius: 999px; background: var(--ds-color-yellow, #ffd23f); color: #1b1036; font: 900 14px/1.2 var(--stk, inherit); }
+@keyframes flBob { 50% { transform: translateY(-6px); } }
+#flNext { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 6px 16px; border-radius: 999px; background: rgba(12,8,28,.6); color: #fff; font: 800 15px/1.2 var(--ds-font-text, var(--font, sans-serif)); white-space: nowrap; pointer-events: none; }
+#flNext > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#flNext img { width: 30px; height: 30px; object-fit: contain; flex: none; } #flNext img.gn { width: 46px; }
+#flNext em { font-style: normal; color: #ffd23f; } #flNext small { font: inherit; opacity: .72; }
+#flNext .bar { display: inline-block; width: 46px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.2); overflow: hidden; flex: none; }
+#flNext .bar i { display: block; height: 100%; background: #3ee08a; }
+body.touch #flNext { font-size: 13px; gap: 10px; padding: 4px 12px; } body.touch #flNext img { width: 24px; height: 24px; } body.touch #flNext img.gn { width: 38px; }
+#chOpen .flGiftT { margin: 0 0 4px; font: 900 26px/1.1 var(--stk, inherit); color: #ffd23f; text-align: center; }
+@media (prefers-reduced-motion: reduce) { #rwd .slot.flBob, .clk.flHot { animation: none; } }`;
+  document.head.appendChild(st);
+
+  let chip = null;
+  function chipEl() {
+    if (chip && chip.isConnected) return chip;
+    const t = document.getElementById('dmTime'); if (!t || !t.parentElement) return null;
+    chip = document.createElement('span'); chip.id = 'flRw'; t.parentElement.insertBefore(chip, t.nextSibling); return chip;
+  }
+  function prize() {
+    const order = boardOrder(), place = mdTdm() ? mdPlace() : order.indexOf(meF) + 1;
+    let p;
+    if (mdTdm()) p = mdPrize(mdWin(), order);
+    else if (window.__fxFirstMatch && typeof NB_M1 !== 'undefined') p = NB_M1[place - 1] || NB_M1_REST;
+    else p = [[300, 5], [150, 2], [80, 1]][place - 1] || [30, 0];
+    return { place, c: p[0], g: p[1] };
+  }
+  let chipK = '';
+  function chipTick() {
+    const c = chipEl(); if (!c) return;
+    const on = playing && matchOver <= 0 && !!meF && !ladder() && !(window.__fxTr && window.__fxTr.on);
+    c.classList.toggle('on', on); if (!on) return;
+    const P = prize(), nc = Math.max(0, coins - S.c0) + P.c, ng = Math.max(0, gems - S.g0) + P.g;
+    let chest = false; try { chest = (P.place <= 5 || meF.sk >= 5) && META.slots.some(x => !x); } catch (e) {}
+    const k = nc + '|' + ng + '|' + chest; if (k === chipK) return; chipK = k;
+    c.innerHTML = `<img alt="" src="${ICONS.coin_hud || ICONS.coin || ''}"><b>+${nc}</b>` + (ng > 0 ? `<img alt="" src="${ICONS.gem_hud || ICONS.gem || ''}"><b class="g">+${ng}</b>` : '')
+      + (chest ? chImg('wood', 'chi') : '');
+  }
+  function warnTick() {
+    if (!playing || matchOver > 0 || ladder()) return;
+    const w = matchT <= 15 ? 2 : matchT <= 60 ? 1 : 0;
+    if (w > S.warn) { S.warn = w; const c = chipEl(); const k = c && c.parentElement; if (k && c.classList.contains('on')) { k.classList.remove('flHot'); void k.offsetWidth; k.classList.add('flHot'); } }
+  }
+
+  function wantSkip() {
+    try { return nb() && !F.m && !window.__flSk && typeof fxIsFirstMatch === 'function' && fxIsFirstMatch() && !/\.go$/.test(location.hash) && !/[?&]tester=/.test(location.search); } catch (e) { return false; }
+  }
+  if (wantSkip()) { S.skip = 1; S.t0 = performance.now(); document.body.classList.add('flGo'); }
+  function skipTick() {
+    if (!S.skip) return;
+    const waited = performance.now() - S.t0;
+    if (playing) { S.skip = 0; document.body.classList.remove('flGo'); return; }
+    if (waited > 60000) { S.skip = 0; document.body.classList.remove('flGo'); return; }
+    if (!(window.__v22 && window.__v22.done) || pmMode !== 'start' || mapBusy) return;
+    if (S.skip === 1) { S.skip = 2; S.ready = performance.now(); return; }
+    if (typeof GOB !== 'undefined' && GOB && !GOB.ready && performance.now() - S.ready < 3000) return;
+    S.skip = 0; window.__flSk = 1;
+    const b = mapBox.querySelector(`.map[data-m="${MAP_SEL}"]`);
+    try { if (b) b.click(); else goPlay(true); } catch (e) { console.error('[flow]', e); }
+    if (isTouch) { const first = () => { window.removeEventListener('touchend', first, true); try { initAudio(); if (actx && actx.state === 'suspended') actx.resume(); startMusic(); } catch (e) {}
+        const de = document.documentElement; try { (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de)?.catch?.(() => {}); } catch (e) {}
+        try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} };
+      __on(window, 'touchend', first, true); }
+    setTimeout(() => document.body.classList.remove('flGo'), 1500);
+    tel('fl_skip', MAP_SEL);
+  }
+
+  const ra = document.getElementById('resAgain');
+  function resLabel(n) {
+    if (!ra) return;
+    if (n == null) { if (ra.dataset.fl) { delete ra.dataset.fl; ra.textContent = S.cdOld || ra.textContent; } return; }
+    if (!ra.dataset.fl) { S.cdOld = ra.textContent; ra.dataset.fl = '1'; }
+    ra.innerHTML = `${T.again}<i class="flCd">${n}</i>`;
+  }
+  function resTick(dt) {
+    if (!S.res) return;
+    if (matchOver <= 0 || rw.open || resultsEl.hidden) { S.res = null; resLabel(null); return; }
+    if (busy()) return;
+    S.res.left -= dt; const n = Math.max(0, Math.ceil(S.res.left)); if (n !== S.res.n) { S.res.n = n; resLabel(n); }
+    if (S.res.left <= 0) { S.res = null; S.auto = true; tel('fl_auto', 'res'); resPick('again'); S.auto = false; }
+  }
+  function takeTick(dt) {
+    if (!S.take) return;
+    if (!rw.open || !rw.take) { S.take = null; return; }
+    if (rw.stage !== 1) return;
+    if (busy()) { S.take.left = Math.max(S.take.left, 4); return; }
+    S.take.left -= dt; const n = Math.max(0, Math.ceil(S.take.left));
+    if (n !== S.take.n) { S.take.n = n; rw.take.textContent = `${T.again} ${n}`; }
+    if (S.take.left <= 0) { S.take = null; S.auto = true; tel('fl_auto', 'take'); try { rwCollect(); } finally { S.auto = false; } }
+  }
+  function loTick() {
+    if (!S.chain) return;
+    if (playing && matchOver <= 0 && !rw.open) { S.chain = false; return; }
+    try { if (window.__fxLO && window.__fxLO.open) { const g = document.querySelector('button.lgo'); if (g && g.offsetParent) { S.chain = false; g.click(); } } } catch (e) {}
+  }
+
+  function strip(R) {
+    const parts = [];
+    if (F.d0 === chDay() && !F.gift) parts.push(`<span>${chImg(FL_CFG.gift, '')}<span>${T.tom}: <em>${T.silver}</em></span></span>`);
+    if (R && R.goalDone) parts.push(`<span><img class="gn" alt="" src="${ICONS['w_' + FL_CFG.goalGun] || ''}"><span><em>${T.done}</em> ${T.gun} ${T.yours}</span></span>`);
+    else if (goalOn()) { const lv = prog.lvl || 1, left = FL_CFG.goalDays - day();
+      parts.push(`<span><img class="gn" alt="" src="${ICONS['w_' + FL_CFG.goalGun] || ''}"><span>${T.goal(FL_CFG.goalLvl)} → <em>${T.gun}</em></span>`
+        + `<span class="bar"><i style="width:${Math.round(Math.min(1, lv / FL_CFG.goalLvl) * 100)}%"></i></span><small>${lv}/${FL_CFG.goalLvl} · ${T.d(left)}</small></span>`);
+      if (F.gs !== chDay()) { F.gs = chDay(); save(); tel('fl_goal', 'show'); } }
+    if (!parts.length) return;
+    const el = document.createElement('div'); el.id = 'flNext'; el.innerHTML = parts.join(''); rwEl.appendChild(el);
+    const place = () => { try { if (!el.isConnected || !rw.take) return; const t = rw.take.getBoundingClientRect(), r = rwEl.getBoundingClientRect(), row = rwEl.querySelector('.row');
+        let bottom = t.top - 10; const rr = row && row.getBoundingClientRect(); const h = el.offsetHeight;
+        if (rr && rr.bottom + 8 > bottom - h) bottom = Math.max(rr.bottom + 8 + h, bottom);
+        el.style.top = Math.round(bottom - h - r.top) + 'px'; } catch (e) {} };
+    place(); setTimeout(place, 60); setTimeout(place, 1200);
+  }
+  function goalCheck(R) {
+    if (!goalOn()) { if (F.d0 && !F.goal && day() >= FL_CFG.goalDays) { F.goal = 2; save(); tel('fl_goal', 'end'); } return; }
+    if ((prog.lvl || 1) < FL_CFG.goalLvl) return;
+    F.goal = 1; const id = FL_CFG.goalGun;
+    try {
+      if (!Array.isArray(prog.owned)) prog.owned = [];
+      if (!prog.owned.includes(id)) { prog.owned.push(id); if (Array.isArray(prog.newW) && !prog.newW.includes(id)) prog.newW.push(id); try { updWbar(); } catch (e) {} }
+      else chPay('coins', FL_CFG.goalCoins);
+    } catch (e) { console.error('[flow]', e); }
+    save(); tel('fl_goal', 'done'); if (R) R.goalDone = true;
+  }
+  function chestCard(R) {
+    try {
+      if (!R.chest || R.chest.lost || R.chest.slot == null) return;
+      const x = META.slots[R.chest.slot]; if (!x || chLeftMs(x) > 0 && !(x.h != null && +x.h <= 0)) return;
+      const o = rw.cards.find(c => c.c.k === 's_chest'); if (!o) return;
+      o.card.classList.add('flTap'); o.card.dataset.fl = T.tap; const sl = o.card.parentElement; if (sl) sl.classList.add('flBob');
+      o.card.addEventListener('click', e => { e.stopPropagation(); if (!o.card.classList.contains('flTap') || rw.stage < 1) { rwTap(); return; }
+        const y = META.slots[R.chest.slot]; if (!y) return; o.card.classList.remove('flTap'); if (sl) sl.classList.remove('flBob');
+        if (S.take) S.take.left = Math.max(S.take.left, 5);
+        tel('fl_chest', y.t); try { chOpenStart(R.chest.slot); } catch (er) { console.error('[flow]', er); } });
+      R.flChest = true;
+    } catch (e) { console.error('[flow]', e); }
+  }
+
+  const sc0 = startCd; startCd = function () { const fresh = matchOver <= 0 && matchT >= MATCH_TIME - 0.001; const r = sc0.apply(this, arguments);
+    if (fresh) { S.c0 = coins; S.g0 = gems; S.warn = 0; chipK = ''; } return r; };
+  const em0 = endMatch; endMatch = function () { const was = matchOver > 0; const r = em0.apply(this, arguments);
+    try { if (!was && matchOver > 0 && !(window.__fxTr && window.__fxTr.on)) {
+      const isNb = nb();
+      if (isNb || (F.d0 && !(prog.nb && prog.nb.old))) { F.m = (F.m || 0) + 1; if (!F.d0 && isNb) F.d0 = chDay(); save(); }
+      if (isNb && rwState) { S.res = { left: FL_CFG.res, n: -1 }; resLabel(FL_CFG.res); }
+    } } catch (e) { console.error('[flow]', e); }
+    return r; };
+  const rp0 = resPick; resPick = function (a) { const open0 = rw.open; const r = rp0.apply(this, arguments);
+    try { if (!open0 && rw.open && S.res !== undefined) {
+      if (!S.auto && nb()) tel('fl_tap', a === 'menu' ? 'menu' : 'res');
+      if (a === 'menu' && nb()) tel('fl_menu', '');
+      S.res = null; resLabel(null);
+    } } catch (e) {}
+    return r; };
+  const or0 = openRewards; openRewards = function () { const R = rwState; const r = or0.apply(this, arguments);
+    try { if (rw.open && R) {
+      if (F.d0) goalCheck(R);
+      if (nb() || R.goalDone) {
+        chestCard(R); strip(R);
+        if (nb() && R.after !== 'menu') S.take = { left: R.flChest ? FL_CFG.takeChest : FL_CFG.take, n: -1 };
+      }
+    } } catch (e) { console.error('[flow]', e); }
+    return r; };
+  const rc0 = rwCollect; rwCollect = function () { const ok = rw.open && rw.stage === 1; const after = rwState && rwState.after === 'menu' ? 'menu' : 'again';
+    const r = rc0.apply(this, arguments);
+    try { if (ok) { if (S.take && !S.auto) tel('fl_tap', 'take'); S.take = null; if (after === 'again' && nb()) S.chain = true; } } catch (e) {}
+    return r; };
+
+  function giftTick() {
+    if (!F.d0 || F.gift || !F.m || F.d0 === chDay() || (prog.nb && prog.nb.old)) return;
+    if (playing || pmMode !== 'start' || startEl.hidden || !(window.__v22 && window.__v22.done) || !chOpenEl.hidden || mapBusy) return;
+    F.gift = 1; save(); tel('fl_gift', FL_CFG.gift);
+    try { chOpenFree(FL_CFG.gift); const g = chOpenEl.querySelector('.stg'); if (g) g.insertAdjacentHTML('afterbegin', `<h4 class="flGiftT">${T.back}</h4>`); } catch (e) { console.error('[flow]', e); }
+  }
+
+  let last = performance.now(), n = 0;
+  const iv = setInterval(() => {
+    const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now; n++;
+    try { skipTick(); resTick(dt); takeTick(dt); loTick(); if (n % 2 === 0) { chipTick(); warnTick(); } if (n % 8 === 0) giftTick(); } catch (e) { console.error('[flow]', e); }
+  }, 250);
+
+  window.__fl = { F, S, CFG: FL_CFG, nb, goalOn, prize, get chip() { return chipEl(); } };
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { clearInterval(iv);
+      try { st.remove(); } catch (e) {} try { if (chip) chip.remove(); } catch (e) {} try { document.body.classList.remove('flGo'); } catch (e) {}
+      delete window.__fl; return k0.apply(this, arguments); }; } catch (e) {}
 })();
 
 
