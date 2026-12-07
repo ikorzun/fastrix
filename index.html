@@ -33351,14 +33351,14 @@ body.touch #hotGo img{width:24px;height:24px}
     b.title = T('Горячая арена: ', 'Hot arena: ') + COND() + ' → ' + PRIZE(H.p);
   }
   function tick() {
-    try {
+    try { if (!kDone) hotKill();
       if (typeof playing !== 'undefined' && playing) return;
       if (on() && now() > H.t1 && !inMatch()) expire();
       if (!on() && lobby()) fresh();
       draw();
     } catch (e) { console.error('[hot]', e); }
   }
-  setInterval(tick, 1000); setTimeout(tick, 300);
+  const hotIv = setInterval(tick, 1000); const hotT0 = setTimeout(tick, 300);
   let hotTO = 0, c0 = 0, mg = 0;
   const q0 = quest; quest = function (id) { try { if (id === 'gem' && H.go && H.go === H.t0) mg++; } catch (e) {} return q0.apply(this, arguments); };
   const go0 = goPlay; goPlay = function (fr) {
@@ -33405,6 +33405,12 @@ body.touch #hotGo img{width:24px;height:24px}
       } } catch (e) { console.error('[hot]', e); }
     return r; };
   window.__hot = { H, HOT, fresh, expire, tick, draw, claim, pickMap, get mg() { return mg; }, force(m, p) { H.end = 0; H.n = 0; H.st = ''; H.m = null; fresh(); if (m) H.m = m; if (p) { H.p = p; H.lp = p; } save(); draw(); } };
+  let kDone = false;
+  function hotKill() { if (kDone) return; try { const k0 = window.__fxKill; if (typeof k0 !== 'function') return; kDone = true;
+    window.__fxKill = function () { clearInterval(hotIv); clearTimeout(hotT0); clearTimeout(hotTO);
+      try { st.remove(); } catch (e) {} try { const g = document.getElementById('hotGo'); if (g) g.remove(); } catch (e) {}
+      delete window.__hot; delete window.__hotCard; return k0.apply(this, arguments); }; } catch (e) {} }
+  hotKill();
 })();
 
 

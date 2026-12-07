@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v161+54a12a8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v162+54a12a8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -220,7 +220,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v161+54a12a8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v162+54a12a8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -33472,14 +33472,14 @@ body.touch #hotGo img{width:24px;height:24px}
     b.title = T('Горячая арена: ', 'Hot arena: ') + COND() + ' → ' + PRIZE(H.p);
   }
   function tick() {
-    try {
+    try { if (!kDone) hotKill();
       if (typeof playing !== 'undefined' && playing) return;
       if (on() && now() > H.t1 && !inMatch()) expire();
       if (!on() && lobby()) fresh();
       draw();
     } catch (e) { console.error('[hot]', e); }
   }
-  setInterval(tick, 1000); setTimeout(tick, 300);
+  const hotIv = setInterval(tick, 1000); const hotT0 = setTimeout(tick, 300);
   let hotTO = 0, c0 = 0, mg = 0;
   const q0 = quest; quest = function (id) { try { if (id === 'gem' && H.go && H.go === H.t0) mg++; } catch (e) {} return q0.apply(this, arguments); };
   const go0 = goPlay; goPlay = function (fr) {
@@ -33526,6 +33526,12 @@ body.touch #hotGo img{width:24px;height:24px}
       } } catch (e) { console.error('[hot]', e); }
     return r; };
   window.__hot = { H, HOT, fresh, expire, tick, draw, claim, pickMap, get mg() { return mg; }, force(m, p) { H.end = 0; H.n = 0; H.st = ''; H.m = null; fresh(); if (m) H.m = m; if (p) { H.p = p; H.lp = p; } save(); draw(); } };
+  let kDone = false;
+  function hotKill() { if (kDone) return; try { const k0 = window.__fxKill; if (typeof k0 !== 'function') return; kDone = true;
+    window.__fxKill = function () { clearInterval(hotIv); clearTimeout(hotT0); clearTimeout(hotTO);
+      try { st.remove(); } catch (e) {} try { const g = document.getElementById('hotGo'); if (g) g.remove(); } catch (e) {}
+      delete window.__hot; delete window.__hotCard; return k0.apply(this, arguments); }; } catch (e) {} }
+  hotKill();
 })();
 
 
