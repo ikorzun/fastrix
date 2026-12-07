@@ -252,6 +252,11 @@ def main():
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
+    ext = None
+    if '--ext-assets' in sys.argv:   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('ext_assets', os.path.join(HERE, 'tools', 'ext_assets.py')); ea = importlib.util.module_from_spec(sp); sp.loader.exec_module(ea)
+        html, ext = ea.extract(html, os.path.join(out, 'assets'))
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
     shutil.copy(os.path.join(VENDOR, 'three.min.js'), out)
     if nf:
@@ -282,6 +287,7 @@ def main():
     print('source  :', src)
     print('built   :', out, '(%.1f MB unpacked)' % (size / 1e6))
     print('archive :', zpath, '(%.1f MB)' % (os.path.getsize(zpath) / 1e6))
+    if ext: print('assets  : %(refs)d refs -> %(files)d files in assets/ (%(bytes)d bytes)' % ext)
     print('replaced: three.js tag x%d, Google Fonts link x%d' % (n3, nf))
     print('bridge  :', 'on, %d game scripts start after bridge.initialize()' % nparked if use_bridge else 'off (--no-bridge)')
     for p in problems:

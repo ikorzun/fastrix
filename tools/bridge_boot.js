@@ -67,7 +67,11 @@
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
     // switch (review v145: +25 MB, 22 scenes instead of 11). The deaths are merged here instead, through window.__fxDth.
     var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0, __dth: 1 };
-    function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
+    var abArms = {}, abStr = '';
+    function abHash(id) { var h = 0; id = String(id); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return h; }
+    function abOf(bucket, id, pct) { var h = (((bucket | 0) + 1) * 73856093) ^ (abHash(id) * 19349663 + 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100) < pct; }
+    function send(name, data) { data = data || {}; try { if (tel && tel.ab != null) { if (data.ab == null) data.ab = tel.ab; if (abStr && data.ab_arms == null) data.ab_arms = abStr; } } catch (e) {}
+      try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data); } catch (e) {} }
     function dev() { try { var B = window.bridge; return String((B && B.device && B.device.type) || ''); } catch (e) { return ''; } }
     function ctx() { var o = {}; try { o = api.ctx() || {}; } catch (e) {} o.device = dev(); o.game_version = VER; return o; }
     function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
@@ -119,6 +123,7 @@
         var vet = 0; try { var p = JSON.parse(store.getItem('arenaProg') || 'null'); vet = p && (p.lvl | 0) > 1 ? 1 : 0; } catch (e) {}
         tel = { f: {}, s: 0, d0: day(), dl: day(), ms: 0, mc: 0, vet: vet };   // vet: played before telemetry, no newbie funnel
       }
+      if (tel.ab == null || tel.ab < 0 || tel.ab > 99) tel.ab = Math.floor(Math.random() * 100);
       var d = day(), since = d - (tel.dl || d); tel.s = (tel.s | 0) + 1;
       send('session_started', { session_n: Math.min(tel.s, 100), days_since_first: Math.min(d - (tel.d0 || d), 90), days_since_last: Math.min(since, 90), device: dev(), game_version: VER });
       if (tel.s > 1 && since >= 1) api.step('returned_next_day');
@@ -196,6 +201,10 @@
       if (now - wStart >= 30000) flush(now);
       requestAnimationFrame(tick);
     })(performance.now());
+    window.__fxAB = { bucket: function () { return tel && tel.ab != null ? tel.ab : -1; }, of: abOf,
+      arm: function (id, pct) { if (!tel || tel.ab == null) return false; var on = abOf(tel.ab, id, +pct || 0);
+        if (abArms[id] == null && Object.keys(abArms).length < 3) { abArms[id] = on ? 1 : 0; abStr = Object.keys(abArms).map(function (k) { return k + ':' + abArms[k]; }).join(',').slice(0, 40); }
+        return on; } };
     return api;
   })();
 
