@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v170+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v170a+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v170+815aaa8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v170a+815aaa8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -29601,7 +29601,7 @@ function skMapOn(on) {
   for (const k of SK.kick) { k.m.visible = on; const i = RAMPS.indexOf(k.R); if (on && i < 0) RAMPS.push(k.R); if (!on && i >= 0) RAMPS.splice(i, 1); }
   for (const S of SK.spots) { S.g.visible = on && S.cd <= 0 && !S.by; }
 }
-function skNearFree(p, r) { for (const S of SK.spots) if (S.cd <= 0 && !S.by && Math.abs(p.y) < 1.2 && Math.hypot(p.x - S.x, p.z - S.z) < r) return S; return null; }
+function skNearFree(p, r, who) { /*FX_P170A*/ for (const S of SK.spots) if (S.cd <= 0 && (!S.by || S.by === who || (who && who === player)) && Math.abs(p.y) < 1.2 && Math.hypot(p.x - S.x, p.z - S.z) < r) return S; return null; }
 function skBotPair(b) {
   const B = b.gobBones, K = b.blkBuilt && b.blkBuilt.k;
   if (B && B.footL && B.footR && K) return skPair(null, K.sx, K.sy, K.sz, { footL: B.footL, footR: B.footR, legL: B.legLo, legR: B.legRo });
@@ -29712,14 +29712,14 @@ function skBot(b, mx, mz, speed, dt, sees) {
   if (!SK.live) return false;
   const C = SK_CFG;
   if (!(b.skT > 0)) {
-    if (b.onGround) { const S = skNearFree(b.pos, C.grabR); if (S) { skTake(S, b); return false; } }
-    if (b.skGo && (b.skGo.cd > 0 || b.skGo.by !== b || sees || b.mode === 'flee' || b.mode === 'cover' || b.mode === 'heal')) { if (b.skGo.by === b) b.skGo.by = null; b.skGo = null; }
+    if (b.onGround) { const S = skNearFree(b.pos, C.grabR, b); if (S) { skTake(S, b); return false; } }
+    if (b.skGo && ((b.skGoT = (b.skGoT || 0) - dt) <= 0 || (b.myHitT && performance.now() * 0.001 - b.myHitT < 1) || b.skGo.cd > 0 || b.skGo.by !== b || sees || b.mode === 'flee' || b.mode === 'cover' || b.mode === 'heal')) { if (b.skGo.by === b) b.skGo.by = null; b.skGo = null; }
     if (!b.skGo && !sees && !b.foe && (b.mode === 'roam' || b.mode === 'hunt') && (b.skScan = (b.skScan || 0) - dt) <= 0) {
       b.skScan = 1 + Math.random();
       let n = 0; for (const o of bots) if (o.skGo) n++;
       if (n < C.seekers && Math.random() < 0.6) { let best = null, bd = C.seek;
         for (const S of SK.spots) { if (S.cd > 0 || S.by) continue; const d = Math.hypot(S.x - b.pos.x, S.z - b.pos.z); if (d < bd && Math.abs(b.pos.y) < 1.2) { bd = d; best = S; } }
-        if (best) { best.by = b; b.skGo = best; } }
+        if (best) { best.by = b; b.skGo = best; b.skGoT = 4 + bd / 3; } }
     }
     if (!b.skGo) return false;
     const gx = b.skGo.x - b.pos.x, gz = b.skGo.z - b.pos.z, gd = Math.hypot(gx, gz) || 1;
@@ -29775,7 +29775,7 @@ function skTick(dt, prevY) {
     else if ((SK.t -= dt) <= 0) skEndMe('time');
     else try { skRam(dt); } catch (e) { console.error(e); }
   }
-  if (deadT <= 0 && player.onGround) { const S = skNearFree(player.pos, SK_CFG.grabR); if (S) skTake(S, player); }
+  if (deadT <= 0 && player.onGround) { const S = skNearFree(player.pos, SK_CFG.grabR, player); if (S) skTake(S, player); }
   if (SK.t > 0 && SK.me) {
     const v = player.vel, s = Math.hypot(v.x, v.z); if (s > 1) SK.dir = Math.atan2(-v.z, v.x);
     const fx = Math.cos(SK.dir), fz = -Math.sin(SK.dir), g = player.onGround;
