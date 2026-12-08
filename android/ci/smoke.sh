@@ -11,16 +11,26 @@ A() { timeout "${ADB_T:-60}" adb "$@"; }
 STEP=start
 # The log is also streamed to a file from the launch on: when the emulator itself goes away (run 11, 8.12: lost 86 s after
 # the launch, no log kept), the stream still shows how far the game got and what the system said last.
-LOGPID=
-stream_end() { [ -n "$LOGPID" ] && kill "$LOGPID" 2>/dev/null; LOGPID=; }
-lost() { echo "SMOKE FAIL device lost after: $STEP" | tee -a "$OUT/smoke.txt"; stream_end
+LOGPID=; MONPID=
+stream_end() { [ -n "$LOGPID" ] && kill "$LOGPID" 2>/dev/null; LOGPID=; [ -n "$MONPID" ] && kill "$MONPID" 2>/dev/null; MONPID=; }
+# The emulator runs on this machine: its memory and the kernel's last words show whether it was killed for memory
+# or crashed in its renderer (run 12: the emulator process was gone 25 s after the launch, nothing in the guest log).
+host_report() {
+  { echo "--- host memory now:"; free -m; echo "--- host kernel, last lines:"; sudo -n dmesg -T 2>/dev/null | tail -30
+    echo "--- emulator crash reports:"; find /tmp/android-runner -newer /tmp/fx_smoke_t0 -type f 2>/dev/null | head -20; } > "$OUT/host_report.txt" 2>&1
+  find /tmp/android-runner -newer /tmp/fx_smoke_t0 -type f -name '*.dmp' -print0 2>/dev/null | tar czf "$OUT/emu_crash.tgz" --null -T - 2>/dev/null
+  [ -s "$OUT/emu_crash.tgz" ] && [ "$(tar tzf "$OUT/emu_crash.tgz" | wc -l)" -gt 0 ] || rm -f "$OUT/emu_crash.tgz"; }
+lost() { echo "SMOKE FAIL device lost after: $STEP" | tee -a "$OUT/smoke.txt"; stream_end; host_report
   if [ -s "$OUT/logcat_stream.txt" ]; then
-    { echo "--- last game / system lines before the loss:"; grep -E "fastrix|Capacitor/Console|FATAL|AndroidRuntime|lowmemorykiller|am_kill|am_proc_died|chromium.*(ERROR|FATAL)|GLConsumer|EGL" "$OUT/logcat_stream.txt" | tail -25; } >> "$OUT/smoke.txt"
+    { echo "--- last game / system lines before the loss:"; grep -E "Capacitor/Console|fastrix-android|FATAL|AndroidRuntime|lowmemorykiller|am_kill|am_proc_died|chromium.*(ERROR|FATAL)" "$OUT/logcat_stream.txt" | tail -25; } >> "$OUT/smoke.txt"
     gzip -f "$OUT/logcat_stream.txt"; fi
   [ -f "$OUT/logcat_full.txt" ] && gzip -f "$OUT/logcat_full.txt"; exit 1; }
 alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] || lost; }
 snap() { STEP=$1; A exec-out screencap -p > "$OUT/$1.png" || alive; }
 keep_log() { A logcat -d > "$OUT/logcat_full.txt" 2>/dev/null || alive; }
+touch /tmp/fx_smoke_t0
+# host memory and the heaviest processes every 3 s (the emulator's qemu process among them)
+( while :; do echo "--- $(date +%T)"; free -m | sed -n 2p; ps -eo pid,rss,pcpu,comm --sort=-rss | sed -n 2,4p; sleep 3; done ) > "$OUT/host_mon.txt" 2>&1 & MONPID=$!
 timeout 300 adb wait-for-device || lost
 A shell settings put global window_animation_scale 0 || true
 A install -r "$APK" || { echo "SMOKE FAIL install"; exit 1; }

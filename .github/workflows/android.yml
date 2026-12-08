@@ -24,8 +24,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Two emulator renderers side by side (8.12): with the v173 bundle the emulator itself died 25-90 s after the launch
+    # under swiftshader_indirect (runs 11, 12; v145 passed with it in run 10). Google calls that renderer deprecated and
+    # unmaintained; swangle_indirect (ANGLE on SwiftShader) is its successor. The swangle job makes the draft release;
+    # the other one keeps only its smoke results as a workflow artifact.
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swangle_indirect, swiftshader_indirect]
     env:
       VERSION_CODE: ${{ github.run_number }}
+      MAIN_GPU: swangle_indirect
     steps:
       - uses: actions/checkout@v4
 
@@ -105,13 +114,22 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          # more guest RAM than the profile default (run 11 lost the emulator while v173 was loading; cause not yet known)
-          ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: bash android/ci/smoke.sh out/fastrix-${{ github.run_number }}.apk out
 
+      - name: Smoke results of the second renderer
+        if: always() && matrix.gpu != env.MAIN_GPU
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.gpu }}
+          path: |
+            out/
+            !out/*.aab
+            !out/*.apk
+          if-no-files-found: ignore
+
       - name: Draft release with the results
-        if: always()
+        if: always() && matrix.gpu == env.MAIN_GPU
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
