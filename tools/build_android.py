@@ -79,6 +79,11 @@ EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
 # from v145 on): with nothing defining it, they stay in the normal look, so those reads are allowed.
 GORE_TRACES = ('FX_GORE', 'arenaGore', 'Blood & gore', 'Blood &amp; gore', 'goreSet', 'gSplat')
 GORE_DEF_RE = re.compile(r'__gore\s*=(?!=)')
+# The «FIRST BLOOD!» kill stamp's icon is a drop of blood: the app's content-rating answers say no blood (Ivan 5.12 21:57),
+# so in the app that stamp shows the red crosshair from the same icon set (8.12; the words stay). The build stops if the
+# stamp table changes or the drop is used anywhere else, so a new use is looked at before it ships.
+ICON_SWAPS = (('"s_first_blood":FXI.blood', '"s_first_blood":FXI.crosshair'),)
+BLOOD_ICON_RE = re.compile(r'''FXI\s*(?:\.\s*blood\b|\[\s*["']blood["']\s*\])''')
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)
 FETCH_RE = re.compile(r'''(?:fetch|import)\(\s*["'`]https?://''', re.I)
 
@@ -159,6 +164,14 @@ def main():
         if mdef:
             sys.exit('android: something still defines window.__gore: %r' % page[mdef.start() - 60:mdef.end() + 40])
         print('gore    : no trace; %d read-only window.__gore check(s) left, nothing defines it' % page.count('__gore'))
+        for old, new in ICON_SWAPS:
+            if page.count(old) != 1:
+                sys.exit('android: kill stamp icon %r found %d times, expected once: look at the game\'s stamp icons' % (old, page.count(old)))
+            page = page.replace(old, new)
+        mblood = BLOOD_ICON_RE.search(page)
+        if mblood:
+            sys.exit('android: the blood-drop icon is still used: %r' % page[mblood.start() - 60:mblood.end() + 20])
+        print('icons   : «FIRST BLOOD!» stamp shows the crosshair, the blood-drop icon is not used')
         # the online layer reads window.bridge.multiplayer: refuse a build that lost it
         if not offline and 'joinOrCreateRoom' not in page:
             sys.exit('android: mp_patch is missing from the page')
