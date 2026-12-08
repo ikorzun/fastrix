@@ -28,6 +28,16 @@ lost() { echo "SMOKE FAIL device lost after: $STEP" | tee -a "$OUT/smoke.txt"; s
 alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] || lost; }
 snap() { STEP=$1; A exec-out screencap -p > "$OUT/$1.png" || alive; }
 keep_log() { A logcat -d > "$OUT/logcat_full.txt" 2>/dev/null || alive; }
+# An "isn't responding" dialog over the game: answer Wait and note it. In run 10 (v145, 6.12) such a dialog covered the
+# menu and the test's own tap hit "Close app"; the resume step then started a new process and the test passed.
+ANRD=0
+anr_wait() {
+  A shell uiautomator dump /sdcard/fx_ui.xml >/dev/null 2>&1 || return 0
+  local b; b=$(A shell cat /sdcard/fx_ui.xml 2>/dev/null | tr '>' '\n' | grep 'text="Wait"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+  [ -n "$b" ] || return 0
+  set -- $(tr -c '0-9' ' ' <<<"$b")
+  ANRD=$((ANRD + 1)); echo "anr_dialog at $STEP: answered Wait" | tee -a "$OUT/smoke.txt"
+  A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || alive; sleep 2; }
 touch /tmp/fx_smoke_t0
 # host memory and the heaviest processes every 3 s (the emulator's qemu process among them)
 ( while :; do echo "--- $(date +%T)"; free -m | sed -n 2p; ps -eo pid,rss,pcpu,comm --sort=-rss | sed -n 2,4p; sleep 3; done ) > "$OUT/host_mon.txt" 2>&1 & MONPID=$!
@@ -51,23 +61,29 @@ for i in $(seq 1 90); do
 done
 T1=$(date +%s)
 echo "ready=$READY after $((T1 - T0)) s" | tee "$OUT/smoke.txt"
+PID0=$(A shell pidof $PKG 2>/dev/null | tr -d '\r' || true)
 sleep 4
+STEP=menu; anr_wait
 snap emu_menu
 # a tap on the first map card area (landscape 2400x1080 pixel_6) starts a match
-STEP=tap; A shell input tap 1200 540 || alive; sleep 6
+STEP=tap; anr_wait; A shell input tap 1200 540 || alive; sleep 6
 snap emu_tap
-STEP=back; A shell input keyevent KEYCODE_BACK || alive; sleep 2
+STEP=back; anr_wait; A shell input keyevent KEYCODE_BACK || alive; sleep 2
 snap emu_back
 keep_log   # the log so far survives if the device goes away during background/resume
 STEP=home; A shell input keyevent KEYCODE_HOME || alive; sleep 3
 STEP=resume; A shell am start -n $PKG/.MainActivity || alive; sleep 4
+anr_wait
 snap emu_resume
 keep_log
 stream_end; rm -f "$OUT/logcat_stream.txt"
 grep -E "fastrix|Capacitor/Console|FATAL|AndroidRuntime|chromium.*(ERROR|WebGL)" "$OUT/logcat_full.txt" | tail -400 > "$OUT/logcat_fastrix.txt"
-ALIVE=$(A shell pidof $PKG || true)
-echo "alive_pid=${ALIVE:-none}" | tee -a "$OUT/smoke.txt"
+ALIVE=$(A shell pidof $PKG 2>/dev/null | tr -d '\r' || true)
+echo "alive_pid=${ALIVE:-none} ready_pid=${PID0:-none}" | tee -a "$OUT/smoke.txt"
 grep -c "FATAL EXCEPTION" "$OUT/logcat_full.txt" | sed 's/^/fatal=/' | tee -a "$OUT/smoke.txt"
+# ANRs on this emulator mostly mean its software GPU is slow; they are reported, the test still needs the same process
+grep -c "ANR in $PKG" "$OUT/logcat_full.txt" | sed "s/^/anr=/; s/\$/ dialogs_answered=$ANRD/" | tee -a "$OUT/smoke.txt"
 gzip -f "$OUT/logcat_full.txt"
+if [ -n "$ALIVE" ] && [ -n "$PID0" ] && [ "$ALIVE" != "$PID0" ]; then echo "SMOKE FAIL the game process was restarted after ready" | tee -a "$OUT/smoke.txt"; exit 1; fi
 if [ "$READY" = 1 ] && [ -n "$ALIVE" ]; then echo "SMOKE PASS" | tee -a "$OUT/smoke.txt"; exit 0; fi
 echo "SMOKE FAIL" | tee -a "$OUT/smoke.txt"; exit 1
