@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v170a+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v171+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v170a+815aaa8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v171+815aaa8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -7224,7 +7224,7 @@ function pqTick() {
   if (++pqF < 3) return;
   const b = PQ.shift();
   try {
-    if (b === null) { const u = blkPortrait({ blk: blkDefault(), color: 0xffd23f }); if (u) { const o = myAvU; myAvU = u; if (meF) meF.avURL = u; pqSwap(o, u); } return; }
+    if (b === null) { const u = blkPortrait({ blk: blkMe(), color: 0xffd23f }); if (u) { const o = myAvU; myAvU = u; if (meF) meF.avURL = u; pqSwap(o, u); } return; }
     if (!b.blk) return; const u = blkPortrait(b); if (u) { const o = b.avURL; b.avURL = u; pqSwap(o, u); }
   } catch (e) {}
 }
@@ -13131,11 +13131,12 @@ function asCredit(o) {
   if (typeof addXp === 'function') addXp(20);
 }
 var MD = null;
+const __fxMdKeep = (() => { try { const d = document.documentElement.dataset, k = d.fxMd === '1'; d.fxMd = '1'; return k; } catch (e) { return false; } })();
 const MD_DM = { arena: 11, bunker: 9, room: 9, desert: 11, house: 9, park: isTouch ? 11 : 17 };
 const MD_TEAM = 6, MD_TGOAL = 9999;   
 function mdInit() {
   if (MD) return MD;
-  let m = 'dm'; try { if (window.__fxStore.getItem('arenaMode') === 'tdm') m = 'tdm'; } catch (e) {}
+  let m = 'dm'; try { if (__fxMdKeep && window.__fxStore.getItem('arenaMode') === 'tdm') m = 'tdm'; } catch (e) {}
   MD = { mode: m, cur: 'dm', all: null, sc: { A: 0, B: 0 }, pts: { A: [], B: [] }, helpT: 0, boardMode: null, win: null };
   try { const st = document.createElement('style'); st.textContent = MD_CSS; document.head.appendChild(st); } catch (e) {}
   return MD;
@@ -13145,14 +13146,14 @@ const MD_CSS = `
   #mMode .mdSeg b { padding: 3px 10px; border-radius: var(--ds-pill-radius); font: 800 13px var(--ds-font-text); color: var(--ds-color-text-muted); cursor: pointer; }
   #mMode .mdSeg b.on { background: var(--ds-color-yellow); color: var(--ds-color-ink); }
   #mMode { pointer-events: auto; }
-  #hudv #board .av.tA::after { border-color: var(--ds-color-blue); } #hudv #board .av.tB::after { border-color: var(--ds-color-coral); }
-  #hudv #board .av.tA.me::after { border-color: var(--ds-color-yellow); box-shadow: 0 0 0 2px var(--ds-color-blue); }
+  #hudv #board .av.tA::after { border-color: var(--ds-color-mint); } #hudv #board .av.tB::after { border-color: var(--ds-color-coral); }
+  #hudv #board .av.tA.me::after { border-color: var(--ds-color-yellow); box-shadow: 0 0 0 2px var(--ds-color-mint); }
   #hudv #board .av.tB1 { margin-left: 12px; }
-  #hudv #board .av.tA:not(.me) b { background: var(--ds-color-blue); color: var(--ds-color-ink); } #hudv #board .av.tB b { background: var(--ds-color-coral); color: #fff; }
+  #hudv #board .av.tA:not(.me) b { background: var(--ds-color-mint); color: var(--ds-color-ink); } #hudv #board .av.tB b { background: var(--ds-color-coral); color: #fff; }
   #mdSc { display: inline-flex; align-items: baseline; gap: 5px; margin: 0 2px 0 8px; font: 400 21px var(--ds-font-display); letter-spacing: .5px; }
-  #mdSc .a { color: var(--ds-color-blue); } #mdSc .b { color: var(--ds-color-coral); } #mdSc i { color: #fff; font-style: normal; opacity: .7; }
-  #resTbl .tr.mdA { box-shadow: inset 4px 0 0 var(--ds-color-blue); } #resTbl .tr.mdB { box-shadow: inset 4px 0 0 var(--ds-color-coral); }
-  #resSub .mdA { color: var(--ds-color-blue); } #resSub .mdB { color: var(--ds-color-coral); }`;
+  #mdSc .a { color: var(--ds-color-mint); } #mdSc .b { color: var(--ds-color-coral); } #mdSc i { color: #fff; font-style: normal; opacity: .7; }
+  #resTbl .tr.mdA { box-shadow: inset 4px 0 0 var(--ds-color-mint); } #resTbl .tr.mdB { box-shadow: inset 4px 0 0 var(--ds-color-coral); }
+  #resSub .mdA { color: var(--ds-color-mint); } #resSub .mdB { color: var(--ds-color-coral); }`;
 function mdTdm() { return !!(MD && MD.cur === 'tdm'); }
 function mdTeam(f) { return !f ? null : f.me ? 'A' : f.team || null; }
 function mdMate(b) { return mdTdm() && !!b && b.team === 'A'; }
@@ -13222,7 +13223,7 @@ let MD_TEX = null;
 function mdMarkTex() {
   if (MD_TEX) return MD_TEX;
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = '#1b1036'; x.fillStyle = '#38c6ff';
+  x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = '#1b1036'; x.fillStyle = '#3ee08a';
   x.beginPath(); x.moveTo(12, 16); x.lineTo(52, 16); x.lineTo(32, 46); x.closePath(); x.stroke(); x.fill();
   MD_TEX = new THREE.CanvasTexture(c); return MD_TEX;
 }
@@ -14830,6 +14831,61 @@ Object.assign(CAST_IMG, {"raccoon@2": "assets/i_6b0b954086.webp", "firefighter@2
   P('alien', 'Пришелец', [{ id: 'c_aant', c: 0xc8f560 }], 'bouncy', 'wave');
   P('glitch', 'Глитч', [], 'ninja', 'point');
   P('panda', 'Панда', [{ id: 'c_pears', c: 0x1e1e22 }], 'ninja', 'salute');
+}
+Object.assign(CAST_IMG, {"toaster@2": "assets/i_2eb813290c.webp", "sushi@2": "assets/i_fdab27a37e.webp", "cactus@2": "assets/i_cd2df4c85d.webp", "squidchef@2": "assets/i_cce53650cc.webp", "banana@2": "assets/i_f177320b8c.webp", "hotdog@2": "assets/i_7054ecdf9d.webp", "gumball@2": "assets/i_dd809375f0.webp", "duckknight@2": "assets/i_6c74570326.webp", "stormcloud@2": "assets/i_d5f82a066e.webp", "shark@2": "assets/i_a3f55bb391.webp", "moonman@2": "assets/i_532085f6bb.webp", "bee@2": "assets/i_a2d146ac70.webp", "tvhead@2": "assets/i_54c2525854.webp", "mushroom@2": "assets/i_e99a4f9b7c.webp", "lobster@2": "assets/i_a17d97b721.webp", "brainjar@2": "assets/i_300264e9db.webp", "sock@2": "assets/i_e6e0ba0490.webp", "eyeball@2": "assets/i_26bf2edd6b.webp", "broccoli@2": "assets/i_c7edcfa2f6.webp", "popcorn@2": "assets/i_fe44d25bfd.webp"});
+{
+  const M = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).convertSRGBToLinear() });
+  const mk = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x || 0, y || 0, z || 0); return m; };
+  const box = (w, h, d, c, x, y, z) => mk(new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  const cyl = (r0, r1, h, c, x, y, z, seg) => mk(new THREE.CylinderGeometry(r0, r1, h, seg || 16), c, x, y, z);
+  const cone = (r, h, c, x, y, z, seg) => mk(new THREE.ConeGeometry(r, h, seg || 8), c, x, y, z);
+  const sph = (r, c, x, y, z, t1) => mk(new THREE.SphereGeometry(r, 14, 10, 0, Math.PI * 2, 0, t1 || Math.PI), c, x, y, z);
+  const tor = (r, t, c, x, y, z, seg) => mk(new THREE.TorusGeometry(r, t, 8, seg || 20), c, x, y, z);
+  const G = (...a) => { const g = new THREE.Group(); a.forEach(o => g.add(o)); return g; };
+  const rot = (o, x, y, z) => { o.rotation.set(x || 0, y || 0, z || 0); return o; };
+  const scl = (o, x, y, z) => { o.scale.set(x, y, z); return o; };
+  const PI = Math.PI;
+  blkDef('c_toast', 'Hat', 'Тосты', 'HatAttachment', c => G(...[-1, 1].flatMap(s => [box(0.44, 0.52, 0.12, 0xb8742e, s * 0.2, 0.16, 0), box(0.36, 0.42, 0.13, c, s * 0.2, 0.15, 0)])));
+  blkDef('c_salmon', 'Hat', 'Ломтик лосося', 'HatAttachment', c => G(scl(box(1.3, 0.3, 1.3, c, 0, 0.1, 0), 1, 1, 1), ...[-0.35, 0, 0.35].map(z => rot(box(1.36, 0.05, 0.07, 0xffd2bf, 0, 0.255, z), 0, 0.55, 0))));
+  blkDef('c_flower', 'Hat', 'Цветок', 'HatAttachment', c => G(...[0, 1, 2, 3, 4].map(i => scl(sph(0.15, c, Math.cos(i * 1.2566) * 0.2, 0.34, Math.sin(i * 1.2566) * 0.2), 1, 0.55, 1)), scl(sph(0.1, 0xffc93c, 0, 0.38, 0), 1, 0.7, 1),
+    rot(scl(sph(0.16, 0x3f9a3a, 0.16, 0.12, 0), 1.4, 0.35, 0.8), 0, 0, 0.35), rot(scl(sph(0.16, 0x3f9a3a, -0.16, 0.12, 0), 1.4, 0.35, 0.8), 0, 0, -0.35), cyl(0.05, 0.06, 0.26, 0x3f9a3a, 0, 0.14, 0, 8)));
+  blkDef('c_chefhat', 'Hat', 'Поварской колпак', 'HatAttachment', c => G(cyl(0.56, 0.56, 0.36, c, 0, 0.16, 0, 22), sph(0.36, c, 0, 0.62, 0), ...[0, 1, 2, 3, 4].map(i => sph(0.3, c, Math.cos(i * 1.2566) * 0.36, 0.56, Math.sin(i * 1.2566) * 0.36))));
+  blkDef('c_gknob', 'Hat', 'Крышка автомата', 'HatAttachment', c => G(cyl(0.42, 0.46, 0.14, c, 0, 0.06, 0, 20), cyl(0.06, 0.06, 0.16, 0x9aa3b0, 0, 0.2, 0, 8), sph(0.1, 0xd8352a, 0, 0.32, 0)));
+  blkDef('c_khelm', 'Hat', 'Рыцарский шлем', 'HatAttachment', c => G(box(1.32, 0.34, 1.32, c, 0, 0.08, 0), rot(box(1.3, 0.34, 0.08, c, 0, 0.36, 0.56), -0.9, 0, 0), ...[-0.3, -0.15, 0, 0.15, 0.3].map(x => box(0.05, 0.05, 0.1, 0x3a3f4b, x, 0.36, 0.66)),
+    cyl(0.06, 0.06, 0.18, c, 0, 0.32, 0, 8), rot(scl(sph(0.2, 0xd8352a, 0, 0.5, -0.12), 0.5, 1, 1.5), 0.3, 0, 0)));
+  blkDef('c_bolt', 'Hat', 'Молния', 'HatAttachment', c => G(rot(box(0.12, 0.34, 0.1, c, 0.06, 0.2, 0), 0, 0, -0.5), rot(box(0.3, 0.09, 0.1, c, 0, 0.36, 0), 0, 0, 0.25), rot(box(0.12, 0.36, 0.1, c, -0.04, 0.54, 0), 0, 0, -0.5)));
+  blkDef('c_fin', 'Hat', 'Плавник', 'HatAttachment', c => G(rot(scl(cone(0.4, 0.72, c, 0, 0.32, -0.1, 3), 0.35, 1, 1), 0, 0, 0), rot(scl(cone(0.3, 0.5, c, 0, 0.6, -0.32, 3), 0.33, 1, 1), -0.7, 0, 0)));
+  blkDef('c_ncap', 'Hat', 'Ночной колпак', 'HatAttachment', c => G(cyl(0.68, 0.68, 0.2, c, 0, 0.02, 0, 22), rot(cone(0.62, 1.0, c, 0.12, 0.5, 0, 18), 0, 0, -0.75), sph(0.16, 0xffd23f, 0.62, 0.62, 0)));
+  blkDef('c_bant', 'Hat', 'Усики пчелы', 'HatAttachment', c => G(...[-1, 1].flatMap(s => [rot(cyl(0.035, 0.04, 0.55, 0x1e1e22, s * 0.3, 0.24, 0, 8), 0, 0, -s * 0.3), sph(0.12, c, s * 0.39, 0.5, 0)])));
+  blkDef('c_rabbit', 'Hat', 'Антенны ТВ', 'HatAttachment', c => G(scl(sph(0.18, 0x2a2d3a, 0, 0.02, 0, PI / 2), 1, 0.7, 1), ...[-1, 1].flatMap(s => [rot(cyl(0.025, 0.025, 0.85, c, s * 0.2, 0.42, 0, 6), 0, 0, -s * 0.5), sph(0.05, c, s * 0.4, 0.8, 0)])));
+  blkDef('c_mcap', 'Hat', 'Шляпка гриба', 'HatAttachment', c => G(scl(sph(0.98, c, 0, -0.06, 0, PI / 2), 1, 0.55, 1), ...[[0, 0.47, 0], [0.5, 0.33, 0.3], [-0.5, 0.33, 0.25], [0.15, 0.36, -0.55], [-0.4, 0.3, -0.45], [0.55, 0.25, -0.3], [-0.1, 0.36, 0.55]].map(([x, y, z]) => scl(sph(0.13, 0xffffff, x, y, z), 1, 0.4, 1))));
+  blkDef('c_lant', 'Hat', 'Усы лобстера', 'HatAttachment', c => G(...[-1, 1].flatMap(s => [rot(cyl(0.035, 0.05, 1.1, c, s * 0.28, 0.5, -0.15, 6), -0.35, 0, -s * 0.28), rot(cyl(0.025, 0.035, 0.7, c, s * 0.5, 1.1, -0.55, 6), -1.0, 0, -s * 0.35)])));
+  blkDef('c_lid', 'Hat', 'Крышка банки', 'HatAttachment', c => G(box(1.24, 0.18, 1.24, c, 0, 0.06, 0), ...[-0.45, -0.15, 0.15, 0.45].map(x => box(0.04, 0.19, 1.26, 0x8d99ae, x, 0.06, 0)), box(1.0, 0.06, 1.0, 0xd5d9e0, 0, 0.17, 0)));
+  blkDef('c_mtophat', 'Hat', 'Маленький цилиндр', 'HatAttachment', c => { const g = G(cyl(0.22, 0.22, 0.38, c, 0, 0.24, 0, 16), cyl(0.36, 0.36, 0.05, c, 0, 0.05, 0, 18), cyl(0.225, 0.225, 0.08, 0xd8352a, 0, 0.12, 0, 16)); g.position.x = 0.25; g.rotation.z = -0.2; return G(g); });
+  blkDef('c_broc', 'Hat', 'Брокколи', 'HatAttachment', c => G(cyl(0.3, 0.38, 0.2, 0x8fd14f, 0, 0.06, 0, 12), ...[[0, 0.5, 0, 0.36], [0.38, 0.36, 0.1, 0.3], [-0.38, 0.36, 0.05, 0.3], [0.1, 0.38, 0.38, 0.3], [-0.1, 0.38, -0.38, 0.3], [0.3, 0.3, -0.3, 0.26], [-0.32, 0.3, 0.32, 0.26]].map(([x, y, z, r]) => sph(r, c, x, y, z))));
+  blkDef('c_pop', 'Hat', 'Попкорн', 'HatAttachment', c => { const g = new THREE.Group(); let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 22; i++) { const a = rnd() * PI * 2, r = Math.sqrt(rnd()) * 0.55, y = 0.08 + rnd() * 0.22 + (0.55 - r) * 0.5; g.add(sph(0.15 + rnd() * 0.05, rnd() < 0.25 ? 0xffe08a : c, Math.cos(a) * r, y, Math.sin(a) * r)); } return g; });
+  const P = (id, ru, en, rar, acc, pack, emote) => CAST.push({ id, ru, en, rar, acc, pack, emote, gun: 'Ranger' });
+  P('toaster', 'Тостер', 'Toaster', 'epic', [{ id: 'c_toast', c: 0xe9b467 }], 'robot', 'laugh');
+  P('sushi', 'Суши', 'Sushi', 'common', [{ id: 'c_salmon', c: 0xff8f52 }], 'bouncy', 'wave');
+  P('cactus', 'Кактус', 'Cactus', 'common', [{ id: 'c_flower', c: 0xff5fa2 }], 'base', 'point');
+  P('squidchef', 'Кальмар-повар', 'Squid Chef', 'rare', [{ id: 'c_chefhat', c: 0xf4f1ec }], 'bouncy', 'salute');
+  P('banana', 'Банан', 'Banana', 'common', [{ id: 'c_stem', c: 0x6b4a2a }], 'bouncy', 'dance');
+  P('hotdog', 'Хот-дог', 'Hot Dog', 'common', [], 'base', 'laugh');
+  P('gumball', 'Жвачный автомат', 'Gumball', 'epic', [{ id: 'c_gknob', c: 0xc9ced8 }], 'robot', 'cheer');
+  P('duckknight', 'Утка-рыцарь', 'Duck Knight', 'epic', [{ id: 'c_khelm', c: 0xb9c0cc }], 'base', 'salute');
+  P('stormcloud', 'Грозовая туча', 'Storm Cloud', 'legendary', [{ id: 'c_bolt', c: 0xffd23f }], 'zombie', 'shrug');
+  P('shark', 'Акула', 'Shark', 'rare', [{ id: 'c_fin', c: 0x6c8aa6 }], 'ninja', 'laugh');
+  P('moonman', 'Лунный человек', 'Moon Man', 'rare', [{ id: 'c_ncap', c: 0x23306b }], 'zombie', 'shrug');
+  P('bee', 'Пчела', 'Bee', 'common', [{ id: 'c_bant', c: 0xffd23f }], 'bouncy', 'cheer');
+  P('tvhead', 'Телевизор', 'TV Head', 'epic', [{ id: 'c_rabbit', c: 0xc9ced8 }], 'robot', 'wave');
+  P('mushroom', 'Гриб', 'Mushroom', 'rare', [{ id: 'c_mcap', c: 0xe0362c }], 'base', 'wave');
+  P('lobster', 'Лобстер', 'Lobster', 'rare', [{ id: 'c_lant', c: 0xe0362c }], 'base', 'point');
+  P('brainjar', 'Мозг в банке', 'Brain Jar', 'epic', [{ id: 'c_lid', c: 0xc9ced8 }], 'robot', 'laugh');
+  P('sock', 'Носок', 'Sock', 'common', [], 'zombie', 'dance');
+  P('eyeball', 'Глаз', 'Eyeball', 'rare', [{ id: 'c_mtophat', c: 0x1e1e22 }], 'base', 'salute');
+  P('broccoli', 'Брокколи', 'Broccoli', 'rare', [{ id: 'c_broc', c: 0x4f9a35 }], 'base', 'cheer');
+  P('popcorn', 'Попкорн', 'Popcorn', 'common', [{ id: 'c_pop', c: 0xfff3d1 }], 'bouncy', 'dance');
 }
 
 const CASTOPP = { two: 0.35, fx: { magma: 1, yeti: 1 } };
@@ -23606,7 +23662,7 @@ function ldPay(winner) {
 LD = { act: false, force: false, m3n: false, prev: null, hudK: '', swMsg: 0, hintT: 0 };
 try { const st = document.createElement('style'); st.id = 'ldCss'; st.textContent = LD_CSS; document.head.appendChild(st); } catch (e) {}
 window.fxLadder = { on: () => !!(LD && LD.act), step: () => (meF ? meF.sk : 0), steps: LD_N, chain: LD_CHAIN.slice() };
-try { if (window.__fxStore.getItem('arenaMode') === 'ladder') { mdInit(); MD.mode = 'ladder'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(false); } } catch (e) {}
+try { if (__fxMdKeep && window.__fxStore.getItem('arenaMode') === 'ladder') { mdInit(); MD.mode = 'ladder'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(false); } } catch (e) {}
 try { mdModeLine(); } catch (e) {}
 setTimeout(() => { try { for (const b of (MD && MD.all) || bots) ldCard(b); } catch (e) {} }, 0);
 
@@ -24265,7 +24321,7 @@ html:root body:is(:has(#results:not([hidden])), :has(#rwd:not([hidden]))) #netCh
 
 html:root body:is(#v76z#v76z#v76z#v76z, body) #resTbl .tr.me { outline: 3px solid var(--ds-color-yellow, #ffd23f); outline-offset: -3px; }
 html:root body:is(#v76z#v76z#v76z#v76z, body) #resTbl .tr.fxr:not(.me) { box-shadow: inset 0 0 0 200px #1b1036a6 !important; }
-html:root body:is(#v76z#v76z#v76z#v76z, body) #resTbl .tr.fxr.mdA:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-blue), inset 0 0 0 200px #1b1036a6 !important; }
+html:root body:is(#v76z#v76z#v76z#v76z, body) #resTbl .tr.fxr.mdA:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-mint), inset 0 0 0 200px #1b1036a6 !important; }
 html:root body:is(#v76z#v76z#v76z#v76z, body) #resTbl .tr.fxr.mdB:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-coral), inset 0 0 0 200px #1b1036a6 !important; }
 
 html:root body:is(#v76z#v76z#v76z#v76z, body) #hudv #quests .q { height: auto !important; min-height: 34px; max-width: var(--v76qw, 180px) !important; white-space: normal !important; border-radius: 17px; padding-top: 3px; padding-bottom: 3px; }
@@ -25944,7 +26000,7 @@ function hsPop(t, cls) {
   window.__fxHideS = HS;
 })();
 
-(function () { const st = document.createElement('style'); st.id = 'v87r'; st.textContent = "\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox { grid-template-columns: 58px minmax(0, 1fr) !important; grid-template-areas: \"t t\" \"tb tb\" \"tl tl\" \"m a\" !important;\n  width: 440px !important; gap: 8px !important; justify-items: stretch !important; align-items: stretch !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTitle { justify-self: center !important; margin-bottom: 4px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl { width: auto !important; background: none !important; padding: 0 !important; box-shadow: none !important; display: grid; gap: 4px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr, html:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.fxr { background: none !important; background-image: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.fxr:not(.me), html:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr:not(.me) { box-shadow: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.mdA:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-blue) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.mdB:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-coral) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.me { box-shadow: none !important; background: none !important; outline: 3px solid var(--ds-color-yellow, #ffd23f) !important; outline-offset: -3px; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) { width: 360px !important; max-width: none !important; padding: 20px !important; border-radius: 32px !important; background: var(--ds-color-plate, rgba(27,16,54,.72)) !important; box-sizing: border-box !important; box-shadow: none !important; border: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) > .phd { display: flex !important; justify-content: center !important; align-items: center !important; margin: 0 0 24px !important; padding: 0 !important; min-height: 0 !important; height: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) > .phd :is(#pX, #pSnd, #pBack) { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) .ptt { flex: 0 1 auto !important; display: block !important; text-align: center !important; margin: 0 !important; padding: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) .ptt small { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) #pT { margin: 0 !important; font: 400 46px/1.07 Bangers, var(--acc, Bangers), sans-serif !important; letter-spacing: 0 !important; text-transform: uppercase !important; color: #fff !important; text-align: center !important; transform: none !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; white-space: nowrap; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 !important; margin: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"snd\"] { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #sndBtn.sndb.off > :is(img, svg) { opacity: .6; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body).touch #netChip#netChip { top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 32px) !important; left: calc(env(safe-area-inset-left, 0px) + 12px) !important; right: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button:not([hidden]):not([data-p=\"snd\"]) { width: 100% !important; height: 56px !important; min-height: 56px !important; margin: 0 !important; padding: 0 16px !important; border-radius: 1000px !important; border: 0 !important; box-shadow: none !important; transform: none !important;\n  display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important; font: 900 22px/1 Allo, Nunito, var(--font, Nunito), sans-serif !important; color: var(--ds-color-ink, #1b1036) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button .pic { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"go\"] { background: var(--ds-color-mint, #3ee08a) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"set\"] { background: var(--ds-color-blue, #38c6ff) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"quit\"] { background: var(--ds-color-coral, #ff5d5d) !important; color: #5b0404 !important; font-weight: 800 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button:active { transform: scale(.97) !important; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) :is(#lgBtn, #whBtn, #sndBtn).sndb { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) :is(#lgBtn, #whBtn, #sndBtn).sndb > :is(img, svg) { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: contain; display: block; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc { box-shadow: none !important; background: #d9dcef !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#3fbf6a\"] { background: #c4f0d3 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#2f9be6\"] { background: #c3e3fb !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#9b6bff\"] { background: #dccdfd !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#ff9f1a\"] { background: linear-gradient(160deg, #ffe48a, #ffc23d) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl { width: auto !important; height: auto !important; min-height: 64px; display: grid !important; grid-template-columns: auto minmax(0, 1fr);\n  grid-template-areas: \"i n\" \"i l\"; align-items: center; column-gap: 8px; row-gap: 0; padding: 8px 12px !important; box-sizing: border-box; text-align: left; border-radius: 16px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl img { grid-area: i; width: 40px !important; height: 40px !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl b { grid-area: n; font-size: 28px !important; line-height: 1 !important; align-self: end; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl span { grid-area: l; font-size: 13px !important; line-height: 1.2 !important; align-self: start; white-space: normal !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox .ctNew { grid-column: 1 / -1; margin: 0 auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu { grid-area: m !important; justify-self: stretch !important; width: 58px !important; height: 58px !important; padding: 0 !important; border-radius: 16px !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu svg { width: 28px; height: 28px; display: block; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu .v87rT { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resAgain { grid-area: a !important; justify-self: stretch !important; width: auto !important; transform: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resAgain:active { transform: scale(.97) !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox { grid-template-columns: 380px 58px minmax(0, 1fr) !important; grid-template-areas: \"t t t\" \"tb tl tl\" \"tb m a\" !important;\n  width: 788px !important; column-gap: 8px !important; align-items: start !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox :is(#resMenu, #resAgain) { align-self: end !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl { padding: 8px 10px !important; column-gap: 6px; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl img { width: 34px !important; height: 34px !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl span { font-size: 12px !important; }\n"; document.head.appendChild(st);
+(function () { const st = document.createElement('style'); st.id = 'v87r'; st.textContent = "\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox { grid-template-columns: 58px minmax(0, 1fr) !important; grid-template-areas: \"t t\" \"tb tb\" \"tl tl\" \"m a\" !important;\n  width: 440px !important; gap: 8px !important; justify-items: stretch !important; align-items: stretch !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTitle { justify-self: center !important; margin-bottom: 4px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl { width: auto !important; background: none !important; padding: 0 !important; box-shadow: none !important; display: grid; gap: 4px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr, html:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.fxr { background: none !important; background-image: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.fxr:not(.me), html:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr:not(.me) { box-shadow: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.mdA:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-mint) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.mdB:not(.me) { box-shadow: inset 4px 0 0 var(--ds-color-coral) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTbl .tr.me { box-shadow: none !important; background: none !important; outline: 3px solid var(--ds-color-yellow, #ffd23f) !important; outline-offset: -3px; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) { width: 360px !important; max-width: none !important; padding: 20px !important; border-radius: 32px !important; background: var(--ds-color-plate, rgba(27,16,54,.72)) !important; box-sizing: border-box !important; box-shadow: none !important; border: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) > .phd { display: flex !important; justify-content: center !important; align-items: center !important; margin: 0 0 24px !important; padding: 0 !important; min-height: 0 !important; height: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) > .phd :is(#pX, #pSnd, #pBack) { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) .ptt { flex: 0 1 auto !important; display: block !important; text-align: center !important; margin: 0 !important; padding: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) .ptt small { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pBox:has(> #pV.vmain) #pT { margin: 0 !important; font: 400 46px/1.07 Bangers, var(--acc, Bangers), sans-serif !important; letter-spacing: 0 !important; text-transform: uppercase !important; color: #fff !important; text-align: center !important; transform: none !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; white-space: nowrap; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 !important; margin: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"snd\"] { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #sndBtn.sndb.off > :is(img, svg) { opacity: .6; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body).touch #netChip#netChip { top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 32px) !important; left: calc(env(safe-area-inset-left, 0px) + 12px) !important; right: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button:not([hidden]):not([data-p=\"snd\"]) { width: 100% !important; height: 56px !important; min-height: 56px !important; margin: 0 !important; padding: 0 16px !important; border-radius: 1000px !important; border: 0 !important; box-shadow: none !important; transform: none !important;\n  display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important; font: 900 22px/1 Allo, Nunito, var(--font, Nunito), sans-serif !important; color: var(--ds-color-ink, #1b1036) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button .pic { display: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"go\"] { background: var(--ds-color-mint, #3ee08a) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"set\"] { background: var(--ds-color-blue, #38c6ff) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button[data-p=\"quit\"] { background: var(--ds-color-coral, #ff5d5d) !important; color: #5b0404 !important; font-weight: 800 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #pauseL #pV.vmain > button:active { transform: scale(.97) !important; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) :is(#lgBtn, #whBtn, #sndBtn).sndb { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) :is(#lgBtn, #whBtn, #sndBtn).sndb > :is(img, svg) { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: contain; display: block; }\n \nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc { box-shadow: none !important; background: #d9dcef !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#3fbf6a\"] { background: #c4f0d3 !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#2f9be6\"] { background: #c3e3fb !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#9b6bff\"] { background: #dccdfd !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #arsGrid.g-k > .dcc[style*=\"#ff9f1a\"] { background: linear-gradient(160deg, #ffe48a, #ffc23d) !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl { width: auto !important; height: auto !important; min-height: 64px; display: grid !important; grid-template-columns: auto minmax(0, 1fr);\n  grid-template-areas: \"i n\" \"i l\"; align-items: center; column-gap: 8px; row-gap: 0; padding: 8px 12px !important; box-sizing: border-box; text-align: left; border-radius: 16px; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl img { grid-area: i; width: 40px !important; height: 40px !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl b { grid-area: n; font-size: 28px !important; line-height: 1 !important; align-self: end; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl span { grid-area: l; font-size: 13px !important; line-height: 1.2 !important; align-self: start; white-space: normal !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox .ctNew { grid-column: 1 / -1; margin: 0 auto !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu { grid-area: m !important; justify-self: stretch !important; width: 58px !important; height: 58px !important; padding: 0 !important; border-radius: 16px !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu svg { width: 28px; height: 28px; display: block; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resMenu .v87rT { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resAgain { grid-area: a !important; justify-self: stretch !important; width: auto !important; transform: none !important; }\nhtml:root body:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox #resAgain:active { transform: scale(.97) !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox { grid-template-columns: 380px 58px minmax(0, 1fr) !important; grid-template-areas: \"t t t\" \"tb tl tl\" \"tb m a\" !important;\n  width: 788px !important; column-gap: 8px !important; align-items: start !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resBox :is(#resMenu, #resAgain) { align-self: end !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl { padding: 8px 10px !important; column-gap: 6px; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl img { width: 34px !important; height: 34px !important; }\nhtml:root body.touch:is(#v87r#v87r#v87r#v87r#v87r#v87r, body) #results #resTiles .tl span { font-size: 12px !important; }\n"; document.head.appendChild(st);
   try { ICONS.s_victory = "assets/i_5875017c2d.webp"; } catch (e) {}
   const BURGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>';
   function burger() { const b = document.getElementById('resMenu'); if (!b) return;
@@ -26169,7 +26225,7 @@ function elPay() {
   if (typeof fxIsFirstMatch === 'function') { const fm0 = fxIsFirstMatch; fxIsFirstMatch = function () { try { if (MD && MD.mode === 'elim') return false; } catch (e) {} return fm0.apply(this, arguments); }; }
   const rp0 = respawnPlayer; respawnPlayer = function () { if (EL.act && meF && meF.elOut && matchOver <= 0) return; return rp0.apply(this, arguments); };
 
-  try { if ((EL.page || window.__fxStore.getItem('arenaMode') === 'elim') && elOpen()) { mdInit(); MD.mode = 'elim'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); } } catch (e) {}
+  try { if ((EL.page || (__fxMdKeep && window.__fxStore.getItem('arenaMode') === 'elim')) && elOpen()) { mdInit(); MD.mode = 'elim'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); } } catch (e) {}
   try { mdModeLine(); } catch (e) {}
   if (typeof goPlay === 'function' && EL.page) { const gp0 = goPlay; goPlay = function (fresh) {
     let t0 = null; try { if (fresh && typeof prog === 'object' && prog && !prog.trn) { t0 = prog.trn; prog.trn = 1; } } catch (e) {}
@@ -26269,10 +26325,14 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
     w.__ac87 = 1; window.__fxRewarded = w; }
   function acFree(b) { if (!b.isConnected || b.disabled || !b.getClientRects().length) return false;
     const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === b || b.contains(e)); }
+  function acP91(b, k, el) {   
+    if (!(k > 0)) { if (b.__a91 !== 0) { b.__a91 = 0; b.classList.add('a91z'); } return; }
+    if (b.__a91 === 1) return; b.__a91 = 1; b.style.setProperty('--acMS', AC.MS + 'ms'); b.style.setProperty('--acDl', -Math.round(el || 0) + 'ms');
+    b.classList.remove('a91z'); b.classList.toggle('a91x'); }
   function acTick() { const now = performance.now(); acWrapAd();
     for (const b of AC.list) { const s = b.__ac; if (!b.isConnected || !b.getClientRects().length) { AC.list.delete(b); s.key.__ac0 = 0; b.__ac = null; b.classList.remove('ac87'); continue; }   
-      if (AC.busy || !acFree(b)) { s.key.__ac0 = s.t0 = now; b.style.setProperty('--acp', '0'); continue; }
-      const k = Math.min(1, (now - s.t0) / AC.MS); b.style.setProperty('--acp', (k * 100).toFixed(1));
+      if (AC.busy || !acFree(b)) { s.key.__ac0 = s.t0 = now; acP91(b, 0, 0); continue; }
+      const k = Math.min(1, (now - s.t0) / AC.MS); acP91(b, k, now - s.t0);
       if (k >= 1) { AC.list.delete(b); s.key.__ac0 = 0; b.classList.remove('ac87'); b.__acAuto = 1; b.click(); } }
     if (!AC.list.size) { clearInterval(AC.iv); AC.iv = 0; } }
   function acStart(b, key) { if (!b || b.__ac) return; key = key || b; acWrapAd();
@@ -26295,8 +26355,11 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
     }
     setTimeout(() => L.remove(), 1500);
   }
-  function jump87(items) { if (RM()) return; items.forEach((o, i) => o.animate && o.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-22px) scale(1.18)', opacity: 1, offset: .3 },
-    { transform: 'translateY(-34vh) scale(.45)', opacity: 0 }], { duration: 950, delay: i * 70, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })); }
+  function jump87(items) { if (RM()) return;   
+    const g = items[0] && items[0].closest ? items[0].closest('.grid') : null, up = !g || g.scrollHeight <= g.clientHeight + 1;
+    if (g && up) g.style.setProperty('overflow', 'visible', 'important');
+    items.forEach((o, i) => o.animate && o.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-6px) scale(1.06)', opacity: 1, offset: .22 },
+      { transform: up ? 'translateY(-44px) scale(.94)' : 'scale(.94)', opacity: 0 }], { duration: 640, delay: Math.min(i, 9) * 34, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' })); }
   const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
   function flip(vis, pos, fresh) {
@@ -28364,9 +28427,9 @@ body.touch #chRow .chs > .chN { top: 3px; left: auto; right: 4px; }`;
     const sr = s.getBoundingClientRect(), k = sr.height / (s.offsetHeight || 1) || 1, cs = getComputedStyle(s), gcs = getComputedStyle(g);
     const gapR = parseFloat(gcs.rowGap) || 16, top0 = parseFloat(cs.paddingTop) || 0, bb = parseFloat(cs.getPropertyValue('--bb')) || 12;
     let iTop = 1e9, iBot = -1e9; for (const o of its) { const r = o.getBoundingClientRect(); iTop = Math.min(iTop, (r.top - sr.top) / k); iBot = Math.max(iBot, (r.top - sr.top) / k + o.offsetHeight); }
-    const bh = b.offsetHeight, shh = sh ? sh.offsetHeight + 8 : 0, grp = (iBot - iTop) + gapR + bh + shh, free = s.offsetHeight - top0 - bb;
+    const bh = b.offsetHeight, shh = sh ? sh.offsetHeight + 8 : 0, free = s.offsetHeight - top0 - bb, gapB = Math.max(Math.min(gapR, 32), Math.min(32, free - (iBot - iTop) - bh - shh)), grp = (iBot - iTop) + gapB + bh + shh;
     const want = top0 + Math.max(0, (free - grp) / 2), dy = Math.round(want - iTop);
-    s.style.setProperty('--zzGy', dy + 'px'); const bt = Math.round(iBot + dy + gapR);
+    s.style.setProperty('--zzGy', dy + 'px'); const bt = Math.round(iBot + dy + gapB);
     s.style.setProperty('--zzBt', bt + 'px'); s.style.setProperty('--zzSt', (bt + bh + 8) + 'px'); s.classList.add('za88'); };
   const kick = () => { if (!q) q = requestAnimationFrame(place); };
   const pop = s => { const its = [...s.querySelectorAll(':scope > .grid > .chs2')]; let red = false; try { red = rwReduce; } catch (e) {}
@@ -30957,7 +31020,7 @@ function dpxMaskRun() {
   } catch (e) { DPX.masks.set(blk, null); DPX.bodies.set(blk, null); }
 }
 { const cd0 = startCd; startCd = function () { const r = cd0.apply(this, arguments);
-    try { if (DPX.on) { if (!DPX.myBlk) DPX.myBlk = blkDefault(); dpxMaskLater(DPX.myBlk); for (const b of bots) if (b && b.blk) dpxMaskLater(b.blk); } } catch (e) {}
+    try { if (DPX.on) { if (!DPX.myBlk) DPX.myBlk = blkMe(); dpxMaskLater(DPX.myBlk); for (const b of bots) if (b && b.blk) dpxMaskLater(b.blk); } } catch (e) {}
     return r; }; }
 { const ct0 = cdTick; cdTick = function (dt) { const r = ct0.apply(this, arguments);
     if (!r && DPX.pend.length && dpxQuiet()) { clearTimeout(DPX.pendT); DPX.pendT = 0; const t0 = performance.now(); let n; do { n = DPX.pend.length; dpxMaskRun(); } while (DPX.pend.length && DPX.pend.length < n && performance.now() - t0 < 12); } return r; }; }
@@ -30986,7 +31049,7 @@ body.dead #hudv .dpxP{opacity:0!important}
 @keyframes dpxTab{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:1}}
 .dpxT.off,body.dead .dpxT{opacity:0}
 body.touch .dpxT{font-size:10px}
-`; document.head.appendChild(st);
+`; document.head.appendChild(st); try { __mine.push(st); } catch (e) {}
   const el = document.createElement('div'); el.id = 'dpx'; el.className = 'dpxP'; el.innerHTML = '<div class="nm"></div><div class="hb"><i></i></div><div class="fg"><canvas class="bd"></canvas><canvas class="mk"></canvas><canvas class="sv"></canvas><div class="cp"></div></div>';
   hud.appendChild(el); DPX.el = el; return el;
 }
@@ -31062,7 +31125,7 @@ function dpxTabs(names) {
 }
 function dpxOnMeHit(n, who) {
   if (!DPX.on || !(n > 0)) return;
-  if (!DPX.my || DPX.my.dead) { if (!DPX.myBlk) try { DPX.myBlk = blkDefault(); } catch (e) {} DPX.my = dpxRec('You', DPX.myBlk || null, 100); }
+  if (!DPX.my || DPX.my.dead) { if (!DPX.myBlk) try { DPX.myBlk = blkMe(); } catch (e) {} DPX.my = dpxRec('You', DPX.myBlk || null, 100); }
   DPX.my.last = { n, who }; DPX.my.pendZ = true;
   const r = DPX.my; setTimeout(() => { if (r.pendZ) dpxMeZone(r, 'body'); }, 0);
 }
@@ -31098,7 +31161,7 @@ html:root body:is(#v76y#v76y#v76y#v76y#v76y#v76y,body) #dead.dpxOn #dAct{align-i
 html:root body:is(#v76y#v76y#v76y#v76y#v76y#v76y,body) #dead.dpxOn #dAct #dMenu,html:root body:is(#v76y#v76y#v76y#v76y#v76y#v76y,body) #dead.dpxOn #dAct #dRev,html:root body:is(#v76y#v76y#v76y#v76y#v76y#v76y,body) #dead.dpxOn #dAct #dWait{height:66px!important;min-height:0!important;box-sizing:border-box!important;transform:none!important;rotate:none!important;border:0!important;margin-top:0!important;margin-bottom:0!important}
 body.touch #dead #kbCard.dpxOn{grid-template-columns:auto 56px minmax(0,1fr) 84px;padding:6px 10px 6px 6px;gap:0 10px}
 body.touch #dead #kbCard.dpxOn #dpxDead{grid-column:auto}body.touch #dead #kbCard #dpxDead .dst{display:none}
-`; document.head.appendChild(st); }
+`; document.head.appendChild(st); try { __mine.push(st); } catch (e) {} }
   let box = document.getElementById('dpxDead');
   if (!box) { box = document.createElement('div'); box.id = 'dpxDead'; box.innerHTML = '<div class="fg"><canvas class="mk"></canvas><canvas class="sv"></canvas></div><div class="dst"></div>'; }
   card.insertBefore(box, card.firstChild); card.classList.add('dpxOn'); { const dd = document.getElementById('dead'); if (dd) dd.classList.add('dpxOn'); }
@@ -31172,12 +31235,14 @@ function vxFactory() {
       return E;
     }
     for (var gname in grids) {
-      var P = mesh(grids[gname], nx, ny, nz, h, o0, d, air(gname === 'body' ? [grids.body, grids.slide] : [grids[gname]]), surf, gs, go, fine);
+      var TB = d.tile ? Math.max(1, Math.round(d.tile / hm)) : 0; out.tb = TB;
+      var P = mesh(grids[gname], nx, ny, nz, h, o0, d, air(gname === 'body' ? [grids.body, grids.slide] : [grids[gname]]), surf, gs, go, fine, TB, TB * hm);
       out.parts.push({ g: gname, fine: fine, h: h, o: o0, chunks: P.chunks }); out.tris += P.tris; out.cubes += P.cubes;
     }
     return o0;
   }
-  function mesh(G, nx, ny, nz, h, o0, d, solid, surf, gs, go, fine) {
+  function mesh(G, nx, ny, nz, h, o0, d, solid, surf, gs, go, fine, TB, TL) {
+    var tl = function (ax, c) { return TB ? Math.floor((go[ax] + (c + .5) * gs) / TB) : 0; }, VC, tc = [0, 0, 0];
     var dim = [nx, ny, nz], uvT = d.uv || [2.4, 2.4, 2.4, 0, 0, 0];
     var at = function (x, y, z) { return x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 0 : G[x + nx * (y + ny * z)]; };
     var occ = function (x, y, z) { if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return 0; return solid[x + nx * (y + ny * z)] ? 0 : 1; };
@@ -31185,6 +31250,7 @@ function vxFactory() {
     var P, NR, UV, VA, IDX, vi, q = [0, 0, 0], dd = [0, 0, 0], chunks = [], tris = 0;
     function quad(f, a0, u0, v0, du, dv, o4) {
       var A = F[f][0], S = F[f][1], U = F[f][2], V = F[f][3];
+      if (TB) { tc[A] = (tl(A, a0) + .5) * TB; tc[U] = (tl(U, u0) + .5) * TB; tc[V] = (tl(V, v0) + .5) * TB; VC.push(tc[0], tc[1], tc[2], -TL, tc[0], tc[1], tc[2], -TL, tc[0], tc[1], tc[2], -TL, tc[0], tc[1], tc[2], -TL); }
       for (var k = 0; k < 4; k++) {
         var cu = k === 1 || k === 2 ? 1 : 0, cv = k >= 2 ? 1 : 0;
         dd[A] = a0 + (S > 0 ? 1 : 0); dd[U] = u0 + cu * du; dd[V] = v0 + cv * dv;
@@ -31212,7 +31278,7 @@ function vxFactory() {
     }
     var vals = []; for (i = 0; i < G.length; i++) if (G[i] && vals.indexOf(G[i]) < 0) vals.push(G[i]); vals.sort(function (a, b) { return a - b; });
     for (var vv = 0; vv < vals.length; vv++) {
-      var s = vals[vv]; P = []; NR = []; UV = []; VA = []; IDX = []; vi = 0;
+      var s = vals[vv]; P = []; NR = []; UV = []; VA = []; IDX = []; VC = []; vi = 0;
       for (var f = 0; f < 6; f++) {
         var A = F[f][0], S = F[f][1], U = F[f][2], V = F[f][3], du = dim[U], dv = dim[V];
         var mask = new Uint8Array(du * dv), runU = new Uint8Array(du * dv), runV = new Uint8Array(du * dv);
@@ -31229,36 +31295,39 @@ function vxFactory() {
             else quad(f, a, u, v, 1, 1, o4);
           }
           for (v = 0; v < dv; v++) for (u = 0; u < du; u++) { var kU = runU[u + du * v]; if (!kU) continue;
-            var w2 = 1; while (u + w2 < du && runU[u + w2 + du * v] === kU) { runU[u + w2 + du * v] = 0; w2++; }
+            var w2 = 1; while (u + w2 < du && runU[u + w2 + du * v] === kU && tl(U, u + w2) === tl(U, u)) { runU[u + w2 + du * v] = 0; w2++; }
             runU[u + du * v] = 0; var a0 = (kU - 1) >> 2, a3 = (kU - 1) & 3; quad(f, a, u, v, w2, 1, [a0, a0, a3, a3]); }
           for (u = 0; u < du; u++) for (v = 0; v < dv; v++) { var kV = runV[u + du * v]; if (!kV) continue;
-            var h2 = 1; while (v + h2 < dv && runV[u + du * (v + h2)] === kV) { runV[u + du * (v + h2)] = 0; h2++; }
+            var h2 = 1; while (v + h2 < dv && runV[u + du * (v + h2)] === kV && tl(V, v + h2) === tl(V, v)) { runV[u + du * (v + h2)] = 0; h2++; }
             runV[u + du * v] = 0; var b0 = (kV - 1) >> 2, b1 = (kV - 1) & 3; quad(f, a, u, v, 1, h2, [b0, b1, b1, b0]); }
           for (v = 0; v < dv; v++) for (u = 0; u < du; u++) {
             if (!mask[u + du * v]) continue;
-            var w = 1; while (u + w < du && mask[u + w + du * v]) w++;
+            var w = 1; while (u + w < du && mask[u + w + du * v] && tl(U, u + w) === tl(U, u)) w++;
             var hh = 1, ok = true;
-            while (v + hh < dv && ok) { for (var k = 0; k < w; k++) if (!mask[u + k + du * (v + hh)]) { ok = false; break; } if (ok) hh++; }
+            while (v + hh < dv && ok && tl(V, v + hh) === tl(V, v)) { for (var k = 0; k < w; k++) if (!mask[u + k + du * (v + hh)]) { ok = false; break; } if (ok) hh++; }
             for (var yy = 0; yy < hh; yy++) for (var xx = 0; xx < w; xx++) mask[u + xx + du * (v + yy)] = 0;
             quad(f, a, u, v, w, hh, null);
           }
         }
       }
       if (IDX.length) { chunks.push({ mi: s - 1, pos: new Float32Array(P), nrm: new Float32Array(NR), uv: new Float32Array(UV), vxa: new Float32Array(VA),
-        idx: vi > 65535 ? new Uint32Array(IDX) : new Uint16Array(IDX) }); tris += IDX.length / 3; }
+        vxc: TB ? new Float32Array(VC) : null, idx: vi > 65535 ? new Uint32Array(IDX) : new Uint16Array(IDX) }); tris += IDX.length / 3; }
     }
     return { chunks: chunks, tris: tris, cubes: cubes };
   }
-  function tr(r) { var b = [r.surf.buffer]; r.parts.forEach(function (p) { p.chunks.forEach(function (c) { b.push(c.pos.buffer, c.nrm.buffer, c.uv.buffer, c.vxa.buffer, c.idx.buffer); }); }); return b; }
+  function tr(r) { var b = [r.surf.buffer]; r.parts.forEach(function (p) { p.chunks.forEach(function (c) { b.push(c.pos.buffer, c.nrm.buffer, c.uv.buffer, c.vxa.buffer, c.idx.buffer); if (c.vxc) b.push(c.vxc.buffer); }); }); return b; }
   return { run: run, tr: tr };
 }
 function vxState() {
   if (VXG) return VXG;
   VXG = { on: true, of: new WeakMap(), inj: new WeakSet(), slot: new WeakMap(), kmc: new WeakMap(), keeps: new Set(), gis: [], sk: '', U: null, mcs: {}, raf: 0, ledT: 0, ledN: '',
     cache: new Map(), jobs: [], busy: null, worker: null, url: '', wfail: false, ready: [], seq: 0, idleT: 0, readyT: 0, allT: 0, swaps: 0,
-    st: { built: 0, ms: 0, applied: 0, hits: 0, worker: 0, main: 0, err: '', fp: 0, opp: 0, nade: 0 } };
+    st: { built: 0, ms: 0, applied: 0, hits: 0, worker: 0, main: 0, err: '', fp: 0, opp: 0, nade: 0, dr: 0 },
+    dm: 0, dt: 0, dtT: 0, fpo: new Map(), fpSeq: 0, coreM: null };
+  try { VXG.dt = vxDrWant(); } catch (e) {}
   try { VXG.on = !/[?&]novox\b/.test(location.search) && window.__fxStore.getItem('fxNoVox') !== '1'; } catch (e) {}
   if (VXG.on) { vxInject(gm, 0); vxInject(gmLight, 1); vxInject(gmDark, 2); vxInject(glowMat, 3); }
+  if (!VXG.on) VXG.dt = 0;
   return VXG;
 }
 function vxPlaying() { try { return !!playing && !(cdLeft > 0); } catch (e) { return false; } }
@@ -31271,10 +31340,11 @@ function vxInject(m, slot) {
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey.call(m) : '';
   m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r);
     if (sh.vertexShader.indexOf('#include <begin_vertex>') < 0 || sh.fragmentShader.indexOf('#include <color_fragment>') < 0) return;
-    const mc = /uniform sampler2D matcap/.test(sh.fragmentShader), sk = vxSkinOf(this);
+    const mc = /uniform sampler2D matcap/.test(sh.fragmentShader), sk = vxSkinOf(this), dr = !!sk && S.dm > 0;
     if (sk) { Object.assign(sh.uniforms, vxSkU()); sh.uniforms.uVxSlot = { value: S.slot.get(this) || 0 }; }
-    sh.vertexShader = 'attribute vec4 vxA; varying vec4 vVxA; varying vec3 vVxN;\n' + (sk ? 'uniform vec4 uVxG[32]; varying vec4 vVxG;\n' : '')
-      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVxA = vxA; vVxN = normal;' + (sk ? ' vVxG = uVxG[int(clamp(floor(-vxA.w / 8.), 0., 31.))];' : ''));
+    sh.vertexShader = 'attribute vec4 vxA; varying vec4 vVxA; varying vec3 vVxN;\n' + (sk ? 'uniform vec4 uVxG[32]; varying vec4 vVxG;\n' : '') + (dr ? vxDrV(false) + 'varying float vVxDl;\n' : '')
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVxA = vxA; vVxN = normal;' + (sk ? ' vVxG = uVxG[int(clamp(floor(-vxA.w / 8.), 0., 31.))];' : '')
+        + (dr ? ' vVxDl = vxDr(vxA, vxC); transformed += normal * vVxDl * max(-vxC.w, 0.);' : ''));
     sh.fragmentShader = 'varying vec4 vVxA; varying vec3 vVxN;\nfloat vxKs = 1.; float vxSs = 0.;\n'
       + 'vec4 vxDec() { float W = -vVxA.w; float r = W - 8. * floor(W / 8.); float f = step(3.5, r); return vec4(vVxA.xyz * (1. + f), r - 3. * f); }\n'
       + 'vec3 vxLook() { float on = step(vVxA.w, -0.5); vec4 q = vxDec(); vec3 g = q.xyz, n = vVxN, d = 0.5 - abs(fract(g) - 0.5), aa = fwidth(g) + 1e-4;\n'
@@ -31282,7 +31352,7 @@ function vxInject(m, slot) {
       + ' float s = max(max(e.x * mm.x, e.y * mm.y), e.z * mm.z) * (1.0 - smoothstep(0.07, 0.2, max(max(aa.x, aa.y), aa.z)));\n'
       + ' float h = fract(sin(dot(floor(g - n * 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n'
       + ' float k = 1.1 * (1.0 + (h - 0.5) * 0.12) * (1.0 - 0.16 * s) * (1.0 - 0.24 * (q.w - 1.0)); vxKs = k; vxSs = s; return vec3(mix(1.0, k, on)); }\n'
-      + (sk ? vxSkHead(sk) : '')
+      + (sk ? vxSkHead(sk) + (dr ? 'varying float vVxDl;\n' : '') : '')
       + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vxLook();' + (sk && !mc ? vxSkGlow() : ''));
     if (mc && sh.fragmentShader.indexOf('#include <normal_fragment_maps>') >= 0 && /varying vec3 vViewPosition/.test(sh.fragmentShader)) {
       sh.fragmentShader = sh.fragmentShader.replace('vec3 vxLook() {', 'vec3 vxBevel(vec3 N, vec3 p) { vec3 a = abs(vVxN); vec3 gq = vxDec().xyz; vec2 uv = a.x > .5 ? gq.yz : a.y > .5 ? gq.zx : gq.xy;\n'
@@ -31292,11 +31362,11 @@ function vxInject(m, slot) {
         + ' vec3 n = normalize(N + (T * b.x + B * b.y) * (.9 * fd) + vec3(.35, .85, .4) * ' + (sk ? '0.' : vxTilt()) + '); return mix(N, n, step(vVxA.w, -.5)); }\n'
         + 'vec3 vxLook() {')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = vxBevel(normal, -vViewPosition);')
-        .replace('vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;', sk ? 'vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;\n' + vxSkMain(sk)
+        .replace('vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;', sk ? 'vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;\n' + vxSkMain(sk, dr)
           : 'matcapColor.rgb += (1. - matcapColor.rgb) * (1. - matcapColor.rgb) * (' + vxLift() + ' * step(vVxA.w, -.5));\n vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;');
     }
   };
-  m.customProgramCacheKey = function () { const sk = vxSkinOf(this); return pk + '|vx4' + (sk ? '|' + sk.id : ''); };
+  m.customProgramCacheKey = function () { const sk = vxSkinOf(this); return pk + '|vx4' + (sk ? '|' + sk.id + (S.dm > 0 ? '|dr' : '') : ''); };
   m.extensions = m.extensions || {}; m.extensions.derivatives = true;
   m.needsUpdate = true;
 }
@@ -31336,6 +31406,7 @@ function vxGeo(c) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(c.nrm, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(c.uv, 2)); geo.setAttribute('vxA', new THREE.BufferAttribute(c.vxa, 4));
+  if (c.vxc) geo.setAttribute('vxC', new THREE.BufferAttribute(c.vxc, 4));
   geo.setIndex(new THREE.BufferAttribute(c.idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox(); return geo;
 }
 function vxApply(o, R, src) {
@@ -31350,6 +31421,8 @@ function vxApply(o, R, src) {
     P.chunks.forEach((c, ci) => { const mat = mats[c.mi]; if (!mat) return;
       const mesh = new THREE.Mesh(R.geos[pi][ci], mat); mesh.userData.vx = 1; mesh.name = 'vx:' + P.g; mesh.layers.mask = src.mask;
       m.decompose(mesh.position, mesh.quaternion, mesh.scale); par.add(mesh); });
+    if (R.tb && P.chunks.length) { const cm = new THREE.Mesh(vxSeamGeo(R, pi), vxCoreMat()); cm.userData.vx = 1; cm.userData.vxCore = 1; cm.name = 'vx:core';
+      cm.layers.mask = src.mask; cm.renderOrder = 1; m.decompose(cm.position, cm.quaternion, cm.scale); par.add(cm); }
   });
   for (const c of src.polys) if (c.parent) c.parent.remove(c);
   const S = vxState(); g.userData.vx = 1; S.of.set(g, { R, parts }); S.st.applied++;
@@ -31364,7 +31437,7 @@ function vxAfter(wid) {
 }
 function vxGun(o, wid, lk) {
   const S = vxState(); if (!S.on || !o || !o.g) return;
-  const key = wid + '|' + JSON.stringify(lk || {}), R = S.cache.get(key);
+  const dt = S.dt, key = wid + '|' + JSON.stringify(lk || {}) + (dt ? '|t' : ''), R = S.cache.get(key);
   if (R) { const src = vxCollect(o, false); if (src) { vxApply(o, R, src); R.at = performance.now(); S.st.hits++; } return; }
   let eq = false; try { eq = JSON.stringify(GS.look(wid)) === JSON.stringify(lk || {}); } catch (e) {}
   if (!eq) return;
@@ -31372,7 +31445,7 @@ function vxGun(o, wid, lk) {
   const T = { o, wid, src };
   const same = (S.busy && S.busy.key === key) ? S.busy : S.jobs.find(j => j.key === key);
   if (same) { same.targets.push(T); return; }
-  S.jobs.push({ key, wid, src, targets: [T] }); vxPump();
+  S.jobs.push({ key, wid, src, targets: [T], opt: dt ? { tile: dt } : null }); vxPump();
 }
 function vxWorker() {
   const S = vxState(); if (S.wfail) return null; if (S.worker) return S.worker;
@@ -31427,9 +31500,11 @@ function vxSeamGeo(R, pi) {
   R.sg = R.sg || []; if (R.sg[pi]) return R.sg[pi];
   const ch = R.parts[pi].chunks; let nv = 0, ni = 0; for (const c of ch) { nv += c.pos.length / 3; ni += c.idx.length; }
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), A = new Float32Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
-  for (const c of ch) { P.set(c.pos, vo * 3); N.set(c.nrm, vo * 3); A.set(c.vxa, vo * 4); for (let i = 0; i < c.idx.length; i++) I[io + i] = c.idx[i] + vo; io += c.idx.length; vo += c.pos.length / 3; }
+  const C = ch.length && ch.every(c => c.vxc) ? new Float32Array(nv * 4) : null;
+  for (const c of ch) { P.set(c.pos, vo * 3); N.set(c.nrm, vo * 3); A.set(c.vxa, vo * 4); if (C) C.set(c.vxc, vo * 4); for (let i = 0; i < c.idx.length; i++) I[io + i] = c.idx[i] + vo; io += c.idx.length; vo += c.pos.length / 3; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  geo.setAttribute('vxA', new THREE.BufferAttribute(A, 4)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere(); return (R.sg[pi] = geo);
+  geo.setAttribute('vxA', new THREE.BufferAttribute(A, 4)); if (C) geo.setAttribute('vxC', new THREE.BufferAttribute(C, 4));
+  geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere(); return (R.sg[pi] = geo);
 }
 function vxFx(root, id, o) {
   const k = VX_FXMAP[id]; if (!k || !root || !VXG || !VXG.on) return null;
@@ -31450,8 +31525,8 @@ function vxFx(root, id, o) {
   for (const pt of X.parts) { const P = R.parts[pt.pi]; if (!P || P.fine) continue;
     const gz = (B[AX] - P.o[AX]) / P.h, gl = L / P.h;
     const mat = new T.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uC: { value: new T.Color(E.seam[0]) }, uK: { value: E.seam[1] }, uL: { value: gl }, uZ: { value: gz } },
-      vertexShader: 'attribute vec4 vxA; varying vec3 vG; varying vec3 vNo; void main(){ vG = vxA.xyz; vNo = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      uniforms: Object.assign({ uT: { value: 0 }, uC: { value: new T.Color(E.seam[0]) }, uK: { value: E.seam[1] }, uL: { value: gl }, uZ: { value: gz } }, vxDrU()),
+      vertexShader: vxDrV(true) + 'attribute vec4 vxA; varying vec3 vG; varying vec3 vNo; void main(){ vG = vxA.xyz; vNo = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * vxDr(vxA, vxC) * max(-vxC.w, 0.), 1.); }',
       fragmentShader: SEAM + 'uniform float uT, uK, uL, uZ; uniform vec3 uC;\n'
         + 'void main(){ float s = vxSeam(.06); float z = (VXZ - uZ) / uL; float h = vxHash(vxCell()); float k = 1.; float f = 0.;\n'
         + '#if MODE==1\n k = .55 + .45 * sin(uT * 9. + h * 30.) * sin(uT * 5.3 + z * 12.); f = .6 * step(.8, fract(h * 7. + uT * .8)) + .14 * max(vNo.y, 0.);\n'
@@ -31562,7 +31637,8 @@ function vxCore(root) {
 function vxFp(wid, root, mv, skip, den) {
   const S = vxState(); if (!S.on || !root || root.userData.vx) return;
   const o = { g: root, mv: mv || {}, skip: skip || [], uvDen: den }, src = vxCollect(o, true); if (!src) return;
-  vxJob('fp|' + wid + '|' + root.uuid, wid, src, { N: 120, fine: 2, fineMax: 5, maxSurf: 1500 },
+  const dt = S.dt; S.fpo.set(root, { o, src, wid, live: () => vxIn(root, wModels[wid]), dt });
+  vxJob('fp|' + wid + '|' + root.uuid, wid, src, { N: 120, fine: 2, fineMax: 5, maxSurf: 1500, tile: dt },
     { live: () => !root.userData.vx && vxIn(root, wModels[wid]), apply: R => { vxApply(o, R, src); S.st.fp++; vxAfter(wid); } });
 }
 function vxFpAll() {
@@ -31582,7 +31658,8 @@ function vxBat() {
   if (!on && bg.parent) bg.parent.remove(bg);
   const b = vxCore(bg); if (!b || b === bg || b.userData.vx) return;
   const o = { g: b, mv: {}, skip: [], uvDen: 2.4 }, src = vxCollect(o, true); if (!src) return;
-  vxJob('fp|bat', 'sword', src, { N: 120, fine: 2, fineMax: 5, maxSurf: 1500 }, { live: () => !b.userData.vx, apply: R => { vxApply(o, R, src); S.st.fp++; } });
+  const dt = S.dt; S.fpo.set(b, { o, src, wid: 'sword', live: () => true, dt, bat: 1 });
+  vxJob('fp|bat', 'sword', src, { N: 120, fine: 2, fineMax: 5, maxSurf: 1500, tile: dt }, { live: () => !b.userData.vx, apply: R => { vxApply(o, R, src); S.st.fp++; } });
 }
 function vxSwap(geo, c, m4, rgb) {
   geo.dispose();
@@ -31751,7 +31828,8 @@ function vxStTick(now) {
   const g = vxStOn();
   if (!g) { if (T.wait-- > 0) T.raf = requestAnimationFrame(vxStTick); return; }
   T.wait = 40; T.raf = requestAnimationFrame(vxStTick);
-  if (now - T.last < 120) return; T.last = now;
+  let live = ''; try { if (vxDrOn()) live = (handW() || W || {}).id || ''; } catch (e) {}
+  if (now - T.last < (live ? 50 : 120)) return; T.last = now;
   if (vxNcBusy()) return;
   try { if (S.on && !(vxNow() - vxSkU().uVxEq.value > 1.1)) return; } catch (e) {}
   const gr = g.getBoundingClientRect(), vt = Math.max(0, gr.top) - 200, vb = Math.min(innerHeight, gr.bottom) + 200, vl = Math.max(0, gr.left) - 200, vr = Math.min(innerWidth, gr.right) + 200;
@@ -31768,6 +31846,7 @@ function vxStTick(now) {
     const ch = Math.max(8, Math.round((p.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0)) * k));
     const key = base + '|' + (id === '#nade' ? src.uuid : vxStSig(src)) + '|' + cw + 'x' + ch;
     let E = T.M[id]; if (!E) E = T.M[id] = { key: '', cv: null, m: null, src: null };
+    if (live && id === live) E.key = '';
     if (E.key === key && E.cv && E.cv.parentNode === p) continue;
     if (E.key === key && E.cv) { vxStPut(p, E.cv, cw, ch); continue; }
     if (left-- <= 0) break;
@@ -31836,7 +31915,8 @@ function vxNow() { return (performance.now() / 1000) % 1000; }
 function glf(v) { return (+v).toFixed(3); }
 function vxSkU() {
   const S = vxState(); if (S.U) return S.U; const g = []; for (let i = 0; i < 32; i++) g.push(new THREE.Vector4(2, 1, 40, 16));
-  S.U = { uVxT: { value: 0 }, uVxLo: { value: 0 }, uVxShot: { value: -99 }, uVxKill: { value: -99 }, uVxEq: { value: -99 }, uVxG: { value: g }, uVxTxt: { value: null }, uVxTxtS: { value: new THREE.Vector2(1, 7) } };
+  S.U = { uVxT: { value: 0 }, uVxLo: { value: 0 }, uVxShot: { value: -99 }, uVxKill: { value: -99 }, uVxEq: { value: -99 }, uVxG: { value: g }, uVxTxt: { value: null }, uVxTxtS: { value: new THREE.Vector2(1, 7) },
+    uVxDm: { value: 0 }, uVxDA: { value: .3 }, uVxCk: { value: new THREE.Color(1, 1, 1) }, uVxCh: { value: 0 } };
   return S.U;
 }
 function vxSkinOf(m) { const S = VXG; if (!S || !S.on || !S.sk || !S.slot.has(m)) return null; return vxSkins()[S.sk] || null; }
@@ -31924,7 +32004,7 @@ function vxSkHead(sk) {
     + ' float ka = t - uVxKill; if (ka >= 0. && ka < 1.2) { float d2 = zz - ka * 1.3; float kw = exp(-d2 * d2 * 140.) * (1. - ka / 1.2); emi += gc * kw * 1.1; tl += (vec3(h, h13(c + 7.), 0.) - .5) * kw * .9; }\n'
     + ' float ea = t - uVxEq; if (ea >= 0. && ea < 1.) { float rt = (1. - zz) * .55 + h * .2; float k1 = smoothstep(rt, rt + .1, ea); col *= mix(.1, 1., k1); emi += (gc * .8 + .3) * (k1 - smoothstep(rt + .1, rt + .25, ea)) * 1.3; } }\n';
 }
-function vxSkMain(sk) {
+function vxSkMain(sk, dr) {
   return 'if (vVxA.w < -.5) {\n'
     + ' vec3 c; float zz, yy, ca, cr, ns; vxCell(c, zz, yy, ca, cr, ns); vec3 n = vVxN;\n'
     + ' float h = h13(c); float t = uVxT; float ndv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.);\n'
@@ -31934,7 +32014,7 @@ function vxSkMain(sk) {
     + ' vxReact(c, zz, h, t, gc, col, emi, tl);\n'
     + ' if (uVxLo < .5 && dot(tl, tl) > 0.) { vec3 nn = normalize(normal + tl); vec2 uv2 = vec2(dot(x, nn), dot(y, nn)) * .495 + .5;\n'
     + '#ifdef USE_MATCAP\n  matcapColor = matcapTexelToLinear(texture2D(matcap, uv2));\n#endif\n }\n'
-    + ' outgoingLight = col * matcapColor.rgb + emi;\n}\n';
+    + ' outgoingLight = col * matcapColor.rgb + emi;' + (dr ? ' outgoingLight += gc * clamp(vVxDl, 0., 1.) * .35;' : '') + '\n}\n';
 }
 function vxSkGlow() {
   return '\n if (vVxA.w < -.5) { vec3 c; float zz, yy, ca, cr, ns; vxCell(c, zz, yy, ca, cr, ns); float h = h13(c); float t = uVxT;\n'
@@ -31983,11 +32063,12 @@ function vxSkApply(user) {
     if (user) vxSkU().uVxEq.value = vxNow();
     vxClkOn();
   } else if (was) { for (const m of keep) if (S.kmc.has(m)) { m.matcap = S.kmc.get(m); S.kmc.delete(m); } try { GS.matchAll(); } catch (e) {} }
-  if (was !== id) for (const m of [gm, gmLight, gmDark, glowMat].concat(keep)) m.needsUpdate = true;
+  const dm0 = S.dm; vxDrSync(); vxCoreCol();
+  if (was !== id || dm0 !== S.dm) for (const m of [gm, gmLight, gmDark, glowMat].concat(keep)) m.needsUpdate = true;
 }
 function vxClk() {
   const S = VXG; if (!S) return; S.raf = 0; if (window.__fxGen !== __G || !S.sk) return;
-  const U = vxSkU(), t = vxNow(); U.uVxT.value = t; U.uVxLo.value = vxLite() ? 1 : 0;
+  const U = vxSkU(), t = vxNow(); U.uVxT.value = t; U.uVxLo.value = vxLite() ? 1 : 0; vxDrSync();
   let ls = null; try { ls = lifeStats; } catch (e) {}
   if (ls) { if (ls !== S.lsO) { S.lsO = ls; S.lsS = ls.shots; S.lsK = ls.kills; }
     if (ls.shots > S.lsS) U.uVxShot.value = t; S.lsS = ls.shots;
@@ -32067,6 +32148,78 @@ function vxSkinsPick() {
   const v = id ? SKINS.findIndex(k => k.id === id) : -1;
   if (v >= (S.skN0 || 1e9) && v !== skinIdx && skinOwn(SKINS[v])) { skinOwnIdx = v; setSkin(v, false); }
 }
+function vxDmOf(k) { if (!k || !k.vx) return 0; let r = 0; try { r = skinShop(k)[0]; } catch (e) { r = 0; } return r >= 4 ? 3 : r === 3 ? 2 : 0; }
+function vxTierLow() { try { return TQ.tier === 'low'; } catch (e) { return false; } }
+function vxDrWant() {
+  let k = null; try { k = SKINS[skinIdx]; } catch (e) {} if (!k) return 0;
+  const vx = k.vx || { lava: 'magma', rainbow: 'rainbow', gold: 'goldbars', toxic: 'toxic', galaxy: 'galaxy', ice: 'ice', glitch: 'glitch', s1bricks: 'toy' }[k.id];
+  return vxDmOf({ id: k.id, vx }) > 0 && !vxTierLow() ? 0.04 : 0; }
+function vxDrOn() { const S = VXG; return !!S && S.on && !!S.sk && S.dm > 0 && !vxTierLow(); }
+function vxDrSync() {
+  const S = vxState(); let k = null; try { k = SKINS[skinIdx]; } catch (e) {}
+  S.dm = S.on && S.sk ? vxDmOf(k) : 0; const on = vxDrOn(), U = vxSkU();
+  U.uVxDm.value = on ? S.dm : 0; if (S.coreM) S.coreM.visible = on;
+  const want = on ? 0.04 : 0; if (want !== S.dt) { S.dt = want; vxDtKick(); }
+}
+function vxDrV(decl) {
+  return (decl ? 'uniform vec4 uVxG[32];\n' : '') + 'attribute vec4 vxC; uniform float uVxT, uVxDm, uVxDA;\n'
+    + 'float vxDh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }\n'
+    + 'float vxDr(vec4 A, vec4 C){ if (uVxDm < .5 || C.w > -1e-6) return 0.;\n'
+    + ' vec4 G = uVxG[int(clamp(floor(-A.w / 8.), 0., 31.))]; float ax = mod(G.x + .5, 3.) - .5;\n'
+    + ' vec3 sA = vec3(step(abs(ax), .5), step(abs(ax - 1.), .5), step(abs(ax - 2.), .5)); float z = clamp((dot(C.xyz, sA) - .5) / 120., 0., 1.); if (G.x > 2.5) z = 1. - z;\n'
+    + ' float hh = vxDh(C.xyz), t = uVxT;\n'
+    + ' if (uVxDm < 1.5) return uVxDA*(.5 + .5*sin(t*1.7 + hh*6.283 + z*5.))*(.55 + .45*hh);\n'
+    + ' if (uVxDm < 2.5) { float f = 1.25 - fract(t/2.6)*1.5, d = z - f; return uVxDA*(1.9*exp(-d*d*80.)*(.55 + .45*hh) + .12*(.5 + .5*sin(t*2. + hh*6.283))); }\n'
+    + ' float on = step(.8, hh), ph = fract(t/(4. + 3.*vxDh(C.xyz + 3.)) + hh*7.), o = smoothstep(0., .35, ph)*(1. - smoothstep(.6, .95, ph));\n'
+    + ' return uVxDA*(2.6*on*o + .1*(.5 + .5*sin(t*1.3 + hh*20.))); }\n';
+}
+function vxDrU() { const U = vxSkU(); return { uVxT: U.uVxT, uVxDm: U.uVxDm, uVxDA: U.uVxDA, uVxG: U.uVxG }; }
+function vxCoreMat() {
+  const S = vxState(); if (S.coreM) return S.coreM; const U = vxSkU();
+  S.coreM = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: Object.assign({ uVxCk: U.uVxCk, uVxCh: U.uVxCh }, vxDrU()),
+    vertexShader: vxDrV(true) + 'attribute vec4 vxA; varying float vZ; varying float vH;\n'
+      + 'void main(){ float d = vxDr(vxA, vxC); vH = vxDh(vxC.xyz); vZ = fract(dot(vxC.xyz, vec3(.011, .017, .007)));\n'
+      + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * d * max(-vxC.w, 0.), 1.); }',
+    fragmentShader: 'uniform float uVxT, uVxCh; uniform vec3 uVxCk; varying float vZ; varying float vH;\n'
+      + 'vec3 hsv(float h, float s, float v){ vec3 k = clamp(abs(fract(h + vec3(0., 2./3., 1./3.))*6. - 3.) - 1., 0., 1.); return v*mix(vec3(1.), k, s); }\n'
+      + 'void main(){ vec3 g = uVxCh > .5 ? hsv(fract(uVxT*.15 + vZ), .75, 1.) : uVxCk; gl_FragColor = vec4(g*(1.15 + .35*sin(uVxT*5. + vH*19.)) + .1, 1.); }' });
+  S.coreM.clone = function () { return this; };
+  S.coreM.visible = vxDrOn(); vxCoreCol(); return S.coreM;
+}
+function vxCoreCol() {
+  const S = vxState(), U = vxSkU(), C = { camo: [.75, 1, .35], toy: [1, .9, .3], neoncamo: [1, .3, .7], ice: [.7, .95, 1], toxic: [.5, 1, .2], hotrod: [1, .55, .1],
+    disco: [.6, .9, 1], goldbars: [.4, 1, .9], magma: [1, .45, .1], galaxy: [.85, .5, 1], led: [1, .25, .45] }[S.sk];
+  U.uVxCh.value = C ? 0 : 1; const c = C || [1, 1, 1], mx = Math.max(c[0], c[1], c[2], .25); U.uVxCk.value.setRGB(c[0] / mx, c[1] / mx, c[2] / mx);
+}
+function vxDtKick() { const S = vxState(); clearTimeout(S.dtT); if (window.__fxGen !== __G) return; S.dtT = setTimeout(vxDtRun, 300); vxCoreCol(); }
+function vxDtRun() {
+  const S = vxState(); S.dtT = 0; if (window.__fxGen !== __G || !S.on) return;
+  if (vxPlaying()) { S.dtT = setTimeout(vxDtRun, 2000); return; }
+  S.st.dr++; const dt = S.dt;
+  let cid = {}; try { cid = GS.CID || {}; } catch (e) {}
+  const ids = Object.keys(cid).filter(w => wModels[w]);
+  for (const wid of ids) { try { GS.build(wid, GS.look(wid)); } catch (e) { S.st.err = 'dr ' + (e && e.message || e); } }
+  for (const [root, F] of S.fpo) { if (F.dt === dt) continue; if (!F.live()) { if (!F.bat) S.fpo.delete(root); continue; } vxFpRe(root, F); }
+  let n = 0; const swap = () => { S.dtT = 0; if (window.__fxGen !== __G || S.dt !== dt) return;
+    if ((S.busy || S.jobs.length || vxPlaying()) && n++ < 60) { S.dtT = setTimeout(swap, 400); return; }
+    for (const wid of ids) { try { GS.refresh(wid); } catch (e) { S.st.err = 'dr ' + (e && e.message || e); } }
+    const used = new Set(); for (const id in wModels) wModels[id].traverse(c => { if (c.isMesh && c.geometry) used.add(c.geometry); });
+    for (const [k, R] of [...S.cache]) if (/\|t$/.test(k) !== !!dt) { S.cache.delete(k); vxRFree(R, used); } };
+  S.dtT = setTimeout(swap, 400);
+}
+function vxRFree(R, used) {
+  try { const all = [...(R.geos || []).flat(), ...(R.sg || [])].filter(Boolean); if (all.some(g => used.has(g))) return; all.forEach(g => g.dispose()); R.geos = null; R.sg = null; } catch (e) {} }
+function vxFpRe(root, F) {
+  const S = vxState(), dt = S.dt; F.dt = dt;
+  vxJob('fp|' + F.wid + '|' + root.uuid + '|' + (++S.fpSeq), F.wid, F.src, { N: 120, fine: 2, fineMax: 5, maxSurf: 1500, tile: dt },
+    { live: () => S.dt === dt && F.live(), apply: R => { vxReApply(F.o, R, F.src); S.st.fp++; if (!F.bat) vxAfter(F.wid); } });
+}
+function vxReApply(o, R, src) {
+  const S = vxState(), X = S.of.get(o.g);
+  if (X) { for (const pt of X.parts) for (const c of [...pt.par.children]) if (c.isMesh && c.userData && c.userData.vx && /^vx:/.test(c.name)) pt.par.remove(c);
+    if (X.R && X.R !== R) { try { (X.R.geos || []).forEach(L => L.forEach(g => g.dispose())); (X.R.sg || []).forEach(g => g && g.dispose()); } catch (e) {} } }
+  vxApply(o, R, src);
+}
 function vxBalls() { return {"crystal": "assets/i_1ab478b61c.webp", "mercury": "assets/i_5404156646.webp", "molten": "assets/i_47d90cfe98.webp", "tesla": "assets/i_a4576f402f.webp", "void": "assets/i_b5422241aa.webp"}; }
 function vxFx2Defs() { return {
   blaze:   { surf: 1, parts: [{ k: 1, n: 216, c: [0xfff7c2, 0xffc23a, 0xff4a1c, 0x3a3030] }, { k: 3, n: 40, c: [0xfff2a0, 0xff7a1a], add: 1 }], halo: { c: 0xff6a00, a: .5, n: 22 } },
@@ -32121,8 +32274,8 @@ function vxSurfF() {
     + '#endif\n'
     + ' gl_FragColor = vec4(cov * a + emi * uK, a); }';
 }
-function vxSurfV() { return 'attribute vec4 vxA; varying vec4 vA; varying vec3 vNo; varying vec3 vVN; varying vec3 vVP;\n'
-  + 'void main(){ vA = vxA; vNo = normal; vec4 mv = modelViewMatrix * vec4(position, 1.); vVN = normalize(normalMatrix * normal); vVP = -mv.xyz; gl_Position = projectionMatrix * mv; }'; }
+function vxSurfV() { return vxDrV(true) + 'attribute vec4 vxA; varying vec4 vA; varying vec3 vNo; varying vec3 vVN; varying vec3 vVP;\n'
+  + 'void main(){ vA = vxA; vNo = normal; vec4 mv = modelViewMatrix * vec4(position + normal * vxDr(vxA, vxC) * max(-vxC.w, 0.), 1.); vVN = normalize(normalMatrix * normal); vVP = -mv.xyz; gl_Position = projectionMatrix * mv; }'; }
 function vxPartV() { return [
   'attribute vec3 aO; attribute vec3 aN; attribute vec4 aR;',
   'uniform float uT, uH, uL, uK; uniform vec3 uC0, uC1, uC2, uC3, uMid, uVort; uniform vec2 uR;',
@@ -32272,7 +32425,7 @@ function vxFx2(root, id, o) {
         uO: { value: new T.Vector3().fromArray(P0.o) }, uHit: U.uHit, uMc: { value: E.surf === 6 ? vxMc('liquid') : E.surf === 8 ? vxMc('ice') : null } },
       vertexShader: vxSurfV(), fragmentShader: vxSurfF(), defines: { MODE: E.surf, AXC: 'xyz'[AX] },
       transparent: true, depthWrite: false, depthFunc: T.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    mat.extensions.derivatives = true; vxPre(mat);
+    mat.extensions.derivatives = true; vxPre(mat); Object.assign(mat.uniforms, vxDrU());
     const m = new T.Mesh(vxSeamGeo(R, pt.pi), mat); pt.m.decompose(m.position, m.quaternion, m.scale); m.renderOrder = 2; m.userData.wfx = id; m.layers.set(layer); m.frustumCulled = false;
     pt.par.add(m); objs.push(m); surfs.push(m); }
   const FN = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], SF = R.surf;
@@ -32375,8 +32528,10 @@ window.__vxg = { get on() { return !!(VXG && VXG.on); }, stats: () => { const S 
   fx: (wid, id) => { fxTry = id ? { wid, id } : null; fxApply(wid); return !!FXH[wid]; },
   shot: () => { vxSkU().uVxShot.value = vxNow(); }, kill: () => { try { lifeStats.kills++; } catch (e) {} },
   still: yaw => { vxStKick(true); const T = vxState().stl; if (T && yaw != null) T.yaw = yaw; return T ? { n: T.n, yaw: T.yaw, keys: Object.keys(T.M).length } : null; },
-  led: () => VXG ? VXG.ledN : '', table: () => vxSkU().uVxG.value.map(v => v.toArray()).slice(0, 8) };
-try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { vxStop(); if (VXG) { clearTimeout(VXG.allT); clearTimeout(VXG.readyT); VXG.jobs.length = 0; VXG.ready.length = 0; VXG.busy = null; VXG.cache.clear(); if (VXG.nc && VXG.nc.raf) cancelAnimationFrame(VXG.nc.raf); if (VXG.raf) cancelAnimationFrame(VXG.raf); VXG.raf = 0; if (VXG.stl) { cancelAnimationFrame(VXG.stl.raf); VXG.stl.raf = 0; VXG.stl.M = {}; VXG.stl.sc = VXG.stl.piv = null; } VXG.sk = ''; } delete window.__vxg; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+  led: () => VXG ? VXG.ledN : '', table: () => vxSkU().uVxG.value.map(v => v.toArray()).slice(0, 8),
+  drift: () => { const S = vxState(), U = vxSkU(); let tiled = 0, core = 0; try { for (const id in wModels) wModels[id].traverse(c => { if (c.isMesh && c.geometry && c.geometry.attributes.vxC) { if (c.userData.vxCore) core++; else tiled++; } }); } catch (e) {}
+    return { dm: S.dm, dt: S.dt, on: vxDrOn(), u: U.uVxDm.value, core: !!(S.coreM && S.coreM.visible), tiled, coreMeshes: core, fpo: S.fpo.size, runs: S.st.dr }; } };
+try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { vxStop(); if (VXG) { clearTimeout(VXG.allT); clearTimeout(VXG.readyT); clearTimeout(VXG.dtT); VXG.fpo.clear(); if (VXG.coreM) { VXG.coreM.dispose(); VXG.coreM = null; } VXG.jobs.length = 0; VXG.ready.length = 0; VXG.busy = null; VXG.cache.clear(); if (VXG.nc && VXG.nc.raf) cancelAnimationFrame(VXG.nc.raf); if (VXG.raf) cancelAnimationFrame(VXG.raf); VXG.raf = 0; if (VXG.stl) { cancelAnimationFrame(VXG.stl.raf); VXG.stl.raf = 0; VXG.stl.M = {}; VXG.stl.sc = VXG.stl.piv = null; } VXG.sk = ''; } delete window.__vxg; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 
 
 (() => {   
@@ -32538,7 +32693,7 @@ var C89_FIT = [0.97, 0.95];
   try { const h0 = dpxOnBotHit; dpxOnBotHit = function () { try { if (ph() && DPX.rec && DPX.rec.v90m) DPX.rec = null; } catch (e) {} const r = h0.apply(this, arguments); try { if (ph()) { clearTimeout(DPX.hideT); DPX.hideT = 0; if (DPX.el) DPX.el.classList.remove('v90me'); } } catch (e) {} return r; }; } catch (e) {}
   try { const u0 = updatePower; updatePower = function () { const r = u0.apply(this, arguments); try { const pw = document.getElementById('powers'), hv = document.getElementById('hudv'); if (ph() && pw && hv) { const t = hv._v90mTop || ''; for (const c of pw.children) c.classList.toggle('v90mh', 'pw:' + (c.classList[0] || '') !== t); } } catch (e) {} return r; }; } catch (e) {}
   let was = false;
-  const tpl = () => { try { if (!ph() || !DPX.on || !dpxMount()) return; let blk = null; try { blk = DPX.myBlk || (DPX.myBlk = blkDefault()); } catch (e) {}
+  const tpl = () => { try { if (!ph() || !DPX.on || !dpxMount()) return; let blk = null; try { blk = DPX.myBlk || (DPX.myBlk = blkMe()); } catch (e) {}
       const r = DPX.rec = dpxRec('', blk, 100); r.hp = 100; r.dead = true; r.v90m = 1; try { dpxMaskLater(blk); } catch (e) {}
       try { const cp = DPX.el.querySelector('.cp'); if (cp) cp.innerHTML = ''; } catch (e) {}
       DPX.el.classList.remove('deal'); DPX.el.classList.add('v90me'); dpxLayout(); dpxDraw(); r.v90mk = !!DPX.masks.get(blk || DPX); DPX.el.classList.add('on'); } catch (e) {} };
@@ -33576,7 +33731,7 @@ function chTick(dt) {
   try { const u0 = updatePower; updatePower = function () { const r = u0.apply(this, arguments);
       try { const pw = $('powers'); if (dk() && pw) for (const c of pw.children) c.classList.toggle('v91ch', 'pw:' + (c.classList[0] || '') !== cur); } catch (e) {} return r; }; } catch (e) {}
   let was = false;
-  const tpl = () => { try { if (!dk() || !DPX.on || !dpxMount()) return; let blk = null; try { blk = DPX.myBlk || (DPX.myBlk = blkDefault()); } catch (e) {}
+  const tpl = () => { try { if (!dk() || !DPX.on || !dpxMount()) return; let blk = null; try { blk = DPX.myBlk || (DPX.myBlk = blkMe()); } catch (e) {}
       const r = DPX.rec = dpxRec('', blk, 100); r.hp = 100; r.dead = true; r.v90m = 1; try { dpxMaskLater(blk); } catch (e) {}
       try { const cp = DPX.el.querySelector('.cp'); if (cp) cp.innerHTML = ''; } catch (e) {}
       DPX.el.classList.remove('deal'); DPX.el.classList.add('v90me'); dpxLayout(); dpxDraw(); r.v90mk = !!DPX.masks.get(blk || DPX); DPX.el.classList.add('on'); } catch (e) {} };
@@ -34250,6 +34405,30 @@ body.touch #flNext { font-size: 13px; gap: 10px; padding: 4px 12px; } body.touch
 })();
 
 
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91j'; st.textContent = "@keyframes ac91a { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes ac91b { from { transform: scaleX(0); } to { transform: scaleX(1); } }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87::before { width: 100% !important; right: auto !important; transform-origin: 0 50% !important; transform: scaleX(0); transition: none !important; will-change: transform; animation: ac91a var(--acMS, 5000ms) linear var(--acDl, 0ms) forwards !important; }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87.a91x::before { animation-name: ac91b !important; }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87.a91z::before { animation: none !important; transform: scaleX(0) !important; }\n@keyframes rw91j { 0% { opacity: 1; transform: none; } 24% { opacity: 1; transform: translateY(-6px) scale(1.05); } 100% { opacity: 0; transform: translateY(-44px) scale(.94); } }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) #rwd .card.out { animation: rw91j .5s cubic-bezier(.3,0,.5,1) forwards !important; }\n@media (prefers-reduced-motion: reduce) { html:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87::before { animation-duration: 1ms !important; } }\n"; document.head.appendChild(st);
+  const R = document.getElementById('rwd'); if (!R || typeof rw === 'undefined') return;
+  const GAP = 32; let q = 0, dead = false;
+  const offY = e => { let y = 0; while (e && e !== R) { y += e.offsetTop; e = e.offsetParent; } return e === R ? y : null; };
+  const set = (el, v) => { const s = v + 'px'; if (el.style.getPropertyValue('top') !== s || el.style.getPropertyPriority('top') !== 'important') el.style.setProperty('top', s, 'important');
+    if (el.style.getPropertyValue('bottom') !== 'auto') el.style.setProperty('bottom', 'auto', 'important'); };
+  function place() { q = 0; if (dead || !rw.open || !rw.take || R.hidden) return; const row = R.querySelector('.row'); if (!row) return;
+    const rr = row.getBoundingClientRect(), r0 = R.getBoundingClientRect(), oy = offY(row), k = rr.height / (row.offsetHeight || 1) || 1;
+    if (oy == null) return; let bot = -1;
+    for (const s of row.children) { if (!s.querySelector(':scope > .card.in')) continue;
+      for (const e of s.querySelectorAll('.card > .rn, .card > .lab, .card > .sub, .x2, button')) { if (!e.offsetWidth || !e.offsetHeight) continue;
+        const y = offY(e); if (y != null) bot = Math.max(bot, rr.top - r0.top + (y + e.offsetHeight - oy) * k); } }
+    if (bot < 0) return; const tk = rw.take, H = R.clientHeight, th = tk.offsetHeight || 52;
+    const t = Math.max(0, Math.min(Math.round(bot + GAP), H - th - 8)); set(tk, t);
+    const fn = document.getElementById('flNext'); if (fn && fn.parentElement === R) set(fn, Math.max(0, Math.min(t + th + 10, H - fn.offsetHeight - 6)));
+  }
+  const kick = () => { if (!q && !dead) q = requestAnimationFrame(place); };
+  const mo = new MutationObserver(kick); mo.observe(R, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  __on(window, 'resize', kick);
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { dead = true; mo.disconnect(); if (q) cancelAnimationFrame(q); return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
 /*FX_P167I*/
 function tchStale(e) {
   const live = new Set(); for (const t of e.touches) live.add(t.identifier); for (const t of e.changedTouches) live.add(t.identifier);
@@ -34292,6 +34471,510 @@ function gspTick(dt) {
 }
 window.fxSpeed = GSP;
 try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { GSP.mS = null; delete window.fxSpeed; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+
+// FX_HERO
+const HERO_R = { starter: 0, common: 1, rare: 2, epic: 3, legendary: 4 };
+const HERO_LIST = [['clerk', 'Clerk', 'starter'], ['raccoon', 'Raccoon', 'starter'], ['lumberjack', 'Lumberjack', 'starter'], ['firefighter', 'Firefighter', 'starter'], ['frog', 'Frog', 'starter'],
+  ['cone', 'Cone', 'common'], ['watermelon', 'Watermelon', 'common'], ['pumpkin', 'Pumpkin', 'common'], ['penguin', 'Penguin', 'common'], ['mummy', 'Mummy', 'common'], ['zombie', 'Zombie', 'common'], ['panda', 'Panda', 'common'],
+  ['ninjacat', 'Ninja Cat', 'rare'], ['tiger', 'Tiger', 'rare'], ['diver', 'Diver', 'rare'], ['pirate', 'Pirate', 'rare'], ['tinbot', 'Clockwork', 'rare'], ['soldier', 'Tin Soldier', 'rare'], ['skeleton', 'Skeleton', 'rare'], ['cupcake', 'Cupcake', 'rare'],
+  ['astronaut', 'Astronaut', 'epic'], ['disco', 'Disco', 'epic'], ['glitch', 'Glitch', 'epic'], ['ghost', 'Ghost', 'epic'], ['alien', 'Alien', 'epic'], ['dino', 'Dino', 'epic'],
+  ['magma', 'Magma', 'legendary'], ['yeti', 'Yeti', 'legendary']].filter(h => CAST.some(c => c.id === h[0]) && CAST_IMG[h[0] + '@2']);
+for (const c of CAST) if (c.en && c.rar && !HERO_LIST.some(h => h[0] === c.id) && CAST_IMG[c.id + '@2']) HERO_LIST.push([c.id, c.en, c.rar]);
+HERO_LIST.sort((a, b) => HERO_R[a[2]] - HERO_R[b[2]]);
+const HERO_PRICE = { part: [0, 1200, 3200, 6000, [0, 320]] };
+const HERO_LVL = 3, HERO_START = 'raccoon';
+var heroMix = null, heroMixOk = false;
+function blkMe() { try { const d = heroDesc(); if (d) return d; } catch (e) {} return blkDefault(); }
+function heroDesc(s) {
+  s = s || heroSel(); if (!heroMixOk || !heroMix) return null;
+  CAST_TEX.heromix = heroMix; return heroDescOf(s, 'heromix');
+}
+function heroSel() {
+  let s = prog.hero; if (!s || !['head', 'top', 'bot'].every(k => HERO_LIST.some(h => h[0] === s[k]))) s = heroDerive({ head: HERO_START, top: HERO_START, bot: HERO_START });
+  return s;
+}
+function heroDerive(s) { const L = CAST.find(c => c.id === s.bot) || {}, Hd = CAST.find(c => c.id === s.head) || {}; return { head: s.head, top: s.top, bot: s.bot, hat: heroAccOf(s.head, 'hat'), back: heroAccOf(s.top, 'back'), tail: heroAccOf(s.bot, 'tail'), pack: L.pack || 'base', emote: Hd.emote || 'cheer' }; }
+function heroSlot(id) { const A = BLK_ACC[id]; if (!A) return null; if (A.slot === 'Hat') return 'hat'; if (A.slot === 'Back') return 'back'; if (A.att === 'WaistBackAttachment') return 'tail'; return 'extra'; }
+function heroAccOf(h, s) { const C = CAST.find(c => c.id === h); const a = C && C.acc.find(x => heroSlot(x.id) === s); return a ? a.id : null; }
+const HERO_ACC = {};
+for (const C of CAST) for (const a of C.acc) { const s = heroSlot(a.id), h = HERO_LIST.find(x => x[0] === C.id); if (!s || s === 'extra' || HERO_ACC[a.id] || !h) continue; HERO_ACC[a.id] = { id: a.id, c: a.c, slot: s, r: h[2] === 'starter' ? 'common' : h[2] }; }
+for (const [id, c, r] of [['cap', 0xffd23f, 'common'], ['beanie', 0xff5d5d, 'common'], ['tophat', 0x2a2d3a, 'common'], ['phones', 0x38c6ff, 'common'], ['helmet', 0x3e8e5a, 'rare'], ['horns', 0xffffff, 'rare'], ['crown', 0xffd23f, 'rare'], ['halo', 0xffe680, 'legendary'],
+  ['backpack', 0x38c6ff, 'common'], ['cape', 0xd8352a, 'rare'], ['tanks', 0xff9f43, 'rare'], ['wings', 0xf4f1e8, 'epic'], ['sword', 0xd5d5e0, 'epic'], ['jetpack', 0x8d99ae, 'epic'], ['tail', 0xff7a1f, 'rare']])
+  if (BLK_ACC[id] && !HERO_ACC[id]) HERO_ACC[id] = { id, c, slot: heroSlot(id), r };
+function heroDescOf(s, key) {
+  const d = castDesc(s.head, 2); d.castKey = key; d.name = 'You';
+  const top = CAST.find(c => c.id === s.top), extra = top ? top.acc.filter(a => heroSlot(a.id) === 'extra') : [];
+  const acc = [s.hat, s.back, s.tail].filter(id => id && HERO_ACC[id]).map(id => ({ id, c: HERO_ACC[id].c })).concat(extra);
+  d.acc = acc.map(a => Object.assign({}, a, a.id.startsWith('c_') ? {} : { c: new THREE.Color(a.c).convertSRGBToLinear().getHex() }));
+  d.pack = BLK_PACKS[s.pack] ? s.pack : 'base'; d.emote = BLK_EMOTES[s.emote] ? s.emote : 'cheer'; return d;
+}
+{ const cp0 = castPrep; castPrep = function () { const r = cp0.apply(this, arguments); if (heroMix && heroMixOk) CAST_TEX.heromix = heroMix; return r; }; }
+function heroImg(id) { return new Promise(res => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im)); im.onerror = () => res(null); im.src = CAST_IMG[id + '@2']; }); }
+async function heroComposeTo(cv, s) {
+  const x = cv.getContext('2d'), ids = [...new Set([s.head, s.top, s.bot])], ims = {};
+  for (const id of ids) ims[id] = await heroImg(id);
+  if (!ims[s.head] || !ims[s.top] || !ims[s.bot]) return false;
+  x.clearRect(0, 0, cv.width, cv.height); x.drawImage(ims[s.head], 0, 0, cv.width, cv.height);
+  const k = cv.width / 1300; x.drawImage(ims[s.top], 0, 0, 585, 560, 0, 0, 585 * k, 560 * k); x.drawImage(ims[s.bot], 585, 0, 585, 560, 585 * k, 0, 585 * k, 560 * k);
+  return true;
+}
+const heroCanvas = () => { const c = document.createElement('canvas'); c.width = BLK_AT.W; c.height = BLK_AT.H; c.complete = true; c.naturalWidth = c.width; return c; };
+let heroApplyN = 0;
+async function heroApply() {
+  const n = ++heroApplyN, s = heroSel(), cv = heroMix || heroCanvas();
+  const ok = await heroComposeTo(cv, s); if (n !== heroApplyN || !ok) return;
+  heroMix = cv; heroMixOk = true; CAST_TEX.heromix = cv;
+  try { if (typeof DPX !== 'undefined') DPX.myBlk = null; } catch (e) {}
+  try { blkPortraitLater(null); } catch (e) {}
+  try { fpArmsLook(heroArmLook(cv)); } catch (e) {}
+  try { heroRowIcon(); } catch (e) {}
+}
+function heroArmLook(cv) {
+  const T = BLK_TPL.RA.F, x = cv.getContext('2d'), at = (fy) => { const px = x.getImageData(Math.round(T[0] + T[2] * 0.5) - 3, Math.round(T[1] + T[3] * fy) - 3, 6, 6).data; let r = 0, g = 0, b = 0; for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; } const n = px.length / 4; return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); };
+  const sleeve = at(0.2), hand = at(0.93), lin = c => new THREE.Color(c).getHex();
+  return { colors: { rightArm: lin(hand), torso: lin(hand) }, shirt: { id: 'long', c1: lin(sleeve) } };
+}
+const heroOwnSet = () => new Set(prog.heroOwn || []);
+function heroRar(k, id) { const h = HERO_LIST.find(x => x[0] === id); return h ? h[2] : 'common'; }
+const HERO_PARTS = ['head', 'top', 'bot'];
+function heroOwns(k, id, set) {
+  if (id == null || !HERO_PARTS.includes(k) || heroRar(k, id) === 'starter') return true;
+  return (set || heroOwnSet()).has(k + ':' + id);
+}
+function heroPrice(k, id) { const v = HERO_PRICE.part[HERO_R[heroRar(k, id)]]; return Array.isArray(v) ? v : [v || 0, 0]; }
+function heroGive(k, id) { const set = heroOwnSet(); set.add(k + ':' + id); prog.heroOwn = [...set]; }
+const HRS = { el: null, open: false, tab: 'head', sel: null, focus: null, raf: 0, me: null, sc: null, cam: null, a: 0.5, e: 0.1, drag: null, idle: 0, pose: 'run', emT: 0, fireT: 0, th: {}, job: 0, tr: [] };
+const HERO_TABS = [['head', 'Head'], ['top', 'Body'], ['bot', 'Legs']];
+const HERO_RC = { starter: '#ffffff', common: '#3ee08a', rare: '#38c6ff', epic: '#b691ff', legendary: '#ffd23f' }, HERO_REN = { starter: 'Starter', common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
+const HERO_ACC_EN = { c_yhorns: 'Ice horns', c_tcone: 'Traffic cone', c_dcrest: 'Dino crest', c_shako: 'Shako', c_rears: 'Raccoon ears', c_fhelm: 'Fire helmet', c_antenna: 'Antenna', c_tricorn: 'Tricorn', c_cears: 'Cat ears', c_stem: 'Pumpkin stem', c_valve: 'Valve', c_frost: 'Frosting', c_tears: 'Tiger ears', c_lbeanie: 'Bobble hat', c_aant: 'Antennae', c_pears: 'Panda ears',
+  cap: 'Cap', tophat: 'Top hat', beanie: 'Beanie', crown: 'Crown', helmet: 'Helmet', halo: 'Halo', horns: 'Horns', phones: 'Headphones', backpack: 'Backpack', cape: 'Cape', wings: 'Wings', jetpack: 'Jetpack', sword: 'Sword', tanks: 'Air tanks', c_key: 'Wind-up key', c_dback: 'Dino spikes', c_rtail: 'Raccoon tail', c_ctail: 'Cat tail', c_ttail: 'Tiger tail', c_dtail: 'Dino tail', tail: 'Fox tail' };
+const HERO_PACK_EN = { base: 'Classic', bouncy: 'Bouncy', robot: 'Robot', ninja: 'Ninja', zombie: 'Zombie' }, HERO_EMO_EN = { cheer: 'Cheer', wave: 'Wave', point: 'Point', salute: 'Salute', shrug: 'Shrug', laugh: 'Laugh', dance: 'Dance' };
+const heroHN = id => (HERO_LIST.find(h => h[0] === id) || [0, id])[1];
+const heroName = (k, id) => id == null ? 'None' : k === 'look' ? heroHN(id) : k === 'head' ? heroHN(id) + ' head' : k === 'top' ? heroHN(id) + ' body' : k === 'bot' ? heroHN(id) + ' legs' : k === 'pack' ? HERO_PACK_EN[id] + ' moves' : k === 'emote' ? HERO_EMO_EN[id] : HERO_ACC_EN[id] || id;
+function heroItems(k) {
+  if (k === 'look' || k === 'head' || k === 'top' || k === 'bot') return HERO_LIST.map(h => h[0]);
+  if (k === 'pack') return Object.keys(HERO_PACK_EN).filter(p => BLK_PACKS[p]);
+  if (k === 'emote') return Object.keys(HERO_EMO_EN).filter(e => BLK_EMOTES[e]);
+  return [null, ...Object.values(HERO_ACC).filter(x => x.slot === k).sort((a, b) => HERO_R[a.r] - HERO_R[b.r]).map(x => x.id)];
+}
+const heroEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const heroCoinSrc = () => { const i = document.getElementById('pwCi'); return i ? i.src : ''; }, heroGemSrc = () => { const i = document.getElementById('pwGi'); return i ? i.src : ''; };
+const HERO_CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function heroCss() {
+  const st = document.createElement('style'); st.id = 'heroCss'; const X = 'html:root body:is(#heroCss#heroCss#heroCss#heroCss#heroCss#heroCss,body)';
+  st.textContent = `${X}.heroOn #lobby #pmTabs, ${X}.heroOn #lobby .lmid, ${X}.heroOn #lobby #lobBack, ${X}.heroOn #lobby #setSeg { visibility: hidden !important; pointer-events: none !important; }
+${X}.heroOn #lobby .lbox > :not(#heroScr):not(#mLogo):not(#mLvl):not(#mWal) { visibility: hidden !important; }
+#heroScr { position: absolute; z-index: 30; display: grid; gap: 10px; box-sizing: border-box; font-family: var(--ds-font-text, Allo, Nunito, sans-serif); color: #fff; pointer-events: auto; }
+#heroScr[hidden] { display: none; }
+#heroScr .hL { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#heroScr .hBk { display: flex; align-items: center; gap: 10px; flex: none; height: var(--hBk, 58px); padding: 0 16px 0 8px; border: 0; border-radius: 999px; background: rgba(27,16,54,.78); color: #fff; font: 800 18px var(--ds-font-text, Allo, sans-serif); cursor: pointer; white-space: nowrap; }
+#heroScr .hBk i { flex: none; width: calc(var(--hBk, 58px) - 16px); height: calc(var(--hBk, 58px) - 16px); border-radius: 50%; background: #fff; display: grid; place-items: center; }
+#heroScr .hBk i svg { width: 60%; height: 60%; }
+#heroScr .hT { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; background: rgba(27,16,54,.72); border-radius: 18px; overflow: hidden auto; }
+#heroScr .hT button { flex: 1 0 auto; min-height: var(--hTm, 30px); height: var(--hBk, 58px); border: 0; background: none; color: #fff; text-align: left; padding: 0 16px; font: 800 var(--hTf, 18px) var(--ds-font-text, Allo, sans-serif); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heroScr .hT button.on { background: var(--ds-color-yellow, #ffd23f); color: #1b1036; }
+#heroScr .hS { position: relative; min-width: 0; min-height: 0; background: rgba(27,16,54,.72); border-radius: 18px; overflow: hidden; touch-action: none; }
+#heroScr .hS canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+#heroScr .hH { position: absolute; left: 16px; top: 12px; right: 12px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
+#heroScr .hN { flex: 1; min-width: 0; }
+#heroScr .hN b { display: block; font: 400 var(--hNf, 26px)/1.05 var(--ds-font-display, Bangers, sans-serif); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heroScr .hN span { display: block; margin-top: 2px; color: #c9c0e6; font-weight: 700; font-size: var(--hSf, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heroScr .hF { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+#heroScr .hI { min-width: 0; font-weight: 800; font-size: var(--hIf, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+#heroScr .hI em { font-style: normal; margin-left: 8px; }
+#heroScr .hB { flex: none; pointer-events: auto; display: flex; align-items: center; gap: 6px; height: var(--hBh, 52px); padding: 0 18px; border: 0; border-radius: 16px; background: #fff; color: #1b1036; font: 800 var(--hBf, 18px) var(--ds-font-text, Allo, sans-serif); cursor: pointer; white-space: nowrap; }
+#heroScr .hB.buy { background: var(--ds-color-mint, #3ee08a); }
+#heroScr .hR { flex: none; height: var(--hBh, 52px); padding: 0 20px; border: 0; border-radius: 16px; background: var(--ds-color-yellow, #ffd23f); color: #1b1036; font: 800 var(--hBf, 18px) var(--ds-font-text, Allo, sans-serif); cursor: pointer; white-space: nowrap; }
+#heroScr .hB img { width: 1.4em; height: 1.4em; object-fit: contain; }
+#heroScr .hB svg { width: 1em; height: 1em; }
+#heroScr .hG { min-width: 0; min-height: 0; background: rgba(27,16,54,.72); border-radius: 18px; padding: 12px; overflow: hidden auto; }
+#heroScr .hG h4 { margin: 0 2px 10px; font: 800 14px var(--ds-font-text, Allo, sans-serif); color: #c9c0e6; letter-spacing: .04em; }
+#heroScr .hGg { display: grid; grid-template-columns: repeat(var(--hGc, 3), minmax(0, 1fr)); gap: 9px; padding: 6px 6px 2px 0; }
+#heroScr .hTi { position: relative; aspect-ratio: 1; padding: 0; border-radius: 14px; background: #fff; border: 3px solid #fff; cursor: pointer; }
+#heroScr .hTi > img.p { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; border-radius: 10px; }
+#heroScr .hTi.on { outline: 3px solid var(--ds-color-yellow, #ffd23f); outline-offset: 1px; }
+#heroScr .hTi .lk { position: absolute; right: -6px; top: -7px; width: 24px; height: 24px; z-index: 2; }
+#heroScr .hTi .ok { position: absolute; right: -6px; top: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--ds-color-mint, #3ee08a); color: #fff; display: grid; place-items: center; z-index: 2; }
+#heroScr .hTi .ok svg { width: 14px; height: 14px; }
+#heroScr .hTi .no { position: absolute; inset: 0; display: grid; place-items: center; color: #8a84a6; font: 800 14px var(--ds-font-text, Allo, sans-serif); }
+#heroScr .hTi .sk { position: absolute; inset: 12px; border-radius: 10px; background: #eeeaf6; }
+#heroScr .hTo { position: absolute; left: 50%; bottom: calc(var(--hBh, 52px) + 22px); transform: translateX(-50%); background: #fff; color: #1b1036; font-weight: 800; padding: 6px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+#pmTabs button.m87.hero87 img { border-radius: 8px; object-fit: contain; }`;
+  document.head.appendChild(st); try { __mine.push(st); } catch (e) {}
+}
+function heroBuildScr() {
+  heroCss();
+  const box = document.querySelector('#lobby .lbox'); if (!box) return null;
+  const el = document.createElement('div'); el.id = 'heroScr'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Hero');
+  el.innerHTML = `<div class="hL"><button type="button" class="hBk" aria-label="Back"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="#1b1036" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Back</button>
+    <div class="hT" role="tablist" aria-label="Hero">${HERO_TABS.map(([k, t]) => `<button type="button" role="tab" data-k="${k}">${t}</button>`).join('')}</div></div>
+    <div class="hS"><div class="hH"><div class="hN"><b></b><span></span></div><button type="button" class="hB"></button></div>
+    <div class="hF"><div class="hI"></div><button type="button" class="hR">Random</button></div><div class="hTo" hidden></div></div>
+    <div class="hG"><h4></h4><div class="hGg"></div></div>`;
+  box.appendChild(el); HRS.el = el;
+  __on(el.querySelector('.hBk'), 'click', e => { e.stopPropagation(); heroClose(); try { sfx('ui_tab', 0.7); } catch (er) {} });
+  __on(el.querySelector('.hT'), 'click', e => { const b = e.target.closest('[data-k]'); if (!b) return; HRS.tab = b.dataset.k; heroTabs(); heroTiles(); heroThumbs(); try { sfx('ui_tab', 0.6); } catch (er) {} });
+  __on(el.querySelector('.hGg'), 'click', e => { const b = e.target.closest('.hTi'); if (!b) return; heroPick(HRS.tab, b.dataset.id || null); try { sfx('ui_tap', 0.6); } catch (er) {} });
+  __on(el.querySelector('.hR'), 'click', () => { heroRandom(); try { sfx('ui_tap', 0.6); } catch (er) {} });
+  __on(el.querySelector('.hB'), 'click', heroMainBtn);
+  const S = el.querySelector('.hS');
+  __on(S, 'pointerdown', e => { if (e.target.closest('button')) return; HRS.drag = { x: e.clientX, y: e.clientY, a: HRS.a, e: HRS.e }; try { S.setPointerCapture(e.pointerId); } catch (er) {} });
+  __on(S, 'pointermove', e => { if (!HRS.drag) return; const rot = document.body.classList.contains('rot') || document.documentElement.classList.contains('rot'); const dx = rot ? e.clientY - HRS.drag.y : e.clientX - HRS.drag.x; HRS.a = HRS.drag.a - dx * 0.009; HRS.idle = 4; });
+  for (const t of ['pointerup', 'pointercancel']) __on(S, t, () => { HRS.drag = null; });
+  __on(window, 'resize', () => { if (HRS.open) heroLayout(); });
+  __on(document, 'keydown', e => { if (HRS.open && e.key === 'Escape') { e.stopPropagation(); heroClose(); } }, true);
+  return el;
+}
+function heroLayout() {
+  const el = HRS.el, box = el && el.parentNode, tabs = document.getElementById('pmTabs'); if (!el || !box) return;
+  const W = box.offsetWidth, H = box.offsetHeight, wide = document.body.classList.contains('lobL') && tabs;
+  const lv = document.getElementById('mLvl'), top0 = lv ? lv.offsetTop + lv.offsetHeight + 12 : 64;
+  if (wide) {
+    const l = tabs.offsetLeft, t = tabs.offsetTop, lw = tabs.offsetWidth, gw = Math.round(Math.max(190, Math.min(320, W * 0.24))), sm = H < 520;
+    Object.assign(el.style, { left: l + 'px', top: t + 'px', width: (W - l * 2) + 'px', height: (H - t - Math.min(24, l)) + 'px', gridTemplateColumns: `${lw}px minmax(0,1fr) ${gw}px`, gridTemplateRows: 'minmax(0,1fr)' });
+    el.style.setProperty('--hBk', (sm ? 48 : 58) + 'px'); el.style.setProperty('--hTf', (sm ? 15 : 18) + 'px'); el.style.setProperty('--hTm', (sm ? 24 : 30) + 'px'); el.style.setProperty('--hGc', gw < 230 ? 2 : 3);
+    el.style.setProperty('--hNf', (sm ? 20 : 26) + 'px'); el.style.setProperty('--hSf', (sm ? 12 : 14) + 'px'); el.style.setProperty('--hPb', (sm ? 30 : 36) + 'px'); el.style.setProperty('--hPf', (sm ? 12 : 14) + 'px');
+    el.style.setProperty('--hBh', (sm ? 42 : 52) + 'px'); el.style.setProperty('--hBf', (sm ? 15 : 18) + 'px'); el.style.setProperty('--hIf', (sm ? 13 : 16) + 'px');
+    el.querySelector('.hT').style.flexDirection = 'column';
+  } else {
+    Object.assign(el.style, { left: '12px', top: top0 + 'px', width: (W - 24) + 'px', height: (H - top0 - 12) + 'px', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto minmax(0,1.25fr) minmax(0,1fr)' });
+    el.style.setProperty('--hGc', 4); el.style.setProperty('--hBk', '46px'); el.style.setProperty('--hTf', '15px');
+    el.querySelector('.hL').style.flexDirection = 'row'; el.querySelector('.hT').style.flexDirection = 'row';
+  }
+}
+function heroOpen() {
+  if (!HRS.el && !heroBuildScr()) return;
+  HRS.sel = Object.assign({}, heroSel()); HRS.focus = null; HRS.open = true; HRS.el.hidden = false; document.body.classList.add('heroOn');
+  heroLayout(); heroTabs(); heroTiles(); heroInfo();
+  try { pvStop(); } catch (e) {}
+  heroStage(); heroThumbs();
+  try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: 'hero_open' }); } catch (e) {}
+}
+function heroClose() {
+  if (!HRS.open) return; HRS.open = false; HRS.el.hidden = true; document.body.classList.remove('heroOn');
+  if (HRS.raf) cancelAnimationFrame(HRS.raf); HRS.raf = 0; clearTimeout(HRS.job); HRS.job = 0;
+  if (PV.r && PV.r.domElement.parentNode === HRS.el.querySelector('.hS')) PV.r.domElement.remove();
+  if (HRS.me) { heroDrop(HRS.me, HRS.sc); HRS.me = null; }
+  HRS.tr.forEach(l => { HRS.sc.remove(l); l.geometry.dispose(); }); HRS.tr = [];
+}
+function heroTabs() { HRS.el.querySelectorAll('.hT [data-k]').forEach(b => { const on = b.dataset.k === HRS.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); }
+const heroSame = s => s.head === s.top && s.top === s.bot;
+function heroTiles() {
+  const k = HRS.tab, s = HRS.sel, worn = JSON.stringify(heroSel()) === JSON.stringify(s), set = heroOwnSet();
+  HRS.el.querySelector('.hG h4').textContent = HERO_TABS.find(t => t[0] === k)[1].toUpperCase();
+  const cur = s[k], lock = (typeof ICONS !== 'undefined' && ICONS.ui_lock) || '';
+  HRS.el.querySelector('.hGg').innerHTML = heroItems(k).map(id => { const r = id == null ? '' : heroRar(k, id), ok = heroOwns(k, id, set), t = id == null ? null : HRS.th[k + ':' + id], on = cur === id;
+    return `<button type="button" class="hTi${on ? ' on' : ''}" data-id="${id == null ? '' : heroEsc(id)}" style="border-color:${r && r !== 'starter' ? HERO_RC[r] : '#fff'}" aria-pressed="${on}" aria-label="${heroEsc(heroName(k, id))}${ok ? '' : ', locked'}">${id == null ? '<span class="no">None</span>' : t ? `<img class="p" alt="" src="${t}">` : '<span class="sk"></span>'}${ok ? (on && worn ? `<span class="ok">${HERO_CK}</span>` : '') : lock ? `<img class="lk" alt="" src="${lock}">` : ''}</button>`; }).join('');
+}
+function heroParts(s) { return [['head', s.head], ['top', s.top], ['bot', s.bot]]; }
+function heroInfo() {
+  const s = HRS.sel, el = HRS.el, same = heroSame(s), f = HRS.focus, set = heroOwnSet();
+  el.querySelector('.hN b').textContent = same ? heroHN(s.head) : 'Custom hero';
+  el.querySelector('.hN span').textContent = same ? HERO_REN[heroRar('look', s.head)] + ' look' : `${heroHN(s.head)} head · ${heroHN(s.top)} body · ${heroHN(s.bot)} legs`;
+  const hi = el.querySelector('.hI'); hi.textContent = '';
+  if (f && f.id != null) { hi.textContent = heroName(f.k, f.id); const em = document.createElement('em'); const r = heroRar(f.k, f.id); em.textContent = HERO_REN[r]; em.style.color = HERO_RC[r]; hi.appendChild(em); }
+  const b = el.querySelector('.hB'), need = heroParts(s).filter(([k, id]) => !heroOwns(k, id, set)); b.className = 'hB'; b.disabled = false; b.removeAttribute('aria-label');
+  const cost = (c, g) => `${c ? `<img alt="" src="${heroCoinSrc()}">${fmtN(c)}` : ''}${g ? `<img alt="" src="${heroGemSrc()}">${fmtN(g)}` : ''}`;
+  if (f && f.id != null && !heroOwns(f.k, f.id, set)) { const p = heroPrice(f.k, f.id); b.classList.add('buy'); b.innerHTML = cost(p[0], p[1]); b.dataset.a = 'one'; b.setAttribute('aria-label', 'Buy ' + heroName(f.k, f.id)); return; }
+  if (need.length) { let c = 0, g = 0; need.forEach(([k, id]) => { const p = heroPrice(k, id); c += p[0]; g += p[1]; }); b.classList.add('buy'); b.innerHTML = 'Buy all ' + cost(c, g); b.dataset.a = 'all'; return; }
+  if (JSON.stringify(s) === JSON.stringify(heroSel())) { b.innerHTML = HERO_CK + 'Equipped'; b.disabled = true; b.dataset.a = ''; }
+  else { b.textContent = 'Equip'; b.dataset.a = 'eq'; }
+}
+function heroToast(t) { const e = HRS.el.querySelector('.hTo'); e.textContent = t; e.hidden = false; clearTimeout(heroToast.t); heroToast.t = setTimeout(() => { e.hidden = true; }, 1500); }
+function heroPay(items, btn) {
+  let c = 0, g = 0; items.forEach(([k, id]) => { const p = heroPrice(k, id); c += p[0]; g += p[1]; });
+  if (coins < c || gems < g) { nope(btn); heroToast(coins < c ? 'Not enough coins' : 'Not enough gems'); return false; }
+  coins -= c; gems -= g; coinN.textContent = coins; gemN.textContent = gems; items.forEach(([k, id]) => heroGive(k, id)); saveProg();
+  try { updPmWallet(); } catch (e) {} try { sfx('buy', 0.9); vib(20); } catch (e) {}
+  try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: 'hero_buy_' + items.map(([k, id]) => k + ':' + id).join(','), coins_delta: -c, gems_delta: -g }); } catch (e) {}
+  return true;
+}
+function heroMainBtn(e) {
+  const b = e.currentTarget, a = b.dataset.a, s = HRS.sel, set = heroOwnSet();
+  if (a === 'one') { if (heroPay([[HRS.focus.k, HRS.focus.id]], b)) heroToast('Unlocked!'); }
+  else if (a === 'all') { if (heroPay(heroParts(s).filter(([k, id]) => !heroOwns(k, id, set)), b)) heroToast('Unlocked!'); }
+  else if (a === 'eq') { prog.hero = Object.assign({}, s); saveProg(); heroApply(); heroToast('Equipped'); try { sfx('buy', 0.6); } catch (er) {} }
+  heroInfo(); heroTiles();
+}
+function heroPick(k, id) {
+  if (!HERO_PARTS.includes(k) || !id) return;
+  HRS.sel = heroDerive(Object.assign({}, HRS.sel, { [k]: id })); HRS.focus = { k, id }; heroStage(); heroInfo(); heroTiles();
+}
+function heroRandom() {
+  const r = a => a[Math.random() * a.length | 0], set = heroOwnSet(), cur = HRS.sel, pick = k => { const a = heroItems(k).filter(id => heroOwns(k, id, set)); const b = a.length > 1 ? a.filter(id => id !== cur[k]) : a; return r(b.length ? b : a); };
+  HRS.sel = heroDerive({ head: pick('head'), top: pick('top'), bot: pick('bot') }); HRS.focus = null; heroStage(); heroInfo(); heroTiles();
+}
+const HERO_FX = { magma: { c: 0xff5a0a, c2: 0xffd23f, k: 1.9, mode: 'flow', lava: true }, yeti: { c: 0x8fd8ff, c2: 0xe6f8ff, k: 0.4, mode: 'shimmer' },
+  glitch: { c: 0x30f0ff, c2: 0xff3df2, k: 0.55, mode: 'glitch' }, disco: { c: 0xff3df2, c2: 0x30f0ff, k: 0.22, mode: 'rainbow' }, alien: { c: 0x6dff7a, c2: 0xb8ff6d, k: 0.45, mode: 'pulse' }, ghost: { c: 0xcfe2ff, c2: 0xffffff, k: 0.35, mode: 'pulse' },
+  stormcloud: { c: 0xfff3a0, c2: 0xffd23f, k: 0.5, mode: 'glitch' }, toaster: { c: 0xff5a1a, c2: 0xffb03a, k: 1.3, mode: 'pulse', lava: true } };
+const heroFxOf = s => Object.keys(HERO_FX).find(f => [s.head, s.top, s.bot].includes(f)) || null;
+let heroMc = null, heroBlack = null;
+function heroMatcap() {
+  if (heroMc) return heroMc; const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), a = im.data;
+  const L = [-0.45, 0.62, 0.64], Hh = [-0.22, 0.31, 0.92], nl = v => { const l = Math.hypot(...v); return v.map(q => q / l); }, l = nl(L), h = nl(Hh);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let nx = (i + 0.5) / n * 2 - 1, ny = 1 - (j + 0.5) / n * 2; const r2 = nx * nx + ny * ny; if (r2 > 1) { const r = Math.sqrt(r2); nx /= r; ny /= r; } const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const dif = Math.max(0, nx * l[0] + ny * l[1] + nz * l[2]), sp = Math.pow(Math.max(0, nx * h[0] + ny * h[1] + nz * h[2]), 30) * 0.22, up = Math.max(0, ny) * 0.06, v = 0.6 + 0.4 * dif + up, o = (j * n + i) * 4;
+    a[o] = Math.min(255, (v * 1.0 + sp) * 255); a[o + 1] = Math.min(255, (v * 0.985 + sp) * 255); a[o + 2] = Math.min(255, (v * 1.02 + sp) * 255); a[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return heroMc = new THREE.CanvasTexture(c);
+}
+function heroFxMask(cv, s, f) {
+  const k = cv.width / 1300, c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'), T = [0, 0, 585 * k, 560 * k], B = [585 * k, 0, 585 * k, 560 * k];
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  if (s.head === f) { x.drawImage(cv, 0, 0); x.fillRect(...T); x.fillRect(...B); }
+  if (s.top === f) x.drawImage(cv, ...T, ...T); if (s.bot === f) x.drawImage(cv, ...B, ...B);
+  if (HERO_FX[f].lava) { const D = x.getImageData(0, 0, c.width, c.height), p = D.data; for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (!(r > 150 && r > g + 40 && g > b)) p[i] = p[i + 1] = p[i + 2] = 0; } x.putImageData(D, 0, 0); }
+  return c;
+}
+const HERO_LOOK_FS = `
+float hRimF = pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.2);
+gl_FragColor.rgb += hRimC * hRimF * hRim;
+#ifdef USE_MAP
+vec3 hE = texture2D(hEm, vUv).rgb;
+float hW = 0.5 + 0.5 * sin(hT * 3.0 - vUv.y * 70.0 + sin(vUv.x * 45.0 + hT * 1.3) * 2.5);
+gl_FragColor.rgb += mix(hC1, hC2, hW * hFlow) * hE * hK * mix(1.0, 0.35 + 1.0 * hW, hFlow);
+#endif
+#include <tonemapping_fragment>`;
+function heroLook(m, f, cv, s) {
+  const tex = m.tex; try { tex.anisotropy = (PV.r || renderer).capabilities.getMaxAnisotropy(); tex.needsUpdate = true; } catch (e) {}
+  if (!heroBlack) heroBlack = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  let em = heroBlack; if (f && cv) { em = new THREE.CanvasTexture(heroFxMask(cv, s, f)); em.encoding = tex.encoding; em.flipY = tex.flipY; }
+  const F = f ? HERO_FX[f] : null, U = { hEm: { value: em }, hC1: { value: new THREE.Color(F ? F.c : 0) }, hC2: { value: new THREE.Color(F ? F.c2 : 0) }, hK: { value: F ? F.k : 0 }, hT: { value: 0 }, hFlow: { value: F && F.mode === 'flow' ? 1 : F && F.mode !== 'glitch' && F.mode !== 'pulse' ? 0.6 : 0 }, hRim: { value: 0.32 }, hRimC: { value: new THREE.Color(F ? F.c : 0xb9a8ff) } };
+  const mat = new THREE.MeshMatcapMaterial({ map: tex, matcap: heroMatcap(), skinning: !!m.mat.skinning, vertexColors: !!m.mat.vertexColors, alphaTest: m.mat.alphaTest || 0 });
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.fragmentShader = 'uniform sampler2D hEm; uniform vec3 hC1, hC2, hRimC; uniform float hK, hT, hFlow, hRim;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', HERO_LOOK_FS); };
+  mat.customProgramCacheKey = () => 'heroLook1';
+  m.mesh.material = mat; return { mat, U, em: em === heroBlack ? null : em, f, t: 0 };
+}
+const _hc = new THREE.Color();
+function heroLookStep(L, dt) {
+  if (!L) return; const U = L.U, F = L.f && HERO_FX[L.f]; L.t += dt; U.hT.value = L.t; if (!F) return; const t = L.t;
+  if (F.mode === 'flow') U.hK.value = F.k * (0.85 + 0.15 * Math.sin(t * 2.1));
+  else if (F.mode === 'shimmer') U.hK.value = F.k * (0.75 + 0.25 * Math.sin(t * 1.7));
+  else if (F.mode === 'rainbow') { U.hC1.value.setHSL((t * 0.18) % 1, 1, 0.55); U.hC2.value.setHSL((t * 0.18 + 0.4) % 1, 1, 0.55); U.hRimC.value.copy(U.hC1.value); }
+  else if (F.mode === 'glitch') { if (Math.random() < dt * 9) { const on = Math.random() < 0.35; U.hK.value = on ? F.k * 2.2 : F.k * 0.35; U.hC1.value.setHex(Math.random() < 0.5 ? F.c : F.c2); } }
+  else if (F.mode === 'pulse') U.hK.value = F.k * (0.5 + 0.5 * Math.sin(t * 2.4));
+}
+const heroLookFree = L => { if (!L) return; L.mat.dispose(); if (L.em) { L.em.dispose(); } };
+const heroLights = sc => { sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7fb0, 0.85)); const d = new THREE.DirectionalLight(0xffffff, 0.6); d.position.set(3, 8, 7); sc.add(d); };
+const heroBody = () => { const g = new THREE.Group(), bx = () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), hitMat); m.visible = false; g.add(m); return m; };
+  return { g, head: bx(), torso: bx(), legL: bx(), legR: bx(), pos: new THREE.Vector3(), vx: 0, vz: 0, vy: 0, onGround: true, hp: 100, maxHp: 100, dead: 0, seeT: 0, foe: null, recoilT: -1, name: 'You', mode: 'roam', blkHop: false }; };
+function heroShadowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function heroDrop(b, sc) { if (!b) return; if (sc) sc.remove(b.g); const m = b.blkBuilt; if (!m) return; m.mesh.geometry.dispose(); m.tex.dispose(); m.mat.dispose(); if (m.rigid) m.rigid.dispose(); for (const k in m.jointGeo) m.jointGeo[k].dispose(); if (m.dome) { m.dome.geometry.dispose(); m.dome.material.dispose(); } if (b.heroL) heroLookFree(b.heroL); }
+let heroStageMix = null, heroStageN = 0;
+async function heroStage() {
+  if (!pvEnsure()) return; const n = ++heroStageN, s = Object.assign({}, HRS.sel);
+  if (!HRS.sc) { HRS.sc = new THREE.Scene(); heroLights(HRS.sc); const sh = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ map: heroShadowTex(), color: 0x0c0820, transparent: true, opacity: 0.55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; HRS.sc.add(sh); HRS.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); HRS.cam.layers.enableAll(); }
+  const S = HRS.el.querySelector('.hS'); if (PV.r.domElement.parentNode !== S) S.insertBefore(PV.r.domElement, S.firstChild);
+  const cv = heroStageMix || (heroStageMix = heroCanvas()); if (!(await heroComposeTo(cv, s)) || n !== heroStageN || !HRS.open) return;
+  CAST_TEX.herostage = cv; const old = HRS.me, me = heroBody(); me.blkQ = 1; me.wpn = 'rifle';
+  attachBlokit(me, 0, { role: 'rusher' }, 0, heroDescOf(s, 'herostage')); me.g.rotation.y = Math.PI; HRS.sc.add(me.g);
+  me.heroL = heroLook(me.blkBuilt, heroFxOf(s), cv, s);
+  if (old) heroDrop(old, HRS.sc); HRS.me = me; 
+  if (!HRS.raf) { HRS.last = performance.now(); HRS.raf = requestAnimationFrame(heroLoop); }
+}
+const _hMz = new THREE.Vector3(), _hAim = new THREE.Vector3(), heroTrMat = new THREE.LineBasicMaterial({ color: 0xffd23f });
+function heroLoop(now) {
+  HRS.raf = 0; if (!HRS.open) return; HRS.raf = requestAnimationFrame(heroLoop);
+  const S = HRS.el.querySelector('.hS'), w = S.clientWidth, h = S.clientHeight; if (!w || !h || !PV.r) return;
+  const dt = Math.min(0.05, (now - HRS.last) / 1000); HRS.last = now;
+  const kl = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kl')) || 1, pr = Math.max(1.5, Math.min(3, devicePixelRatio || 1)), cv = PV.r.domElement;
+  if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { PV.r.setPixelRatio(pr); PV.r.setSize(w, h, false); }
+  const tall = w < h * 1.05; HRS.cam.aspect = w / h; HRS.cam.fov = tall ? 33 : 30; HRS.cam.updateProjectionMatrix();
+  const me = HRS.me;
+  if (me) {
+    const spd = HRS.pose === 'run' ? 5 : 0; me.vx = 0; me.vz = spd; me.seeT = HRS.pose === 'shoot' ? 1 : 0;
+    if (HRS.pose === 'shoot' && me.gunG) { HRS.fireT -= dt; if (HRS.fireT <= 0) { HRS.fireT = 0.13; me.recoilT = 0.15; me.gunG.updateMatrixWorld(true); me.gunG.localToWorld(_hMz.set(0, me.muzY, me.muzZ)); _hAim.copy(HRS.cam.position).add(new THREE.Vector3((Math.random() - .5) * 2, -1 - Math.random(), (Math.random() - .5) * 2)); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([_hMz.clone(), _hAim.clone()]), heroTrMat); l.userData.t = 0.06; HRS.sc.add(l); HRS.tr.push(l); } }
+    me.g.position.set(0, 0, 0); gobAnimate(me, dt, spd, 5); heroLookStep(me.heroL, dt);
+  }
+  for (let i = HRS.tr.length - 1; i >= 0; i--) { const l = HRS.tr[i]; l.userData.t -= dt; if (l.userData.t <= 0) { HRS.sc.remove(l); l.geometry.dispose(); HRS.tr.splice(i, 1); } }
+  if (!HRS.drag) { HRS.idle -= dt; if (HRS.idle <= 0) HRS.a += dt * 0.3; }
+  const R = tall ? 8.4 : 7.6, ty = tall ? 1.5 : 1.3;
+  HRS.cam.position.set(Math.sin(HRS.a) * R * Math.cos(HRS.e), ty + R * Math.sin(HRS.e), Math.cos(HRS.a) * R * Math.cos(HRS.e)); HRS.cam.lookAt(0, ty, 0);
+  PV.r.render(HRS.sc, HRS.cam);
+}
+let heroThRT = null, heroThSc = null, heroThCam = null, heroThCv = null;
+function heroShot(m, cy, half, rotY) {
+  const sz = 224; if (!heroThRT) { heroThRT = new THREE.WebGLRenderTarget(sz, sz); heroThSc = new THREE.Scene(); heroLights(heroThSc); heroThCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100); heroThCam.layers.enableAll(); }
+  const L = m.mesh.material === m.mat ? heroLook(m, null) : null; m.root.rotation.y = rotY; heroThSc.add(m.root); m.root.updateMatrixWorld(true);
+  Object.assign(heroThCam, { left: -half, right: half, top: half, bottom: -half }); heroThCam.position.set(0, cy, 20); heroThCam.lookAt(0, cy, 0); heroThCam.updateProjectionMatrix();
+  const prev = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+  renderer.setRenderTarget(heroThRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(heroThSc, heroThCam);
+  const px = new Uint8Array(sz * sz * 4); renderer.readRenderTargetPixels(heroThRT, 0, 0, sz, sz, px); renderer.setRenderTarget(prev); renderer.setClearColor(cc, ca); heroThSc.remove(m.root);
+  const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d'), im = x.createImageData(sz, sz);
+  for (let y = 0; y < sz; y++) im.data.set(px.subarray((sz - 1 - y) * sz * 4, (sz - y) * sz * 4), y * sz * 4);
+  x.putImageData(im, 0, 0); if (L) { m.mesh.material = m.mat; heroLookFree(L); } const u = c.toDataURL('image/webp', 0.9); return u.startsWith('data:image/webp') ? u : c.toDataURL();
+}
+const heroFree = m => { m.mesh.geometry.dispose(); m.tex.dispose(); m.mat.dispose(); if (m.rigid) m.rigid.dispose(); for (const k in m.jointGeo) m.jointGeo[k].dispose(); };
+async function heroThumbOne(k, id) {
+  const th = HRS.th;
+  if (k === 'look' || k === 'head' || k === 'top' || k === 'bot') {
+    const cv = heroThCv || (heroThCv = heroCanvas()); if (!(await heroComposeTo(cv, { head: id, top: id, bot: id }))) return;
+    CAST_TEX.herothumb = cv; const C = CAST.find(c => c.id === id), d = heroDescOf({ head: id, top: id, bot: id, hat: heroAccOf(id, 'hat'), back: heroAccOf(id, 'back'), tail: heroAccOf(id, 'tail'), pack: C.pack, emote: C.emote }, 'herothumb');
+    const m = blkBuild(d, { q: 0.35 }), K = m.k, H = 4 * K.sy + K.hh;
+    th['look:' + id] = heroShot(m, H * 0.5 + 0.1, H * 0.6, -0.45); th['head:' + id] = heroShot(m, 4 * K.sy + K.hh * 0.62, K.hh * 0.95, -0.35);
+    th['top:' + id] = heroShot(m, 3 * K.sy, Math.max(K.sy * 1.3, K.sx * 2.3), -0.3); th['bot:' + id] = heroShot(m, 1.05 * K.sy, K.sy * 1.35, -0.3); heroFree(m); return;
+  }
+  const cv = heroThCv || (heroThCv = heroCanvas()); if (!(await heroComposeTo(cv, { head: 'clerk', top: 'clerk', bot: 'clerk' }))) return;
+  CAST_TEX.herothumb = cv; const C = CAST.find(c => c.id === 'clerk'), s = { head: 'clerk', top: 'clerk', bot: 'clerk', hat: null, back: null, tail: null, pack: C.pack, emote: C.emote };
+  s[k] = id;
+  const d = heroDescOf(s, 'herothumb');
+  if (k === 'pack' || k === 'emote') {
+    const b = heroBody(); b.blkQ = 0.35; b.blkTool = false; attachBlokit(b, 0, { role: 'rusher' }, 0, d);
+    if (k === 'emote') { b.cheerT = 2.6; for (let i = 0; i < 22; i++) gobAnimate(b, 0.033, 0, 5); } else for (let i = 0; i < 17; i++) { b.vz = 5; gobAnimate(b, 0.033, 5, 5); }
+    const m = b.blkBuilt, K = m.k, H = 4 * K.sy + K.hh; b.g.remove(m.root); th[k + ':' + id] = heroShot(m, H * 0.5 + 0.1, H * 0.62, k === 'pack' ? -1.2 : -0.3); heroDrop(b); return;
+  }
+  const m = blkBuild(d, { q: 0.35 }), K = m.k;
+  th[k + ':' + id] = k === 'hat' ? heroShot(m, 4 * K.sy + K.hh * 0.85, K.hh * 1.05, -0.4) : k === 'back' ? heroShot(m, 3 * K.sy, K.sy * 1.7, Math.PI - 0.55) : heroShot(m, 1.7 * K.sy, K.sy * 1.9, Math.PI * 0.62);
+  heroFree(m);
+}
+function heroThumbs() {
+  clearTimeout(HRS.job); const k = HRS.tab, todo = heroItems(k).filter(id => id != null && !HRS.th[k + ':' + id]); if (!todo.length) return;
+  const step = async () => { HRS.job = 0; if (!HRS.open || HRS.tab !== k) return; const id = todo.shift(); if (id === undefined) return;
+    try { await heroThumbOne(k, id); } catch (e) {} if (!HRS.open) return; heroTiles(); if (todo.length) HRS.job = setTimeout(step, 16); };
+  HRS.job = setTimeout(step, 16);
+}
+let heroIconURL = '';
+async function heroRowIcon() {
+  const tabs = document.getElementById('pmTabs'); if (!tabs) return;
+  let b = tabs.querySelector(':scope > button.hero87'); const show = (prog.lvl | 0) >= HERO_LVL;
+  if (!show) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'm87 hero87'; b.dataset.a = 'hero'; b.setAttribute('aria-label', 'Hero'); b.innerHTML = '<img class="ic29" alt=""><span class="m87t">Hero</span>';
+    __on(b, 'click', e => { e.stopPropagation(); try { sfx('ui_tab', 0.7); } catch (er) {} heroOpen(); }); }
+  const ars = tabs.querySelector('[data-t="ars"]'), nx = ars ? ars.nextElementSibling : null; if (ars && (b.previousElementSibling !== ars || b.parentNode !== tabs)) tabs.insertBefore(b, nx);
+  if (heroMixOk && !heroIconURL) { try { CAST_TEX.heromix = heroMix; const s = heroSel(), m = blkBuild(heroDescOf(s, 'heromix'), { q: 0.35 }), K = m.k; heroIconURL = heroShot(m, 4 * K.sy + K.hh * 0.6, K.hh * 0.78, -0.3); heroFree(m); } catch (e) {} }
+  const im = b.querySelector('img'); if (heroIconURL && im.getAttribute('src') !== heroIconURL) im.src = heroIconURL;
+}
+{ const us0 = updStatus; updStatus = function () { const r = us0.apply(this, arguments); try { heroRowIcon(); } catch (e) {} return r; }; }
+{ const ap0 = heroApply; heroApply = async function () { heroIconURL = ''; return ap0.apply(this, arguments); }; }
+{ const ss0 = showStart; showStart = function () { const r = ss0.apply(this, arguments); try { heroRowIcon(); } catch (e) {} return r; }; }
+setTimeout(() => { try { heroApply(); heroRowIcon(); } catch (e) {} }, 0);
+window.__hero = { open: () => heroOpen(), close: () => heroClose(), sel: () => heroSel(), HRS };
+{ const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () {
+  try { heroClose(); } catch (e) {} try { const c = document.getElementById('heroCss'); if (c) c.remove(); } catch (e) {}
+  try { clearTimeout(heroToast.t); if (HRS.sc) HRS.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HRS.sc = null; HRS.el = null; heroTrMat.dispose(); if (heroThRT) heroThRT.dispose(); heroThRT = heroThSc = null; } catch (e) {}
+  try { delete CAST_TEX.heromix; delete CAST_TEX.herostage; delete CAST_TEX.herothumb; } catch (e) {} try { if (heroMc) heroMc.dispose(); if (heroBlack) heroBlack.dispose(); } catch (e) {} heroMc = heroBlack = null; heroMix = heroStageMix = heroThCv = null; heroMixOk = false; heroIconURL = ''; HRS.th = {};
+  delete window.__hero; return k0.apply(this, arguments); }; }
+
+/*FX_ALLY*/
+var AL = { on: true, col: 0x9ef2c4, a: 0.62, nickR: 30, hold: 0.6, every: 0.12, M: {}, el: null, aim: null, pool: [], any: false,
+  rayT: 0, onAlly: false, aimEnd: 0, stat: { shells: 0, rays: 0, aimHits: 0 } };
+const _alR = new THREE.Raycaster(), _alC = new THREE.Vector2(0, 0), _alV = new THREE.Vector3();
+function alMat(skin) {
+  const k = skin ? 's' : 'm'; if (AL.M[k]) return AL.M[k];
+  const m = new THREE.MeshBasicMaterial({ color: AL.col, transparent: true, opacity: AL.a, depthWrite: false, skinning: !!skin, fog: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  m.userData.fxNo = 1; AL.M[k] = m; return m;
+}
+function alShells(b) {
+  if (b.alL && b.alFor === b.model) return b.alL;
+  const out = [];
+  b.g.traverse(o => {
+    if (!o.isMesh || o.userData.fxHull || o.userData.alShell) return;
+    if (o.userData.alS) { out.push(o.userData.alS); return; }
+    const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!mt || mt.transparent || mt.visible === false || mt.colorWrite === false || !(o.layers.mask & 9)) return;
+    let h; if (o.isSkinnedMesh) { h = new THREE.SkinnedMesh(o.geometry, alMat(true)); h.bind(o.skeleton, o.bindMatrix); } else h = new THREE.Mesh(o.geometry, alMat(false));
+    h.userData.alShell = 1; h.userData.fxHull = 1; h.layers.mask = o.layers.mask & ~4; h.renderOrder = (o.renderOrder || 0) + 2;
+    h.frustumCulled = o.frustumCulled; h.raycast = () => {}; h.visible = false;
+    o.add(h); o.userData.alS = h; out.push(h); AL.stat.shells++;
+  });
+  b.alL = out; b.alFor = b.model; b.alV = false; return out;
+}
+function alDom() {
+  if (AL.el && AL.el.isConnected) return AL.el;
+  const st = document.getElementById('alCss') || document.createElement('style'); st.id = 'alCss';
+  st.textContent = `#alNk { inset: 0; overflow: hidden; text-shadow: none; }
+  #alNk .alN { position: absolute; left: 0; top: 0; height: 16px; padding: 0 6px; border-radius: 999px; background: rgba(62, 224, 138, .92); color: var(--ds-color-ink, #1b1036);
+    font: 800 12px/16px var(--font); white-space: nowrap; will-change: transform; text-shadow: none; }
+  body.touch #alNk .alN { font-size: 11px; }
+  #alNk #alAim { position: absolute; left: 50%; top: calc(50% + 10px); transform: translateX(-50%); color: var(--ds-color-mint, #3ee08a);
+    font: 800 12px/1 var(--font); letter-spacing: .04em; opacity: 0; transition: opacity .15s; text-shadow: none; }
+  body.touch #alNk #alAim { font-size: 11px; }
+  #alNk #alAim.on { opacity: 1; }
+  body:not(.playing) #alNk, body.dead #alNk, body.over #alNk { display: none !important; }`;
+  if (!st.isConnected) document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'alNk'; el.className = 'hud';
+  const a = document.createElement('div'); a.id = 'alAim'; a.textContent = (window.__i18n && window.__i18n.lang === 'ru') ? 'СВОЙ' : 'ALLY'; el.appendChild(a);
+  const pops = document.getElementById('pops');
+  if (pops && pops.parentNode) pops.parentNode.insertBefore(el, pops); else document.body.appendChild(el);
+  try { if (typeof __mine !== 'undefined') for (const e of [st, el]) if (!__mine.includes(e)) __mine.push(e); } catch (e) {}
+  AL.el = el; AL.aim = a; AL.pool = []; return el;
+}
+function alPill(i) {
+  let p = AL.pool[i]; if (p) return p;
+  p = document.createElement('div'); p.className = 'alN'; p.hidden = true; AL.el.appendChild(p); AL.pool[i] = p; return p;
+}
+function alOff() {
+  AL.any = false; AL.onAlly = false; AL.aimEnd = 0;
+  for (const b of (typeof MD !== 'undefined' && MD && MD.all) || bots) { if (b.alL && b.alV) { for (const h of b.alL) h.visible = false; b.alV = false; }
+    if (b.mdMk && b.alMk) { b.mdMk.position.y = 2.9; b.alMk = false; } }
+  for (const p of AL.pool) p.hidden = true; if (AL.aim) AL.aim.classList.remove('on');
+}
+function alAimRay() {
+  AL.stat.rays++;
+  let near = null;
+  for (const b of bots) { if (b.team !== 'A' || b.dead > 0 || !b.g || !b.g.visible) continue;
+    _alV.set(b.g.position.x, b.g.position.y + 1.2, b.g.position.z).project(camera);
+    if (_alV.z < 1 && Math.abs(_alV.x) < 0.35 && Math.abs(_alV.y) < 0.6) (near || (near = [])).push(b); }
+  if (!near) return false;
+  const parts = botParts.filter(m => near.indexOf(m.userData.bot) >= 0);
+  if (!parts.length) return false;
+  _alR.setFromCamera(_alC, camera); _alR.far = 120;
+  const h = _alR.intersectObjects(parts.concat((typeof HS_SHOT !== 'undefined' && HS_SHOT) || solidMeshes), false);
+  const b = h.length && h[0].object.userData.bot; return !!(b && b.team === 'A' && b.dead <= 0);
+}
+function alTick() {
+  if (playing) AL.played = true;
+  if (!AL.on || !(typeof mdTdm === 'function' && mdTdm())) { if (AL.any) alOff(); return; }
+  AL.any = true; alDom();
+  const now = performance.now() * 0.001, me = deadT <= 0, H = innerHeight, Wd = innerWidth, tanH = Math.tan(camera.fov * Math.PI / 360);
+  const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14];
+  let n = 0;
+  for (const b of bots) {
+    if (!b.g) continue;
+    const ally = b.team === 'A' && b.dead <= 0 && !b.trDum;
+    if (ally || b.alL) { const L = ally ? alShells(b) : b.alL; if (b.alV !== ally) { for (const h of L) h.visible = ally; b.alV = ally; } }
+    let lift = false;
+    if (ally && me && b.g.visible) {
+      const gs = b.g.scale.y || 1, gp = b.g.position, top = gp.y + 2.72 * gs, d = Math.hypot(gp.x - cx, top - cy, gp.z - cz);
+      if (d <= AL.nickR) { _alV.set(gp.x, top, gp.z).project(camera);
+        if (_alV.z < 1 && Math.abs(_alV.x) < 1.02 && Math.abs(_alV.y) < 1.02) {
+          const p = alPill(n++), x = (_alV.x + 1) / 2 * Wd, y = (1 - _alV.y) / 2 * H;
+          if (p.textContent !== b.name) p.textContent = b.name || '';
+          p.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (y - 4).toFixed(1) + 'px,0) translate(-50%,-100%)'; if (p.hidden) p.hidden = false;
+          const mk = b.mdMk; if (mk) { const wpp = 2 * d * tanH / Math.max(1, H); mk.position.y = 2.72 + 23 * wpp / gs + 0.22 * mk.scale.y; b.alMk = lift = true; } } }
+    }
+    if (!lift && b.alMk && b.mdMk) { b.mdMk.position.y = 2.9; b.alMk = false; }
+  }
+  for (let i = n; i < AL.pool.length; i++) if (!AL.pool[i].hidden) AL.pool[i].hidden = true;
+  if (me) { if (now - AL.rayT >= AL.every) { AL.rayT = now; AL.onAlly = alAimRay(); if (AL.onAlly) AL.stat.aimHits++; }
+    if (AL.onAlly) AL.aimEnd = now + AL.hold; } else { AL.onAlly = false; AL.aimEnd = 0; }
+  const on = now < AL.aimEnd; if (AL.aim.classList.contains('on') !== on) AL.aim.classList.toggle('on', on);
+}
+{ const _uh = updateHealthBars; updateHealthBars = function () { const r = _uh.apply(this, arguments); try { alTick(); } catch (e) {} return r; }; }
+function alDm() {
+  if (!AL.played) return; AL.played = false;
+  try { if (typeof MD === 'undefined' || !MD || MD.mode === 'dm' || (typeof EL !== 'undefined' && EL && EL.page)) return;
+    const s0 = sfx, v0 = vib; sfx = function () {}; vib = function () {};
+    try { mdSetMode('dm'); } finally { sfx = s0; vib = v0; } } catch (e) {}
+}
+{ const _es = enterStartMode; enterStartMode = function () { const r = _es.apply(this, arguments); alDm(); return r; }; }
+window.fxAlly = AL;
+try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.fxAlly; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91k'; st.textContent = "html:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > .t91kC { display: inline-flex; align-items: center; flex: none; font: 800 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--ds-color-mint); background: none; padding: 0; border-radius: 0; white-space: nowrap; order: -3; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > #mdSc { order: -2; padding-right: 10px; margin: 0; border-right: 2px solid rgba(255,255,255,.22); align-items: center; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > #dmTime { order: -1; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body):not(.t91k) #board .clk > .t91kC { display: none !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).touch.t91k #board .clk > .t91kC { font-size: 10px; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #mdSc .a { color: var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA::after { border-color: var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA.me::after { border-color: var(--ds-color-yellow) !important; box-shadow: 0 0 0 2px var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA:not(.me) b { background: var(--ds-color-mint) !important; color: var(--ds-color-ink) !important; }\n"; document.head.appendChild(st);
+  if (typeof mdBoard !== 'function') return;
+  const word = () => (window.__i18n && window.__i18n.lang !== 'en') ? 'КОМАНДЫ' : 'TEAMS';
+  const fix = () => { const t = mdTdm(); document.body.classList.toggle('t91k', t); if (!t) return;
+    const sc = document.getElementById('mdSc'), clk = document.querySelector('#board .clk'); if (!clk) return;
+    let c = clk.querySelector(':scope > .t91kC'); if (!c) { c = document.createElement('span'); c.className = 't91kC'; clk.insertBefore(c, clk.firstChild); }
+    const w = word(); if (c.textContent !== w) c.textContent = w;
+    if (sc && sc.parentElement !== clk) clk.insertBefore(sc, c.nextSibling); };
+  const b0 = mdBoard; mdBoard = function () { const r = b0.apply(this, arguments); try { fix(); } catch (e) {} return r; };
+})();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
