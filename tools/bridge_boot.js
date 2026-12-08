@@ -229,8 +229,13 @@
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
-    setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('timer'); }, 1200);
+    // retry every second for 15 s (a mobile ad can still hide the page at +1.2 s), plus one check when the page comes back (core 8.12)
+    var n = 0, chk = function () { if (!document.hidden && !window.__fxAdOpen) unstick(n ? 'retry' : 'timer'); if (++n < 15 && adEndAt) setTimeout(chk, 1000); };
+    setTimeout(chk, 1200);
   }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && adEndAt && Date.now() - adEndAt < 60000 && !window.__fxAdOpen) setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('visible'); }, 700);
+  });
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
     window.addEventListener(ev, function () {
       if (window.__fxAdOpen) { if (adOpenAt && Date.now() - adOpenAt > 1500 && adFinishFn) adFinishFn('tap'); return; }
