@@ -16,6 +16,9 @@ Same source and the same layers as the Playgama build, so nothing is ported by h
   change the IARC answers): cut here before build.py (and build.py --no-gore once it has it); the build stops if any trace is left.
   4. checks that nothing loads from the network, writes out_dir/ and out_dir.zip (the live-update bundle) with
      version.json (game version, minimum native build).
+  Big pictures and sounds go to out_dir/assets/ as files (build.py --ext-assets, the same layout as the Playgama build)
+  when the arena has the game's external-sounds patch (perf/extsfx); an older arena keeps them inside the page.
+  --inline-assets keeps them inside the page anyway.
 
 android/ads.json (optional) holds the real AdMob unit ids; without it the build uses Google's test units.
 """
@@ -41,6 +44,15 @@ window.__fxA = {
   // back in the pause menu: its main page resumes the match, a sub-page (settings…) stays for its own back arrow
   resume: function () { try { if (pauseOpen && pmMode === 'pause' && pvCur === 'main') { resumeGame(); return true; } } catch (e) {} return false; }
 };
+// Rewarded-ad hook (LEAK RULE): the game's auto-claim (ui patch87y acWrapAd) wraps the page-wide window.__fxRewarded
+// once per page, from inside the arena that first shows a reward. After an in-place map switch that wrapper kept the
+// old arena in memory (+12 scenes, v101-v173, only in platform builds: the plain game has no window.__fxRewarded) and
+// the next arenas' auto-claim never saw an ad. Each arena now gives the page's own function back when it is killed.
+try {
+  var fxRw0 = window.__fxRewarded;
+  if (typeof fxRw0 === 'function' && !fxRw0.__ac87 && typeof __LS !== 'undefined')
+    __LS.push([{ removeEventListener: function () { try { if (typeof window.__fxRewarded === 'function' && window.__fxRewarded !== fxRw0) window.__fxRewarded = fxRw0; } catch (e) {} } }]);
+} catch (e) {}
 // ad privacy choices row in the lobby settings, only where AdMob/UMP says it is required (window.__fxPrivReq)
 try {
   var fxRs0 = renderSettings;
@@ -58,8 +70,15 @@ try {
   };
 } catch (e) {}
 '''
+# The game fetches its sounds from assets/ only with perf/extsfx; without it --ext-assets would leave the game silent
+# (review thread 7.12: both markers must be there, the same check as the Playgama release script)
+EXTSFX_MARKS = ('/*FX_EXTSFX*/', 'fxlSfxExt = true; fetch(SFX_SRC[k])')
 EXTERNAL_RE = re.compile(r'''(?:src|href)\s*=\s*["'](https?:)?//''', re.I)
-GORE_TRACES = ('FX_GORE', 'arenaGore', 'Blood & gore', 'Blood &amp; gore', '__gore')
+# What would let Blood & gore 18+ be switched on: its span markers, save key, settings row text, its functions, or anything
+# that defines window.__gore. Other parts of the game only READ window.__gore (the damage panel picks its colours by it,
+# from v145 on): with nothing defining it, they stay in the normal look, so those reads are allowed.
+GORE_TRACES = ('FX_GORE', 'arenaGore', 'Blood & gore', 'Blood &amp; gore', 'goreSet', 'gSplat')
+GORE_DEF_RE = re.compile(r'__gore\s*=(?!=)')
 CSS_URL_RE = re.compile(r'''url\(\s*["']?https?://''', re.I)
 FETCH_RE = re.compile(r'''(?:fetch|import)\(\s*["'`]https?://''', re.I)
 
@@ -90,7 +109,14 @@ def main():
         open(p, 'w', encoding='utf-8').write(html)
         stage = os.path.join(tmp, 'stage')
         bp = os.path.join(HERE, 'tools', 'build.py')
-        flags = ['--no-gore'] if '--no-gore' in open(bp, encoding='utf-8').read() else []
+        bp_src = open(bp, encoding='utf-8').read()
+        flags = ['--no-gore'] if '--no-gore' in bp_src else []
+        ext = all(m in html for m in EXTSFX_MARKS) and '--inline-assets' not in sys.argv
+        if ext:
+            if '--ext-assets' not in bp_src:
+                sys.exit('android: the arena has external sounds (perf/extsfx) but tools/build.py has no --ext-assets')
+            flags.append('--ext-assets')
+        print('assets  : %s' % ('files in assets/ (perf/extsfx in the arena)' if ext else 'inside the page'))
         r = subprocess.run([sys.executable, '-I', bp] + flags + [p, stage], capture_output=True, text=True)
         sys.stdout.write(''.join('  build.py| ' + l + '\n' for l in r.stdout.splitlines()))
         if r.returncode != 0:
@@ -98,6 +124,12 @@ def main():
             sys.exit('android: build.py failed')
         idx = os.path.join(stage, 'index.html')
         page = open(idx, encoding='utf-8').read()
+        if ext:   # every assets/ name the page asks for must be a file in the bundle (no network in the app)
+            refs = set(re.findall(r'assets/([ia]_[0-9a-f]{10}\.(?:webp|png|mp3))', page))
+            missing = sorted(n for n in refs if not os.path.isfile(os.path.join(stage, 'assets', n)))
+            if not refs or missing:
+                sys.exit('android: asset files missing from the bundle: %s' % (missing[:5] or 'no assets/ references'))
+            print('assets  : %d names in the page, all in assets/' % len(refs))
 
         mver = re.search(r"\bVER = '([^']*)'", page)
         game_ver = mver.group(1) if mver else 'dev'
@@ -123,6 +155,10 @@ def main():
         for trace in GORE_TRACES:
             if trace in page:
                 sys.exit('android: Blood & gore 18+ is still in the page (%r): it must not ship in the app' % trace)
+        mdef = GORE_DEF_RE.search(page)
+        if mdef:
+            sys.exit('android: something still defines window.__gore: %r' % page[mdef.start() - 60:mdef.end() + 40])
+        print('gore    : no trace; %d read-only window.__gore check(s) left, nothing defines it' % page.count('__gore'))
         # the online layer reads window.bridge.multiplayer: refuse a build that lost it
         if not offline and 'joinOrCreateRoom' not in page:
             sys.exit('android: mp_patch is missing from the page')
@@ -150,7 +186,7 @@ def main():
         for kind in ('interstitial', 'rewarded', 'banner'):
             bcfg['advertisement'][kind] = {'disable': True}
         json.dump(bcfg, open(os.path.join(out, 'playgama-bridge-config.json'), 'w'), indent=2)
-        vinfo = {'version': game_ver, 'min_native': MIN_NATIVE, 'online': not offline}
+        vinfo = {'version': game_ver, 'min_native': MIN_NATIVE, 'online': not offline, 'ext_assets': ext}
         json.dump(vinfo, open(os.path.join(out, 'version.json'), 'w'), indent=2)
 
     zpath = out.rstrip('/') + '.zip'
