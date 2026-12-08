@@ -815,7 +815,7 @@ html.rot90 #rotate { display: none !important; }
   #kbW .gp { width: 78px; height: 38px; object-fit: contain; display: block; fill: var(--ink); }
   #kbW span { font: 900 10px var(--stk); }
   #kbIc { width: 40px; height: 40px; object-fit: contain; }
-  #kbIc[src=""] { display: none; }
+  #kbIc[src=""], #kbIc:not([src]) { display: none; }
   #kbLine { position: absolute; left: 50%; top: calc(96px + env(safe-area-inset-top,0px)); transform: translateX(-50%); padding: 4px 12px; font: 800 12px var(--font); white-space: nowrap; animation: lnIn .4s .15s ease-out both; }
   #kbLine .co { color: #ff8080; } #kbLine .mi { color: var(--mint); }
   #lifeCard { position: absolute; left: calc(14px + env(safe-area-inset-left,0px)); top: 150px; padding: 8px 12px 9px; min-width: 124px; display: grid; gap: 4px; animation: slIn .4s .2s ease-out both; }
@@ -1199,7 +1199,7 @@ html.rot90 #rotate { display: none !important; }
   #hudv #hpFill { inset: 4px 4px 4px 22px; border-radius: 999px; background: var(--ds-color-mint); box-shadow: none; transform-origin: left; }
   #hudv #hpFill.mid { background: var(--ds-color-yellow); } #hudv #hpFill.low { background: var(--ds-color-coral); }
   #hudv #hpIc { position: absolute; left: -10px; top: -7px; width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(27,16,54,.55)); }
-  #hudv #hpIc[src=""] { display: none; }
+  #hudv #hpIc[src=""], #hudv #hpIc:not([src]) { display: none; }
   #hudv #hpN { inset: 0 4px 0 22px; display: grid; place-items: center; font: 900 15px/30px var(--stk); color: #fff; text-shadow: 0 0 4px rgba(27,16,54,.7); }
   #hudv #stam { left: calc(var(--sl) + 22px); top: calc(var(--st) + 34px); width: 150px; height: 8px; border-radius: 999px; background: rgba(27,16,54,.6); box-shadow: none; }
   #hudv #stam::before { display: none; }
@@ -1645,7 +1645,7 @@ html:root #fxLoad#fxLoad .fl-tip { padding: 6px 14px; }
   #banner.gold { color: var(--ds-color-yellow); }
   @media (prefers-reduced-motion: reduce) { #gcMark.in .gcB { animation: none; } }
 </style>
-<div id="gnMark" hidden><div class="gnAr"><i></i></div><div class="gnB"><img alt="" src=""><b id="gnN">120</b></div><span class="gnD" id="gnD"></span></div><div id="gnMe" hidden><img alt="" src=""><span><em>Огромная монета у тебя</em><small>Тебя ищут все</small></span><b id="gnMeN">120</b></div><div id="gnGlow" hidden></div><div id="gcMark" hidden><div class="gcAr"><i></i></div><div class="gcB"><img alt="" src=""><b id="gcT">30</b></div><span class="gcD" id="gcD"></span></div>
+<div id="gnMark" hidden><div class="gnAr"><i></i></div><div class="gnB"><img alt=""><b id="gnN">120</b></div><span class="gnD" id="gnD"></span></div><div id="gnMe" hidden><img alt=""><span><em>Огромная монета у тебя</em><small>Тебя ищут все</small></span><b id="gnMeN">120</b></div><div id="gnGlow" hidden></div><div id="gcMark" hidden><div class="gcAr"><i></i></div><div class="gcB"><img alt=""><b id="gcT">30</b></div><span class="gcD" id="gcD"></span></div>
 <div id="stats" class="hud">— fps</div>
 <canvas id="fxc" class="hud"></canvas>
 <canvas id="kpc" class="hud"></canvas>
@@ -1675,7 +1675,7 @@ html:root #fxLoad#fxLoad .fl-tip { padding: 6px 14px; }
   body.touch.hudm #hudv #slowBtn.btn.ic14.cd { filter: saturate(.3) brightness(.8); }
 </style>
 <div id="hudv" class="kbox"><div id="slowFx"></div><div id="shieldFx"></div>
-<div id="hp" class="hud"><i class="trk"></i><div id="hpFill"></div><img id="hpIc" alt="" src=""><span id="hpN">100</span></div>
+<div id="hp" class="hud"><i class="trk"></i><div id="hpFill"></div><img id="hpIc" alt=""><span id="hpN">100</span></div>
 <div id="stam" class="hud"><div id="stamFill"></div></div>
 <div id="quests" class="hud"></div>
 <div id="powers" class="hud"></div>
@@ -1685,14 +1685,14 @@ html:root #fxLoad#fxLoad .fl-tip { padding: 6px 14px; }
 <div id="tr" class="hud"><div id="score"><img id="kdIc" alt=""><span id="scoreN">0 / 0</span></div><button id="pauseBtn" type="button" class="touch-only" aria-label="Пауза"><b>II</b></button><span id="pKey" class="desk-only"><kbd>P</kbd>пауза</span><div id="purse"><div><span class="ic ic-coin"></span><span id="coinN">0</span></div><div><span class="ic ic-gem"></span><span id="gemN">0</span></div></div></div>
 <div id="feed" class="hud"></div>
 <div id="lane" class="hud"></div><div id="roul" class="hud" hidden></div>
-<div id="combo" class="hud"></div><div id="cmul" class="hud"><img alt="" src=""><b>×2</b><i></i></div>
+<div id="combo" class="hud"></div><div id="cmul" class="hud"><img alt=""><b>×2</b><i></i></div>
 <div id="banner" class="hud"></div>
 <div id="worth" class="hud">Монеты: <b id="worthN">0</b></div>
 <div id="ammo" class="hud"><span id="ammoN">30</span><small>/30</small><div id="reloadBar"><div id="reloadFill"></div></div></div>
 <div id="ability" class="hud desk-only"><div id="abilFill"></div><span><b>E</b> СУПЕР-ПРЫЖОК</span></div><div id="dslHud" class="hud desk-only"><div id="dslFill"></div><span><b>Shift×2</b> ДВОЙНОЙ СЛАЙД</span></div><div id="slowHud" class="hud desk-only"><div id="slowFill"></div><span><b>X</b> ЗАМЕДЛЕНИЕ</span></div>
 <div id="wbar" class="hud"></div>
 <div id="wheel" class="hud" hidden></div>
-<div id="nadeHud" class="hud"><img id="nadeIc" alt="" src=""><span id="nadeN2">3</span><kbd>F</kbd></div>
+<div id="nadeHud" class="hud"><img id="nadeIc" alt=""><span id="nadeN2">3</span><kbd>F</kbd></div>
 <div id="tips" class="hud" hidden></div>
 <div id="jump" class="btn touch-only" aria-label="Прыжок"><i class="sring"></i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg></div>
 <div id="slide" class="btn touch-only" aria-label="Подкат и рывок"><i class="sring"></i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h6M2 12h7M3 15.5h6M13 6l6 6-6 6"/></svg></div>
@@ -1709,7 +1709,7 @@ html:root #fxLoad#fxLoad .fl-tip { padding: 6px 14px; }
     <div id="kbCard"><span class="kav"><img id="deadAv" alt=""></span><div class="kbt"><small id="kbHead">ТЕБЯ ПОБЕДИЛ ИГРОК</small><b id="deadBy"></b></div><div id="kbW"></div><p id="kbLine"></p></div>
     <div id="revTag" hidden><img id="revIc" alt=""><span id="revSub"></span></div>
     <div id="dPick"><div class="dcol"><div class="nwT" id="nwT">Оружие на следующую жизнь</div><div id="nextWbar"></div></div><div id="respWrap"><div id="respRing"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rb" cx="60" cy="60" r="50"/><circle id="respArc" cx="60" cy="60" r="50"/></svg><b id="respN">5</b></div><div class="rlab">Возрождение</div></div></div>
-    <div id="dAct"><button type="button" id="dMenu" class="dab"><span>В меню</span><kbd class="desk-only">Esc</kbd></button><button type="button" id="dRev" class="dab"><span class="t">Возродиться сразу</span><span class="pr"><img alt="" src=""><b>1000</b></span><kbd class="desk-only">B</kbd></button><div id="dWait"><em class="rsph" id="rspH">Тапай, чтобы быстрее</em><span>Возрождение через <b id="dWaitN">5</b></span><i><s id="dWaitBar"></s></i></div></div>
+    <div id="dAct"><button type="button" id="dMenu" class="dab"><span>В меню</span><kbd class="desk-only">Esc</kbd></button><button type="button" id="dRev" class="dab"><span class="t">Возродиться сразу</span><span class="pr"><img alt=""><b>1000</b></span><kbd class="desk-only">B</kbd></button><div id="dWait"><em class="rsph" id="rspH">Тапай, чтобы быстрее</em><span>Возрождение через <b id="dWaitN">5</b></span><i><s id="dWaitBar"></s></i></div></div>
   </div>
 </div>
 <div id="results" class="hud" hidden><div class="kbox" id="resBox"><div id="resTitle"><b class="rt"></b><span id="resSub"></span></div><div id="resTbl"></div><div id="resTiles"></div><button type="button" id="resMenu">В меню</button><button type="button" id="resAgain">Ещё матч</button></div></div>
@@ -6874,7 +6874,8 @@ function blkPortraitLater(b) { PQ.push(b); }
 function pqSwap(o, u) { if (o && o !== u) document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === o) im.src = u; }); }
 function pqTick() {
   if (isTouch && !playing && (++tHintN % 10) === 0) tHint();
-  if (!fxlDone && !(fxlGo || document.body.classList.contains('flGo'))) return; /*FX_LOADFAST*/
+  if (!fxlDone && !fxlHold()) return; /*FX_LOADFAST*/
+  if (!fxlGo && window.__fxTr && window.__fxTr.on && fxLf3()) { if (twStep < 3) tWarm(); return; } /*FX_LOADFAST3*/
   if (!PQ.length || (twStep < 3 && playing && twCd())) { tWarm(); if (!PQ.length) return; }
   if (++pqF < 3) return;
   const b = PQ.shift();
@@ -6886,8 +6887,12 @@ function pqTick() {
 var tHintN = 0;
 function tHint() { for (const id of ['setGrid', 'pV']) { const e = document.getElementById(id); if (e) e.classList.toggle('fadeB', e.scrollHeight - e.scrollTop - e.clientHeight > 4); } }
 var twStep = 0, twT = 0, twPfx = [], TW = null;
+var lf3On = null;
+function fxLf3() { if (lf3On !== null) return lf3On; /*FX_LOADFAST3*/
+  try { const ab = window.__fxAB; if (!ab) return (lf3On = true); if (ab.bucket() < 0) return false; return (lf3On = !!ab.arm('lf3', 50)); } catch (e) { return (lf3On = false); } }
+function fxlHold() { return !!(fxlGo || (document.body.classList.contains('flGo') && !fxLf3())); }
 function tWarm() {
-  if (twStep >= 3 || (playing && !twCd())) return;
+  if (twStep >= 3 || (playing && !twCd() && !(window.__fxTr && window.__fxTr.on && fxLf3()))) return; /*FX_LOADFAST3*/
   try {
     if (twStep === 0) { twT = performance.now(); TW = { p0: renderer.info.programs.length };
       for (const k in PFX) { const cap = PFX_CAP[k] || 2; for (let i = 0; i < cap; i++) pfx(k, new THREE.Vector3(0, -80, 0), 0.05, { must: true }); for (const q of pfxPool) if (q.live && q.kind === k && twPfx.indexOf(q) < 0) twPfx.push(q); }
@@ -18461,7 +18466,7 @@ if (FXL) { FXL.inst = true; FXL.set(0.8, 'Строю арену…'); }
 })();
 function fxlTick() {
   if (fxlDone) return;
-  const el = performance.now() - fxlT0, g = typeof GOB === 'undefined' || !!GOB.ready, s = fxlSnd >= fxlSndN || el > 6000 || (fxlSfxExt && !(fxlGo || document.body.classList.contains('flGo'))), q = PQ.length === 0 || !(fxlGo || document.body.classList.contains('flGo')), w = twStep >= 3 || !(fxlGo || document.body.classList.contains('flGo')); /*FX_LOADFAST*/
+  const el = performance.now() - fxlT0, g = typeof GOB === 'undefined' || !!GOB.ready, s = fxlSnd >= fxlSndN || el > 6000 || (fxlSfxExt && !(fxlGo || document.body.classList.contains('flGo'))), q = PQ.length === 0 || !fxlHold(), w = twStep >= 3 || !fxlHold(); /*FX_LOADFAST*/
   FXL.set(0.8 + (g ? 0.04 : 0) + (s ? 0.04 : 0) + (q ? 0.04 : 0) + (w ? 0.05 : 0) + Math.min(0.03, fxlN * 0.01),
     !g ? 'Загружаю персонажей…' : !s ? 'Загружаю звуки…' : !q ? 'Рисую портреты…' : !w ? 'Прогреваю эффекты…' : 'Готово!');
   if ((g && s && q && w && ++fxlN >= 3) || el > 10000) { fxlDone = true; FXL.hide(); const f = fxlGo; fxlGo = null; if (f) f(); }
