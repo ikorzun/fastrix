@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v171+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v172+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v171+815aaa8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v172+815aaa8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -18926,6 +18926,7 @@ function update(dt) {
   const p = player.pos, prevY = p.y;
   p.x += player.vel.x * dt; collideXZ('x');
   p.z += player.vel.z * dt; collideXZ('z');
+  try { bpTick(dt); } catch (e) {}
   mvVault(dt, wishX, wishZ);
   p.y += player.vel.y * dt;
   const gh = mvGround(player, Math.max(prevY, p.y), player.r, player.vel.y);
@@ -33699,7 +33700,7 @@ function chTick(dt) {
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v91a'; st.textContent = "html:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map.rnd87 .im.v91c { display: block !important; grid-template-columns: none !important; grid-template-rows: none !important; gap: 0 !important; }\nhtml:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map.rnd87 .im.v91c > img.v91r { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 50% !important; display: block !important; }\nhtml:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map.rnd87 .mt { align-items: flex-end !important; justify-content: flex-start !important; padding-left: var(--v91aL, 14px) !important; padding-bottom: var(--v91aB, 10px) !important; }\nhtml:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map .hotB { top: calc(16px / var(--kl, 1)) !important; right: calc(16px / var(--kl, 1)) !important; font: 900 13px/24px Nunito, system-ui, sans-serif !important; }\nhtml:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map .hotB > b, html:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body) #lobby #mapBtns .map .hotB > em { font: inherit !important; font-family: Nunito, system-ui, sans-serif !important; font-weight: 900 !important; font-size: inherit !important; line-height: inherit !important; letter-spacing: 0 !important; opacity: 1 !important; color: #1b1036 !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; transform: none !important; }\nhtml:root body:is(#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a#v91a, body).touch #lobby #mapBtns .map .hotB { font-size: 12px !important; line-height: 20px !important; }\n"; document.head.appendChild(st);
-  const RND = "assets/i_50faf64348.webp";
+  const RND = "assets/i_05e42b9d12.webp";
   const fix = () => { const mb = document.getElementById('mapBtns'), s = mb && mb.querySelector('.map.rnd87 .im'); if (!s) return;
     const f = s.firstElementChild; if (f && f.classList.contains('v91r') && s.querySelectorAll(':scope > img').length === 1 && s.classList.contains('v91c')) return;
     const ic = s.querySelector(':scope > i'); s.textContent = ''; const im = document.createElement('img'); im.className = 'v91r'; im.alt = ''; im.src = RND; s.appendChild(im);
@@ -34963,6 +34964,32 @@ function alDm() {
 window.fxAlly = AL;
 try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.fxAlly; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 
+/*FX_PUSH*/
+var BP = { on: true, gap: 0.04, share: 0.45, damp: 0.6, yTol: 0.3, stat: { bumps: 0, frames: 0, maxPen: 0 } };
+function bpTick(dt) {
+  if (!BP.on || !playing || deadT > 0 || !(dt > 0)) return;
+  const p = player.pos, v = player.vel; let hit = false;
+  for (let i = 0, n = bots.length; i < n; i++) { const b = bots[i];
+    if (!b || b.dead > 0 || !b.g || !b.g.visible || b.trDum) { if (b) b.bpOn = false; continue; }
+    const by = b.pos.y; if (p.y >= by + (b.h || 1.8) - BP.yTol || by >= p.y + player.h - BP.yTol) { b.bpOn = false; continue; }
+    let dx = p.x - b.pos.x, dz = p.z - b.pos.z; const D = player.r + (b.r || 0.4) - BP.gap, d2 = dx * dx + dz * dz;
+    if (d2 >= D * D) { if (d2 > (D + 0.15) * (D + 0.15)) b.bpOn = false; continue; }
+    let d = Math.sqrt(d2); if (d < 1e-4) { dx = i % 2 ? 1 : -1; dz = 0; d = 1; }
+    const nx = dx / d, nz = dz / d, pen = D - Math.min(d, D); if (pen > BP.stat.maxPen) BP.stat.maxPen = pen;
+    const own = !b.net && !b.npc, pk = own ? 1 - BP.share : 1;
+    p.x += nx * pen * pk; p.z += nz * pen * pk; hit = true;
+    if (own) { const bk = pen * BP.share; b.pos.x -= nx * bk; b.pos.z -= nz * bk; collideXZ('x', b); collideXZ('z', b);
+      const bv = (b.vx || 0) * nx + (b.vz || 0) * nz; if (bv > 0) { b.vx -= nx * bv; b.vz -= nz * bv; }
+      if (b.g) { b.g.position.x = b.pos.x; b.g.position.z = b.pos.z; } }
+    const vin = v.x * nx + v.z * nz, ram = typeof SK !== 'undefined' && SK && SK.t > 0 && typeof SK_CFG !== 'undefined' && Math.hypot(v.x, v.z) >= SK_CFG.ram;
+    if (vin < 0 && !ram) { v.x -= nx * vin * BP.damp; v.z -= nz * vin * BP.damp; }
+    if (!b.bpOn) { b.bpOn = true; BP.stat.bumps++; }
+  }
+  if (hit) { BP.stat.frames++; collideXZ('x'); collideXZ('z'); }
+}
+window.fxPush = BP;
+try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.fxPush; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v91k'; st.textContent = "html:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > .t91kC { display: inline-flex; align-items: center; flex: none; font: 800 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--ds-color-mint); background: none; padding: 0; border-radius: 0; white-space: nowrap; order: -3; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > #mdSc { order: -2; padding-right: 10px; margin: 0; border-right: 2px solid rgba(255,255,255,.22); align-items: center; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).t91k #board .clk > #dmTime { order: -1; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body):not(.t91k) #board .clk > .t91kC { display: none !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body).touch.t91k #board .clk > .t91kC { font-size: 10px; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #mdSc .a { color: var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA::after { border-color: var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA.me::after { border-color: var(--ds-color-yellow) !important; box-shadow: 0 0 0 2px var(--ds-color-mint) !important; }\nhtml:root body:is(#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k#v91k, body) #board .av.tA:not(.me) b { background: var(--ds-color-mint) !important; color: var(--ds-color-ink) !important; }\n"; document.head.appendChild(st);
@@ -34974,6 +35001,11 @@ try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill 
     const w = word(); if (c.textContent !== w) c.textContent = w;
     if (sc && sc.parentElement !== clk) clk.insertBefore(sc, c.nextSibling); };
   const b0 = mdBoard; mdBoard = function () { const r = b0.apply(this, arguments); try { fix(); } catch (e) {} return r; };
+})();
+
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91l'; st.textContent = "html:root body:is(#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l, body) #lobby .map .im { border: 0 !important; box-shadow: none !important; }\nhtml:root body:is(#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l, body) #lobby .map .mt { bottom: -2px !important; background-size: 100% calc(100% + 6px) !important; background-position: 0 0 !important; background-repeat: no-repeat !important; }\n"; document.head.appendChild(st);
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
