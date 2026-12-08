@@ -18913,10 +18913,10 @@ const MT = { h: 'Ч', lost: 'ПОТЕРЯН', slotsFull: 'СЛОТЫ ЗАНЯТ�
   item: n => n + ' ' + plural(n, 'предмет', 'предмета', 'предметов'), skin: 'Скин', emo: 'Эмодзи',
   oddsTxt: (p) => `Предметы: обычный 62 %, редкий 28 %, эпический 9 %, легендарный 1 %. Шанс легендарного растёт после 150-го предмета, 200-й точно легендарный. Сейчас: ${p} из 200.` };
 const CHEST = {
-  wood:   { n: 'Деревянный', h: 3,  coins: 200,  gems: 0,  items: 1,  f: '' },
-  silver: { n: 'Серебряный', h: 8,  coins: 600,  gems: 0,  items: 3,  f: 'grayscale(1) brightness(1.3) contrast(1.08)' },
-  gold:   { n: 'Золотой',    h: 12, coins: 1500, gems: 25, items: 6,  f: 'sepia(.7) saturate(2.6) hue-rotate(-6deg) brightness(1.2)' },
-  magic:  { n: 'Волшебный',  h: 24, coins: 4000, gems: 75, items: 10, leg: 1, f: 'hue-rotate(228deg) saturate(1.7) brightness(1.12)' },
+  wood:   { pic: "assets/i_de9924788b.webp", n: 'Деревянный', h: 3,  coins: 200,  gems: 0,  items: 1,  f: '' },
+  silver: { pic: "assets/i_8ab744752b.webp", n: 'Серебряный', h: 8,  coins: 600,  gems: 0,  items: 3,  f: 'grayscale(1) brightness(1.3) contrast(1.08)' },
+  gold:   { pic: "assets/i_4301958f8a.webp", n: 'Золотой',    h: 12, coins: 1500, gems: 25, items: 6,  f: 'sepia(.7) saturate(2.6) hue-rotate(-6deg) brightness(1.2)' },
+  magic:  { pic: "assets/i_ab386938ec.webp", n: 'Волшебный',  h: 24, coins: 4000, gems: 75, items: 10, leg: 1, f: 'hue-rotate(228deg) saturate(1.7) brightness(1.12)' },
 };
 const CH_CYCLE = { wood: 38, silver: 15, gold: 6, magic: 1 };
 const SHARD_DUP = [0, 5, 20, 80, 400], CRAFT_COST = [0, 50, 200, 800, 3000], EMO_RAR = { skull: 1, love: 1, fire: 2, nerd: 2, top: 3 };
@@ -18950,7 +18950,7 @@ function chFmt(ms) { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m
 const chDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const chAdsLeft = () => (META.ad.d === chDay() ? CH_AD_DAY - (META.ad.n | 0) : CH_AD_DAY);
 const chAdOk = () => typeof window.__fxRewarded === 'function' && chAdsLeft() > 0;
-const chImg = (t, cls) => `<img class="${cls || 'chi'}" alt="" src="${ICONS.s_chest || ICONS.chest || ''}"${CHEST[t].f ? ` style="filter:${CHEST[t].f}"` : ''}>`;
+const chImg = (t, cls) => (CHEST[t] && CHEST[t].pic) ? `<img class="${cls || 'chi'} v91f" data-vt="${t}" alt="" src="${CHEST[t].pic}">` : `<img class="${cls || 'chi'}" alt="" src="${ICONS.s_chest || ICONS.chest || ''}"${CHEST[t].f ? ` style="filter:${CHEST[t].f}"` : ''}>`;
 
 function chPool() { const L = [];
   SKINS.forEach((k, i) => { const r = skinShop(k)[0]; if (r >= 1) L.push({ kind: 's', id: k.id, i, r, name: k.name }); });
@@ -20469,7 +20469,7 @@ const S6_SETS = {
   B: { ids: ['st_bow', 'st_star', 'st_jack', 'kc_ball', 'kc_gift', 's1confetti'], rw: 's1gift', name: L_EN6 ? 'Surprise Box' : 'Коробка с сюрпризом' } };
 const S6_GEMS = 200, S6_LIMCRAFT = 4000, S6_DROP = { wood: 0.1, silver: 0.25, gold: 0.5, magic: 1 }, S6_W = [0, 6, 3, 1, 0];
 const W6_PRICE = { 1: [0, 300], 10: [0, 3000] }, W6_COUNT = { 1: 1, 10: 11 }, W6_COIN = 500, W6_LEG = 0.06, W6_PITY = 20;
-CHEST.week = { n: M6T.wkName, h: 0, coins: W6_COIN, gems: 0, items: 0, f: 'hue-rotate(300deg) saturate(2.2) brightness(1.1)' };
+CHEST.week = { pic: "assets/i_2915ae9d15.webp", n: M6T.wkName, h: 0, coins: W6_COIN, gems: 0, items: 0, f: 'hue-rotate(300deg) saturate(2.2) brightness(1.1)' };
 if (!prog.m6 || typeof prog.m6 !== 'object') prog.m6 = {};
 const M6 = prog.m6; if (!Array.isArray(M6.sr)) M6.sr = [];
 const s6On = () => s5Now() <= 1;
@@ -26602,7 +26602,7 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v87zv'; st.textContent = "html:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87 .chs .chi { width: var(--mi87, 41px) !important; height: var(--mi87, 41px) !important; min-width: var(--mi87, 41px) !important; flex: none !important; object-fit: contain !important; margin: 0 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87:not(.c2) .chs:not(.empty) { padding-left: var(--mx87, 12px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87 { position: relative !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87 > .m87t { transform: translateY(-9px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87::after { top: calc(50% + 1px) !important; bottom: auto !important; right: auto !important; left: var(--lb87, 60px) !important; z-index: 6 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs > button.m87.nwU87 > .m87t { transform: translateY(-9px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs > button.m87.nbn.nwU87::after { top: calc(50% + 1px) !important; bottom: auto !important; right: auto !important; left: var(--lb87, 60px) !important; z-index: 6 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87.c2 .chs small { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }\n"; document.head.appendChild(st);
-  const IMG = {"silver": "assets/i_2f68474729.webp", "gold": "assets/i_d996dcff93.webp", "magic": "assets/i_6afdcd08c9.webp"};
+  const IMG = {"silver": "assets/i_8ab744752b.webp", "gold": "assets/i_4301958f8a.webp", "magic": "assets/i_ab386938ec.webp"};
   const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
   const F = {}; try { const d = document.createElement('i'); for (const t of ['silver', 'gold', 'magic']) if (CHEST[t] && CHEST[t].f) { F[norm(CHEST[t].f)] = IMG[t]; d.style.filter = CHEST[t].f; F[norm(d.style.filter)] = IMG[t]; } } catch (e) {}
   const swap = el => { const f = norm(el.style && el.style.filter); if (!f || !F[f]) return; if (el.closest && el.closest('#pmTabs, [data-a="shop"]')) return;   
@@ -29043,7 +29043,7 @@ function batFindTarget() {
 }
 function batSteer(dt) {
   const b = LK.swTgt; if (!b || b.dead > 0) { LK.swTgt = null; return; }
-  const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 0.01, k = Math.min(1, dt * 22);
+  const rl = 0.12 - (LK.swT - dt), dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 0.01, k = rl <= dt ? 1 : dt / rl;
   const ty = Math.atan2(-dx, -dz); let dy = ty - yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; yaw += dy * k;
   const tp = Math.atan2(b.pos.y + 1.1 - (player.pos.y + LK_EYE), d); pitch += (Math.max(-0.6, Math.min(0.5, tp)) - pitch) * k * 0.6;
   const left = Math.max(0.04, BAT_HIT_AT - LK.swT), want = d - (LK_CFG.batReach - 1.4);
@@ -33483,8 +33483,8 @@ function chTick(dt) {
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v91b'; st.textContent = "html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby i.v91h { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; transform: none !important; border-radius: inherit !important; overflow: hidden !important; pointer-events: none !important; z-index: 3 !important; display: none !important; contain: strict !important; background: none !important; margin: 0 !important; padding: 0 !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby i.v91h::before { content: \"\" !important; position: absolute !important; top: -20% !important; bottom: -20% !important; left: 0 !important; width: 38% !important; transform: translateX(-140%) skewX(-18deg); background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 100%) !important; will-change: transform !important; opacity: .9 !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs.ready { background-image: linear-gradient(115deg, #3fe59a 0%, #46dccf 18%, #8ab8ff 34%, #c79bff 50%, #ffb3e0 62%, #8ae8ff 76%, #3fe59a 100%) !important; background-size: 320% 100% !important; background-position: 0% 50%; background-color: #3fe59a !important; animation: v91holo 9s ease-in-out infinite alternate !important; box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset, 0 4px 14px rgba(140,120,255,.28) !important; transition: transform .12s ease !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs.ready > i.v91h { display: block !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs.ready > i.v91h::before { animation: v91glint 3.2s ease-in-out infinite !important; animation-delay: .6s !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #pmTabs > button.on > i.v91h, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mMode .mdSeg > b.on > i.v91h, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby .hotB > i.v91h { display: block !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #pmTabs > button.on > i.v91h::before, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mMode .mdSeg > b.on > i.v91h::before { animation: v91glint 5s ease-in-out infinite !important; animation-delay: 1.2s !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby .hotB > i.v91h::before { animation: v91glint 6s ease-in-out infinite !important; animation-delay: 2.4s !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mMode .mdSeg > b.on { position: relative !important; }\n@media (hover: hover) and (pointer: fine) { html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mapBtns > .map:hover > i.v91h { display: block !important; } html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mapBtns > .map:hover > i.v91h::before { animation: v91glint 1.1s ease-out 1 !important; } }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mWal .mb.dot > img, #lobby #mWal .mb.dot > svg { animation: v91wig 7s ease-in-out infinite !important; transform-origin: 50% 70% !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #pmTabs > button, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mMode .mdSeg > b, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mWal .mb { transition: transform .12s ease !important; }\nhtml:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #pmTabs > button:active, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mMode .mdSeg > b:active, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs:active, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mWal .mb:active { transform: scale(.95) !important; }\n@keyframes v91holo { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }\n@keyframes v91glint { 0% { transform: translateX(-140%) skewX(-18deg); } 28% { transform: translateX(330%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }\n@keyframes v91wig { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-9deg); } 92% { transform: rotate(8deg); } 95% { transform: rotate(-5deg); } 98% { transform: rotate(2deg); } }\n@media (prefers-reduced-motion: reduce) { html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby i.v91h::before, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #chRow .chs.ready, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mWal .mb.dot > img, html:root body:is(#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b#v91b, body) #lobby #mWal .mb.dot > svg { animation: none !important; } }\n"; document.head.appendChild(st);
-  try { if (typeof CHEST !== 'undefined' && CHEST.wood) CHEST.wood.pic = "assets/i_c9f9a739cf.webp"; } catch (e) {}
-  const WOOD = "assets/i_c9f9a739cf.webp", SEL = '#pmTabs > button, #mMode .mdSeg > b, #chRow .chs, .hotB, #mapBtns > .map';
+  try { if (typeof CHEST !== 'undefined' && CHEST.wood) CHEST.wood.pic = "assets/i_de9924788b.webp"; } catch (e) {}
+  const WOOD = "assets/i_de9924788b.webp", SEL = '#pmTabs > button, #mMode .mdSeg > b, #chRow .chs, .hotB, #mapBtns > .map';
   const woodImg = () => { const row = document.getElementById('chRow'); if (!row) return;
     for (const s of row.querySelectorAll('.chs')) { const im = s.querySelector('img.chi'); if (!im) continue; const wood = /^(Wooden|Деревянный)/i.test(s.getAttribute('aria-label') || '');
       if (wood && im.getAttribute('src') !== WOOD) im.setAttribute('src', WOOD); } };
@@ -33495,6 +33495,195 @@ function chTick(dt) {
   const hook = () => { const lob = document.getElementById('lobby'); if (!lob || mo) return; mo = new MutationObserver(() => { if (!busy) run(); }); mo.observe(lob, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] }); run(); };
   hook(); const t0 = setTimeout(hook, 1500);
   try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { clearTimeout(t0); if (mo) mo.disconnect(); return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
+(() => {   
+  const P = {"wood": "assets/i_de9924788b.webp", "silver": "assets/i_8ab744752b.webp", "gold": "assets/i_4301958f8a.webp", "magic": "assets/i_ab386938ec.webp", "week": "assets/i_2915ae9d15.webp"};
+  try { for (const t in P) if (CHEST[t]) CHEST[t].pic = P[t]; } catch (e) {}
+})();
+
+
+(() => {   
+  if (typeof THREE === 'undefined' || typeof CHEST === 'undefined') return;
+  const VXC = function VXC(THREE) {   
+  const T = {
+    wood:   { body: 0xc58a4e, body2: 0x96602f, lid: 0xd29a5c, metal: 0x58626c, metal2: 0x9aa5b0, dark: 0x1b1036, paint: 0x3f4d24, skid: 0x454d55, sheen: 0.22, emis: 0, iri: 0, tw: 0, noise: 0.09, plank: 1 },
+    silver: { body: 0xb9c4d1, body2: 0x9dabbc, lid: 0xc9d3de, metal: 0x5b6c84, metal2: 0xeef5ff, dark: 0x1b1036, paint: 0x2f7fd0, skid: 0x46546a, sheen: 0.5, emis: 0, iri: 0.04, tw: 0.5, noise: 0.05, brush: 1 },
+    gold:   { body: 0xffc21c, body2: 0xf0a20a, lid: 0xffd24a, metal: 0x9a5a08, metal2: 0xfff09a, dark: 0x2a1200, paint: 0xd8461a, skid: 0x7a4606, sheen: 0.95, emis: 0.05, iri: 0.05, tw: 0.8, noise: 0.06 },
+    magic:  { body: 0x8a3cf2, body2: 0x6420d0, lid: 0xa45cff, metal: 0x32dcff, metal2: 0xd2fcff, dark: 0x16063a, paint: 0xff74de, skid: 0x2a8fb0, sheen: 0.55, emis: 0.42, iri: 0.1, tw: 1, noise: 0.12, glass: 1, orbit: [0x7ff4ff, 0xff8ae6] },
+    week:   { body: 0xe0285a, body2: 0xb3163e, lid: 0xf24474, metal: 0xffbe2e, metal2: 0xfff2a6, dark: 0x3a0414, paint: 0xffe066, skid: 0xc48a10, sheen: 0.7, emis: 0.08, iri: 0.08, tw: 0.9, noise: 0.07, facet: 1 },
+  };
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647);
+  function model(t) {
+    const P = T[t] || T.wood, r = rnd(1234567), V = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
+    const S = new Set(), W = 16, D = 11;
+    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) { for (let y = 0; y < 11; y++) S.add(key(x, y, z)); if (x > 0 && x < W - 1 && z > 0 && z < D - 1) S.add(key(x, 11, z)); }
+    const put = (x, y, z, c, k, o) => { const q = key(x, y, z); if (!V.has(q)) V.set(q, { x, y, z, c, k: k | 0, o: o | 0 }); };
+    const has = (x, y, z) => S.has(key(x, y, z));
+    for (let x = 6; x <= 9; x++) for (let y = 4; y <= 9; y++) put(x, y, D, (x === 7 || x === 8) && (y === 5 || y === 6) ? P.dark : P.metal, 1);
+    for (let x = 6; x <= 9; x++) for (let y = 8; y <= 9; y++) put(x, y, D + 1, P.metal2, 1);
+    for (const x of [3, 4, 11, 12]) for (let y = 0; y <= 12; y++) for (let z = -1; z <= D; z++) {
+      if (has(x, y, z)) continue; let n = false;
+      for (const [dy, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (has(x, y + dy, z + dz)) n = true;
+      if (n && y >= 0) put(x, y, z, (y === 1 || y === 6) && z === D ? P.metal2 : P.metal, 1);
+    }
+    for (let y = 0; y <= 10; y++) for (const [x, z] of [[-1, -1], [-1, 0], [0, -1], [W, -1], [W, 0], [W - 1, -1], [-1, D], [-1, D - 1], [0, D], [W, D], [W, D - 1], [W - 1, D]]) put(x, y, z, y === 10 ? P.metal2 : P.metal, 1);
+    for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) if (!has(x, 8, z) && (x === -1 || x === W || z === -1 || z === D)) put(x, 8, z, P.metal, 1);
+    for (const sx of [-1, W]) { const o = sx < 0 ? -1 : 1; put(sx, 6, 4, P.metal, 1); put(sx, 6, 6, P.metal, 1); for (let z = 4; z <= 6; z++) put(sx + o, 6, z, P.metal2, 1); }
+    for (let x = -1; x <= W; x++) for (const z of [1, 2, D - 3, D - 2]) put(x, -1, z, P.skid, 1);
+    const star = ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'];
+    for (const q of S) { const [x, y, z] = q.split(',').map(Number);
+      const out = !has(x - 1, y, z) || !has(x + 1, y, z) || !has(x, y - 1, z) || !has(x, y + 1, z) || !has(x, y, z - 1) || !has(x, y, z + 1);
+      if (!out) continue;
+      const lid = y >= 8; let c = lid ? P.lid : P.body;
+      if (P.plank && (lid ? z % 3 === 2 && y === 11 || y === 9 : y % 3 === 2)) c = P.body2;
+      if (P.brush && (y + (lid ? z : 0)) % 2) c = P.body2;
+      if (P.facet && ((x >> 1) + (y >> 1) + (z >> 1)) % 2) c = P.body2;
+      if (P.glass && r() < 0.28) c = P.body2;
+      const sx = x - 4, sz = z - 2; if (y === 11 && sx >= 0 && sx < 7 && sz >= 0 && sz < 7 && star[sz][sx] === '#') c = P.paint;
+      put(x, y, z, c, lid ? 2 : 0);
+    }
+    if (P.orbit) for (let i = 0; i < 8; i++) put(100 + i, 0, 0, P.orbit[i % 2], 3, 1);
+    const list = [...V.values()], cx = (W - 1) / 2, cy = 5, cz = (D - 1) / 2, n = list.length;
+    const aPos = new Float32Array(n * 3), aCol = new Float32Array(n * 3), aFrom = new Float32Array(n * 3), aInfo = new Float32Array(n * 4), col = new THREE.Color();
+    list.forEach((v, i) => {
+      let px = v.x - cx, py = v.y - cy, pz = v.z - cz;
+      if (v.o) { const a = i * 2.39; px = 12 + (i % 3); py = -2 + (i * 1.7) % 10; pz = a; }
+      aPos.set([px, py, pz], i * 3);
+      col.setHex(v.c); const k = 1 + (r() * 2 - 1) * P.noise; aCol.set([col.r * k, col.g * k, col.b * k], i * 3);
+      const th = r() * 6.2832, ph = (r() - 0.25) * 1.6, d = 16 + r() * 14;
+      aFrom.set([Math.cos(th) * Math.cos(ph) * d, Math.sin(ph) * d + 6, Math.sin(th) * Math.cos(ph) * d], i * 3);
+      aInfo.set([r(), v.o ? 0.55 + r() * 0.07 : Math.min(0.62, 0.48 * (v.y + 1) / 13 + r() * 0.14), v.o, v.k], i * 4);
+    });
+    return { n, aPos, aCol, aFrom, aInfo, P };
+  }
+  const VS = `attribute vec3 aPos; attribute vec3 aCol; attribute vec3 aFrom; attribute vec4 aInfo;
+uniform float uProg, uPh, uExp; varying vec3 vCol, vN, vL, vW; varying float vSeed;
+mat3 rotA(vec3 a, float t) { a = normalize(a); float c = cos(t), s = sin(t), C = 1. - c;
+  return mat3(c + a.x*a.x*C, a.y*a.x*C + a.z*s, a.z*a.x*C - a.y*s, a.x*a.y*C - a.z*s, c + a.y*a.y*C, a.z*a.y*C + a.x*s, a.x*a.z*C + a.y*s, a.y*a.z*C - a.x*s, c + a.z*a.z*C); }
+void main() {
+  float k = clamp((uProg - aInfo.y) / 0.38, 0., 1.), e = 1. - pow(1. - k, 3.);
+  vec3 tgt = aPos, from = aFrom;
+  if (aInfo.z > .5) { float a = 6.2832 * (uPh * 2. + aInfo.x); tgt = vec3(cos(a) * aPos.x, aPos.y + sin(6.2832 * (uPh * 3. + aInfo.x)) * 1.2, sin(a) * aPos.x * .8); from = tgt * .2; }
+  mat3 R = rotA(vec3(aInfo.x - .5, .7, .3), (1. - e) * (4. + aInfo.x * 8.) + (aInfo.z > .5 ? uPh * 12.566 : 0.));
+  float sc = (aInfo.z > .5 ? .5 : 1.) * mix(.2, 1., e) * step(.0001, k);
+  if (uExp > 0.) { float x = 1. - (1. - uExp) * (1. - uExp); R = rotA(vec3(aInfo.x - .5, .6, .4), uExp * (6. + aInfo.x * 10.)); sc *= 1. - uExp * uExp * uExp;
+    tgt += aFrom * .5 * x + vec3(0., -9. * uExp * uExp, 0.); }
+  vec3 wp = mix(from, tgt, e) + R * position * sc;
+  vec4 w = modelMatrix * vec4(wp, 1.); vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * (R * normal)); vL = position; vCol = aCol; vSeed = aInfo.x;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+  const FS = `uniform float uPh, uSheen, uEmis, uIri, uTw, uFlash; varying vec3 vCol, vN, vL, vW; varying float vSeed;
+vec3 hue(vec3 c, float a) { const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
+void main() {
+  vec3 n = normalize(vN), a = abs(vL);
+  float d = max(dot(n, normalize(vec3(-.35, 1., .55))), 0.), d2 = max(dot(n, normalize(vec3(.8, .2, .6))), 0.);
+  float mx = max(a.x, max(a.y, a.z)), mn = min(a.x, min(a.y, a.z)), mid = a.x + a.y + a.z - mx - mn;
+  float edge = smoothstep(.39, .49, mid);
+  vec3 c = vCol;
+  if (uIri > 0.) c = hue(c, uIri * 3.1416 * sin(6.2832 * (uPh + vW.y * .035 + vW.x * .02)));
+  c *= (.5 + .42 * d + .16 * d2) * (1. - .13 * edge);
+  c += vCol * uEmis * (.55 + .45 * sin(6.2832 * (uPh * 3. + vSeed)));
+  float s = fract((vW.x * .5 + vW.y * .9) / 46. - uPh * 2.);
+  c += vec3(1., .98, .9) * smoothstep(0., .05, s) * (1. - smoothstep(.05, .12, s)) * uSheen * (.55 + .45 * d);
+  c += vec3(1., .96, .85) * uTw * smoothstep(.965, 1., fract(vSeed * 7.31 + uPh * 3.)) * (1. - edge);
+  gl_FragColor = vec4(c + uFlash, 1.);
+}`;
+  const M = {}; let R = null, scene = null, cam = null, box = null;
+  function ensure() {
+    if (R) return;
+    R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    R.setPixelRatio(1); R.setClearColor(0x000000, 0); scene = new THREE.Scene();
+    cam = new THREE.PerspectiveCamera(24, 1, 1, 200); const dir = new THREE.Vector3(0, .6, 1).normalize(); cam.position.copy(dir.multiplyScalar(58)); cam.lookAt(0, -0.6, 0);
+    box = new THREE.BoxGeometry(1, 1, 1);
+  }
+  function mesh(t) {
+    if (M[t]) return M[t]; ensure();
+    const m = model(t), g = new THREE.InstancedBufferGeometry();
+    g.index = box.index; g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal'));
+    g.setAttribute('aPos', new THREE.InstancedBufferAttribute(m.aPos, 3)); g.setAttribute('aCol', new THREE.InstancedBufferAttribute(m.aCol, 3));
+    g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(m.aFrom, 3)); g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(m.aInfo, 4));
+    g.instanceCount = m.n;
+    const P = m.P, mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uProg: { value: 1 }, uExp: { value: 0 }, uPh: { value: 0 }, uSheen: { value: P.sheen }, uEmis: { value: P.emis }, uIri: { value: P.iri }, uTw: { value: P.tw }, uFlash: { value: 0 } } });
+    const o = new THREE.Mesh(g, mat); o.frustumCulled = false; return (M[t] = o);
+  }
+  function draw(t, size, s) {
+    const o = mesh(t); s = s || {};
+    for (const k in M) M[k].visible = k === t; if (o.parent !== scene) scene.add(o);
+    o.rotation.set(s.tilt || 0, s.rot == null ? -0.6 : s.rot, 0); o.position.y = s.y || 0; o.scale.setScalar(s.scale || 1);
+    const U = o.material.uniforms; U.uProg.value = s.prog == null ? 1 : s.prog; U.uExp.value = s.exp || 0; U.uPh.value = s.ph || 0; U.uFlash.value = s.flash || 0;
+    if (R.domElement.width !== size) R.setSize(size, size, false);
+    R.render(scene, cam); return R.domElement;
+  }
+  function strip(t, N, size) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size * N; const x = c.getContext('2d');
+    for (let i = 0; i < N; i++) x.drawImage(draw(t, size, { rot: -0.6 + 6.2832 * i / N, ph: i / N }), 0, i * size);
+    return c;
+  }
+  function kill() { try { for (const k in M) { M[k].geometry.dispose(); M[k].material.dispose(); delete M[k]; } if (box) box.dispose(); if (R) { R.dispose(); R.forceContextLoss && R.forceContextLoss(); } } catch (e) {} R = null; }
+  return { T, draw, strip, kill };
+};
+  const st = document.createElement('style'); st.id = 'v91h'; st.textContent = "@keyframes v91hS { from { background-position: 50% 0%; } to { background-position: 50% calc(100% * 48 / (48 - 1)); } }\nhtml:root body:is(#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h, body) #chRow .chs img.chi.v91hA { object-position: 9999px 9999px !important; background-repeat: no-repeat !important; background-size: 100% auto !important; animation: v91hS 6s steps(48) infinite !important; }\nhtml:root body:is(#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h, body) #chRow .chs.ready img.chi.v91hA { animation: v91hS 6s steps(48) infinite, chBob 1s ease-in-out infinite !important; }\nhtml:root body:is(#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h, body) .big.v91hW { display: block; position: relative; flex: none; } html:root body:is(#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h, body) .v91hW > canvas.v91hC { position: absolute; left: -40%; top: -40%; width: 180%; height: 180%; pointer-events: none; }\n@media (prefers-reduced-motion: reduce) { html:root body:is(#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h#v91h, body) #chRow .chs img.chi.v91hA { animation: none !important; } }\n"; document.head.appendChild(st);
+  const N = 48; let VX = null; const vx = () => VX || (VX = VXC(THREE));
+  const URL_ = {}, busy = {}, LIVE = []; let raf = 0, dead = false;
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function strip(t, px) {
+    const k = t + ':' + px; if (URL_[k] || busy[k]) return URL_[k]; busy[k] = 1;
+    setTimeout(() => { if (dead) return; try { const c = vx().strip(t, N, px);
+      const done = u => { URL_[k] = u; busy[k] = 0; slots(); };
+      if (c.toBlob) c.toBlob(b => done(b ? URL.createObjectURL(b) : c.toDataURL()), 'image/webp', 0.86); else done(c.toDataURL());
+    } catch (e) { busy[k] = 0; URL_[k] = 'x'; } }, 60);
+  }
+  function slots() {
+    const row = document.getElementById('chRow'); if (!row || dead) return;
+    for (const im of row.querySelectorAll('img.chi[data-vt]')) {
+      const t = im.dataset.vt; if (!vx().T[t]) continue;
+      const w = im.offsetWidth || 40, px = Math.min(128, Math.ceil(w * dpr() / 16) * 16), u = strip(t, px);
+      if (!u || u === 'x') continue; const bg = 'url("' + u + '")';
+      if (im.style.backgroundImage !== bg) { im.style.backgroundImage = bg; im.classList.add('v91hA'); }
+    }
+  }
+  function live(root, build) {
+    if (!root || dead) return;
+    for (const im of root.querySelectorAll('img.big[data-vt]')) {
+      const t = im.dataset.vt; if (!vx().T[t]) continue;
+      const wr = document.createElement('span'), cv = document.createElement('canvas'); wr.className = im.className + ' v91hW'; wr.dataset.vt = t;
+      cv.className = 'v91hC'; cv.setAttribute('aria-hidden', 'true'); wr.appendChild(cv);
+      im.replaceWith(wr); LIVE.push({ wr, cv, t, t0: performance.now(), build, exp: 0 });
+    }
+    if (LIVE.length && !raf) raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    raf = 0; if (dead) return;
+    for (let i = LIVE.length - 1; i >= 0; i--) if (!LIVE[i].wr.isConnected) LIVE.splice(i, 1);
+    for (const L of LIVE) {
+      const cv = L.cv, w = cv.clientWidth, hh = cv.clientHeight; if (!w || !hh) continue;
+      const s = Math.max(w, hh), px = Math.min(560, Math.round(s * dpr()));
+      if (cv.width !== Math.round(w * dpr()) || cv.height !== Math.round(hh * dpr())) { cv.width = Math.round(w * dpr()); cv.height = Math.round(hh * dpr()); }
+      const el = (now - L.t0) / 1000, b = Math.min(1, el / L.build), e = 1 - Math.pow(1 - b, 3);
+      let prog = b, flash = 0, sc = 1;
+      let exp = 0; if (L.exp) { exp = Math.min(1, (now - L.exp) / 420); flash = 0.45 * Math.max(0, 1 - exp * 2.5); }
+      else if (b >= 1) { const q = el - L.build; flash = 0.25 * Math.max(0, 1 - q / 0.25); sc = 1 + 0.06 * Math.max(0, 1 - q / 0.3); }
+      const src = vx().draw(L.t, px, { prog, exp, flash, scale: sc / 1.8, rot: -0.6 + (1 - e) * 3.2 + el * 0.9, ph: (now / 6000) % 1, y: Math.sin(now / 520) * 0.35 });
+      const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+      const d = Math.max(cv.width, cv.height); g.drawImage(src, (cv.width - d) / 2, (cv.height - d) / 2, d, d);
+    }
+    if (LIVE.length) raf = requestAnimationFrame(tick);
+  }
+  const pop = document.getElementById('chPop'), opn = document.getElementById('chOpen'), row = document.getElementById('chRow');
+  const obs = [];
+  const watch = (el, fn) => { if (!el) return; const m = new MutationObserver(fn); m.observe(el, { childList: true, subtree: true }); obs.push(m); };
+  watch(row, () => slots()); watch(pop, () => live(pop, 1.1)); watch(opn, () => live(opn, 0.8));
+  try { const t0 = chOpenTap; chOpenTap = function () {
+    try { if (chQ && chQ.i === -1) for (const L of LIVE) if (opn && opn.contains(L.wr)) L.exp = performance.now(); } catch (e) {}
+    return t0.apply(this, arguments); }; } catch (e) {}
+  const t1 = setTimeout(slots, 900);
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () {
+    dead = true; clearTimeout(t1); if (raf) cancelAnimationFrame(raf); obs.forEach(m => m.disconnect()); LIVE.length = 0;
+    for (const k in URL_) try { if (/^blob:/.test(URL_[k])) URL.revokeObjectURL(URL_[k]); } catch (e) {}
+    try { if (VX) VX.kill(); } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 })();
 
 /*FX_HOT*/
