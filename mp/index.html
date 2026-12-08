@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v169+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v170+815aaa8', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v169+815aaa8' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v170+815aaa8' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -33843,6 +33843,11 @@ void main() {
     dead = true; clearTimeout(t1); if (raf) cancelAnimationFrame(raf); obs.forEach(m => m.disconnect()); LIVE.length = 0;
     for (const k in URL_) try { if (/^blob:/.test(URL_[k])) URL.revokeObjectURL(URL_[k]); } catch (e) {}
     try { if (VX) VX.kill(); } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91i'; st.textContent = "html:root body.touch:is(#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i, body) #wbar .wcur.rl::before { display: none !important; content: none !important; }\nhtml:root body.touch:is(#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i, body) #wbar .wcur .wa { position: relative !important; }\nhtml:root body.touch:is(#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i, body) #wbar .wcur.rl .wa::before { content: \"\"; position: absolute; pointer-events: none; border-radius: 999px; background: conic-gradient(var(--ds-color-mint) calc(var(--rp, 0) * 360deg), rgba(255,255,255,.35) 0); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; inset: -7px; padding: 4px; }\nhtml:root body.touch:is(#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i#v91i, body).p90ph #wbar .wcur.rl .wa::before { inset: -5px; padding: 3px; }\n"; document.head.appendChild(st);
 })();
 
 /*FX_HOT*/
