@@ -28986,11 +28986,19 @@ function batLook(on) {
   if (on) { if (!LK.swName) LK.swName = w.name; LK.swIcon = LK.swIcon || W_ICON.sword; w.name = 'Бита'; W_ICON.sword = BAT_SVG; if (!LK.swSet) { LK.swSet = true; LK.swImg = ICONS.w_sword || null; } ICONS.w_sword = BAT_IMG; }
   else { if (LK.swName) w.name = LK.swName; if (LK.swIcon) W_ICON.sword = LK.swIcon; if (LK.swSet) { if (LK.swImg) ICONS.w_sword = LK.swImg; else delete ICONS.w_sword; LK.swImg = null; LK.swSet = false; } }
 }
+function lkLgHeld() { try { return !!(LGRC && W && W.id === LGRC.wid && (lgrMine() || LGRC.won)); } catch (e) { return false; } }
+function lkDropLg() {
+  if (!lkLgHeld()) return -1; const pw = LGRC.prevW, mine = lgrMine();
+  if (mine) { lgrTel('lg_swap_bat'); lgrGone(); } else LGRC.won = false;
+  lkLog('lgSwap', { carry: mine });
+  return pw >= 0 && WEAPONS[pw] && !WEAPONS[pw].melee && owns(WEAPONS[pw]) ? pw : -1;
+}
 function batStart(from) {
-  if (deadT > 0 || lkCarryLg()) return false;
+  if (deadT > 0) return false;
+  const lgPrev = lkDropLg();
   const i = WEAPONS.findIndex(w => w.id === 'sword'); if (i < 0) return false;
   if (LK.batOn) { LK.batT = LK_CFG.batT; stamp('БИТА!', 'gold', 'bat', { small: true }); return true; }
-  LK.batOn = true; LK.batT = LK_CFG.batT; LK.prevW = W && W.id !== 'sword' ? wIdx : (LK.prevW >= 0 ? LK.prevW : lastW);
+  LK.batOn = true; LK.batT = LK_CFG.batT; LK.prevW = lgPrev >= 0 ? lgPrev : W && W.id !== 'sword' ? wIdx : (LK.prevW >= 0 ? LK.prevW : lastW);
   batLook(true); LK.sw = true; try { if (W && W.id === 'sword') { updWbar(); updAmmo(); } else switchWeapon(i, true); } finally { LK.sw = false; }
   stamp('БИТА!', 'gold', 'bat', {}); banner('БИТА: БЕГИ И ОТБИВАЙ!', 'lkw'); sfx('equip', 0.9); try { vib(30); } catch (e) {}
   lkLog('bat', { from }); lkTel('bat_take_' + from);
@@ -29211,7 +29219,7 @@ function batPickTick(dt) {
   B.spin.rotation.y += dt * 2.2; B.g.position.set(B.p.x, B.y + 1.25 + Math.sin(now * 3) * 0.12, B.p.z);
   const k = 1 + (now * 1.4 % 1) * 0.5; B.ring.scale.set(k, k, 1); B.ring.material.opacity = 0.75 * (1.5 - k) * 2; B.beam.material.opacity = 0.24 + Math.sin(now * 4) * 0.06;
   const pd = Math.hypot(player.pos.x - B.p.x, player.pos.z - B.p.z), py = player.pos.y - B.y;
-  if (deadT <= 0 && pd < 1.9 && py > -1 && py < 2.8 && !lkCarryLg() && batStart('map')) { batPickHide(); LK.batWait = 0; }
+  if (deadT <= 0 && pd < 1.9 && py > -1 && py < 2.8 && batStart('map')) { batPickHide(); LK.batWait = 0; }
 }
 
 function lkHud() {
@@ -29257,6 +29265,16 @@ function lkTick(dt) {
   lkHud();
 }
 
+function lkNoLeak(lw, pw) {
+  if (!lw || !W || W.id !== lw) return;
+  const r = typeof lgrRent === 'function' ? lgrRent() : null;
+  if (prog.owned.includes(lw) || (r && r.id === lw && !(typeof lgrOff === 'function' && lgrOff()))) return;
+  let j = pw >= 0 && WEAPONS[pw] && !WEAPONS[pw].melee && WEAPONS[pw].id !== lw && owns(WEAPONS[pw]) ? pw : -1;
+  if (j < 0) j = WEAPONS.findIndex(w => !w.melee && w.id !== lw && owns(w));
+  if (j >= 0) { switchWeapon(j, true); try { updWbar(); updAmmo(); } catch (e) {} }
+  lkLog('lgLeak', { from: lw, to: j >= 0 ? WEAPONS[j].id : '' });
+}
+
 (function () {
   ICONS.s_lucky = FXI.clover; ICONS.s_bat = BAT_IMG; ICONS.s_bomb = FXI.grenade; ICONS.s_lkheal = FXI.heart;
   const css = document.createElement('style'); css.id = 'lkCss';
@@ -29273,7 +29291,13 @@ function lkTick(dt) {
   const bn0 = banner; banner = function (text, cls) { if (lkBoomNow && text === 'СВОЯ ГРАНАТА РАНИЛА!') text = 'БОМБА РАНИЛА!'; return bn0.call(this, text, cls); };
   const up0 = updatePower; updatePower = function () { const r = up0.apply(this, arguments); try { lkHud(); } catch (e) {} return r; };
   const um0 = updateMatch; updateMatch = function (dt) { const r = um0.apply(this, arguments); try { lkTick(dt); } catch (e) { console.error('[lk]', e); } return r; };
-  const nm0 = newMatch; newMatch = function () { try { lkReset(); } catch (e) { console.error(e); } return nm0.apply(this, arguments); };
+  const nm0 = newMatch; newMatch = function () {
+    let lw = '', pw = -1; try { if (typeof LGRC !== 'undefined' && LGRC) { lw = LGRC.wid; pw = LGRC.prevW; } } catch (e) {}
+    try { lkReset(); } catch (e) { console.error(e); }
+    const r = nm0.apply(this, arguments);
+    try { lkNoLeak(lw, pw); } catch (e) { console.error('[lk leak]', e); }
+    return r;
+  };
   const end0 = endMatch; endMatch = function () { const r = end0.apply(this, arguments); try { if (LK.batOn) batEnd('end'); lkBombsClear(); lkHud(); } catch (e) {} return r; };
   if (LK.page) {
     document.documentElement.classList.add('lkPage');
