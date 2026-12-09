@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v173+158472f', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v174+158472f', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v173+158472f' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v174+158472f' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -357,7 +357,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v173+158472f'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v174+158472f'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -2367,11 +2367,12 @@ html:root body #ipBox.m3 .m3act .dbtn .ic29, html:root body #ipBox.m3 .m3act .db
 <script type="text/x-fastrix" data-src="three.min.js"></script>
 <script type="text/x-fastrix">window.FXLOOK_U = (function () {
   var V3 = function (x, y, z) { return { value: new THREE.Vector3(x, y, z) }; };
-  var U = { uLk: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uLift: { value: 0 }, uPost: { value: 0 }, uPal: { value: 0 }, uHalf: { value: 0 }, uNoir: { value: 0 }, uExp: { value: 1 },
+  var U = { uSoft: { value: 0 }, uSoftL: { value: 0 }, uLk: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uLift: { value: 0 }, uPost: { value: 0 }, uPal: { value: 0 }, uHalf: { value: 0 }, uNoir: { value: 0 }, uExp: { value: 1 },
     uRim: { value: 0 }, uRimW: { value: 0 }, uSh: V3(1, 1, 1), uLi: V3(1, 1, 1), uRimC: V3(1, 0.93, 0.8) };
   var F = { post: 0, pal: 0, half: 0, noir: 0 };
   function fkey() { return 'p' + F.post + 'q' + F.pal + 'h' + F.half + 'n' + F.noir; }
-  function head() { return 'uniform float uLk, uSat, uCon, uLift, uPost, uPal, uHalf, uNoir, uExp, uRim, uRimW; uniform vec3 uSh, uLi, uRimC;\n'
+  function head() { return 'uniform float uLk, uSat, uCon, uLift, uPost, uPal, uHalf, uNoir, uExp, uRim, uRimW, uSoft, uSoftL; uniform vec3 uSh, uLi, uRimC;\n'
+    + 'vec3 fxSoft(vec3 c, float w){ if (uLk < 0.5 || w <= 0.0 || uSoft <= 0.0) return c; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float k = w * uSoft * smoothstep(0.16, 0.62, mx - mn); float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(l), k); return mix(c, vec3(1.0), uSoftL * k); }\n'
     + (F.pal ? 'float fxB2(vec2 a){ a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); }\n' : '')
     + 'vec3 fxLook(vec3 c, float opp){ if (uLk < 0.5) return c; c *= uExp; float sk = step(opp, -0.5); opp = max(opp, 0.0);\n'
     + '  float l = dot(c, vec3(0.299, 0.587, 0.114));\n'
@@ -2387,14 +2388,14 @@ html:root body #ipBox.m3 .m3act .dbtn .ic29, html:root body #ipBox.m3 .m3act .db
     || m.isLineBasicMaterial || m.isMeshDepthMaterial || m.isMeshDistanceMaterial || m.isShadowMaterial; }
   function inject(m, sh) {
     if (skip(m) || sh.fragmentShader.indexOf('fxLook(') >= 0 || sh.fragmentShader.indexOf('#include <dithering_fragment>') < 0) return;
-    var lit = !!LIT(m), ud = m.userData; ud.fxRk = ud.fxRk || { value: 0 }; ud.fxOn = ud.fxOn || { value: 1 };
-    for (var k in U) sh.uniforms[k] = U[k]; sh.uniforms.uFxRk = ud.fxRk; sh.uniforms.uFxOn = ud.fxOn;
+    var lit = !!LIT(m), ud = m.userData; ud.fxRk = ud.fxRk || { value: 0 }; ud.fxOn = ud.fxOn || { value: 1 }; ud.fxW = ud.fxW || { value: 0 };
+    for (var k in U) sh.uniforms[k] = U[k]; sh.uniforms.uFxRk = ud.fxRk; sh.uniforms.uFxOn = ud.fxOn; sh.uniforms.uFxW = ud.fxW;
     if (lit) sh.vertexShader = 'varying vec3 vFxN; varying vec3 vFxV;\n' + sh.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n vFxN = normalize( normalMatrix * objectNormal ); vFxV = - mvPosition.xyz;');
-    sh.fragmentShader = (lit ? 'varying vec3 vFxN; varying vec3 vFxV;\n' : '') + 'uniform float uFxRk, uFxOn;\n' + head() + sh.fragmentShader.replace('#include <dithering_fragment>',
+    sh.fragmentShader = (lit ? 'varying vec3 vFxN; varying vec3 vFxV;\n' : '') + 'uniform float uFxRk, uFxOn, uFxW;\n' + head() + sh.fragmentShader.replace('#include <dithering_fragment>',
       'if (uFxOn > 0.5) {\n'
       + (lit ? '  float fxK = uRim * uFxRk + uRimW * (1.0 - uFxRk); if (fxK > 0.0) { float fr = pow(1.0 - clamp(dot(normalize(vFxN), normalize(vFxV)), 0.0, 1.0), 2.6); gl_FragColor.rgb += fxK * 0.55 * fr * uRimC; }\n' : '')
-      + '  gl_FragColor.rgb = fxLook(gl_FragColor.rgb, uFxRk); }\n#include <dithering_fragment>');
+      + '  gl_FragColor.rgb = fxLook(fxSoft(gl_FragColor.rgb, uFxW * (1.0 - uFxRk)), uFxRk); }\n#include <dithering_fragment>');
   }
   var P = THREE.Material.prototype, base = P.onBeforeCompile, own = new WeakMap();
   function wrap(fn) { var w = function (sh, r) { if (fn) fn.call(this, sh, r); inject(this, sh); };
@@ -8130,7 +8131,7 @@ dkAssign(PAL, {
 });
 var DKC = [], DKT = [];
 function dkBlock(x, y, z, sx, sy, sz, key = 'plat', ry = 0) {
-  if (key === 'contA' || key === 'contB') { const K = ['contA', 'contB', 'dkContR', 'dkContO', 'dkContU']; key = K[Math.abs(Math.round(x * 7 + z * 13 + y * 3)) % 5]; DKC.push([x, y, z, sx, sy, sz, key]); }
+  if (key === 'contA' || key === 'contB') { const K = ['dkContU', 'dkContR']; key = K[Math.abs(Math.round(x * 7 + z * 13 + y * 3)) % K.length]; DKC.push([x, y, z, sx, sy, sz, key]); }
   else if (key === 'cover') key = 'dkCrate';
   else if (key === 'trim' && sy === 1.0) key = 'dkRail';
   else if (key === 'trim' && sy === 0.8) key = 'dkBoll';
@@ -11321,9 +11322,9 @@ function blockedByBody(s) {
 
 const skyGeo = new THREE.SphereGeometry(280, 16, 12);
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x4fa3ff) }, bottom: { value: new THREE.Color(0xffe2bd) } },
+  uniforms: { top: { value: new THREE.Color(0x4fa3ff) }, bottom: { value: new THREE.Color(0xffe2bd) }, hz: { value: 0 } },
   vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){ gl_FragColor = vec4(mix(bottom, top, smoothstep(0.0, 0.5, h)), 1.0); }' });
+  fragmentShader: 'uniform vec3 top; uniform vec3 bottom; uniform float hz; varying float h; void main(){ vec3 b = mix(bottom, vec3(1.0), 0.15 * hz); gl_FragColor = vec4(mix(b, top, pow(smoothstep(0.0, 0.5 + 0.15 * hz, h), 1.0 + 0.3 * hz)), 1.0); }' });
 const sky = new THREE.Mesh(skyGeo, skyMat); scene.add(sky);
 if (MAP === 'bunker') { skyMat.uniforms.top.value.setHex(0x1b1036); skyMat.uniforms.bottom.value.setHex(0x5b3f7a); }
 if (DOCKS) { skyMat.uniforms.top.value.setHex(0x3f93f2); skyMat.uniforms.bottom.value.setHex(0xdcedf6); scene.fog.color.setHex(0xd6e9f2); scene.fog.near = 70; scene.fog.far = 300;
@@ -11619,8 +11620,9 @@ function updateSmoke(dt) {
   for (const m of smokes) if (m.visible) { const u = m.userData; u.t -= dt; if (u.t <= 0) { m.visible = false; continue; }
     const a = 1 - u.t / u.life; m.position.addScaledVector(u.v, dt); m.rotation.z += dt * 0.8; m.scale.setScalar(u.s * (1 + a * 1.6)); m.material.opacity = 0.5 * (1 - a) * Math.min(1, a * 6); }
 }
-let kickYaw = 0, kickRoll = 0, kickBack = 0, burstN = 0, burstT = 0;
+let kickYaw = 0, kickRoll = 0, kickBack = 0, burstN = 0, burstT = 0, runK = 0, runHold = 0;
 const gunRest = new THREE.Vector3(0.26, -0.25, -0.5);
+const RUNP = { x: 0.07, y: 0.02, z: 0.08, yaw: 0.3, roll: 0.14, pitch: 0.03, inK: 5, outK: 16 };
 var gunFitOk = false;
 function fitGun() {
   const a = camera.aspect || 1.78, wide = Math.min(1.75, Math.max(1, a / 1.78)), t = isTouch;
@@ -18965,6 +18967,11 @@ function update(dt) {
   gun.rotation.set(recoil * 0.16, 0, recoil * 0.04); adsPose();
   slideK += ((slideT > 0 && player.onGround && deadT <= 0 ? 1 : 0) - slideK) * Math.min(1, dt * 12);
   if (slideK > 0.01) { const sk = slideK * (1 - aimK); gun.rotation.z += sk * 0.42; gun.rotation.x += sk * 0.08; gun.position.y -= sk * 0.04; gun.position.x -= sk * 0.025; }
+  { const hs = Math.hypot(player.vel.x, player.vel.z);   /*FX_P172G*/
+    if (input.fire || recoil > 0.02 || kickBack > 0.02 || fireCd > 0.05) runHold = 0.45; else runHold -= dt;
+    const want = player.onGround && deadT <= 0 && reloadT <= 0 && runHold <= 0 && slideT <= 0 && !W.melee ? Math.max(0, Math.min(1, (hs - 3) / 3)) : 0;
+    runK += (want - runK) * Math.min(1, dt * (want > runK ? RUNP.inK : RUNP.outK));
+    if (runK > 0.005) { const k = runK * (1 - aimK); gun.position.x -= k * RUNP.x; gun.position.y -= k * RUNP.y; gun.position.z += k * RUNP.z; gun.rotation.y += k * RUNP.yaw; gun.rotation.z += k * RUNP.roll; gun.rotation.x -= k * RUNP.pitch; } }
   { const ak2 = 1 - 0.55 * aimK; burstT -= dt; if (burstT <= 0 && burstN > 0) { burstN = 0; puffSmoke(2); }
     kickBack = Math.max(0, kickBack - dt * 16); kickYaw *= Math.exp(-dt * 14); kickRoll *= Math.exp(-dt * 10);
     gun.position.z += kickBack * kickBack * 0.07 * ak2; gun.position.y += kickBack * 0.012 * ak2;
@@ -21956,13 +21963,13 @@ const DT57 = (() => {
   for (const m of toonMats) if (!mcOff(m)) info.mcMats++;
   const sunDir = sun.position.clone().normalize();
   const sky2 = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: skyMat.uniforms.top, hor: skyMat.uniforms.bottom, sunC: { value: new THREE.Color(MC.sun) }, sunD: { value: sunDir },
+    uniforms: { top: skyMat.uniforms.top, hor: skyMat.uniforms.bottom, hz: skyMat.uniforms.hz, sunC: { value: new THREE.Color(MC.sun) }, sunD: { value: sunDir },
       cl: { value: MC.clouds ? noiseTex(256, [[4, 1], [8, 0.55], [16, 0.3], [32, 0.15]]) : null }, clK: { value: MC.clouds ? 1 : 0 },
       t: { get value() { return performance.now() * 1e-3; } } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top, hor, sunC, sunD; uniform sampler2D cl; uniform float clK, t; varying vec3 vD;
+    fragmentShader: `uniform vec3 top, hor, sunC, sunD; uniform float hz; uniform sampler2D cl; uniform float clK, t; varying vec3 vD;
       void main(){ vec3 d = normalize(vD); float h = d.y;
-        vec3 c = mix(hor, top, smoothstep(0.0, 0.6, h)); c = mix(c, hor * 0.92, smoothstep(0.0, -0.15, h));
+        vec3 hzc = mix(hor, vec3(1.0), 0.15 * hz); vec3 c = mix(hzc, top, pow(smoothstep(0.0, 0.6 + 0.15 * hz, h), 1.0 + 0.3 * hz)); c = mix(c, hor * 0.92, smoothstep(0.0, -0.15, h));
         float s = max(dot(d, normalize(sunD)), 0.0); c += sunC * (pow(s, 6.0) * 0.28 + pow(s, 600.0) * 1.2);
         if (clK > 0.5 && h > 0.0) { vec2 uv = d.xz / (h + 0.18) * 0.22 + vec2(t * 0.004, 0.0); float q = texture2D(cl, uv).r;
           float a = smoothstep(0.5, 0.78, q) * smoothstep(0.0, 0.25, h); c = mix(c, mix(vec3(1.0), hor, 0.25) + sunC * pow(s, 4.0) * 0.15, a * 0.8); }
@@ -26326,10 +26333,12 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   new MutationObserver(() => pops().forEach(phWatch)).observe(document.body, { childList: true });
 
   const AC = { list: new Set(), iv: 0, busy: 0, MS: 5000 };
-  function acWrapAd() { const f = window.__fxRewarded; if (typeof f !== 'function' || f.__ac87) return;
+  function acWrapAd() { const f = window.__fxRewarded; if (typeof f !== 'function' || f.__acMine === AC) return;   /*FX_P174A*/
+    const base = f.__acBase || f;
     const w = function (cb, ...a) { AC.busy++; let done = false; const fin = () => { if (!done) { done = true; AC.busy = Math.max(0, AC.busy - 1); } };
-      setTimeout(fin, 90000); try { return f.call(this, function (...r) { fin(); return cb && cb.apply(this, r); }, ...a); } catch (e) { fin(); throw e; } };
-    w.__ac87 = 1; window.__fxRewarded = w; }
+      setTimeout(fin, 90000); try { return base.call(this, function (...r) { fin(); return cb && cb.apply(this, r); }, ...a); } catch (e) { fin(); throw e; } };
+    w.__ac87 = 1; w.__acBase = base; w.__acMine = AC; window.__fxRewarded = w;
+    if (!AC.kill) { AC.kill = 1; __LS.push([{ removeEventListener() { const g = window.__fxRewarded; if (g && g.__acMine === AC) window.__fxRewarded = g.__acBase; } }]); } }
   function acFree(b) { if (!b.isConnected || b.disabled || !b.getClientRects().length) return false;
     const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === b || b.contains(e)); }
   function acP91(b, k, el) {   
@@ -27496,8 +27505,8 @@ const FXLOOK = (() => {
   const WARM = { sh: [0.96, 0.985, 1.05], li: [1.035, 1.0, 0.955] };
   const LOOKS = {
     off:    { lk: 0 },
-    base:   { sat: 1.2, con: 1.08, ...WARM, rim: 1, blob: 1, sharp: 1 },
-    toon:   { sat: 1.35, con: 1.1, ...WARM, post: 4, rim: 1, blob: 1, hull: 1, sharp: 1 },
+    base:   { sat: 1.2, con: 1.08, ...WARM, soft: 0.5, softL: 0.12, rim: 1, blob: 1, sharp: 1 },
+    toon:   { sat: 1.35, con: 1.1, ...WARM, soft: 0.5, softL: 0.12, post: 4, rim: 1, blob: 1, hull: 1, sharp: 1 },
     comic:  { sat: 1.3, con: 1.18, ...WARM, post: 3, half: 0.55, rim: 1, blob: 1, hull: 1, edges: 1 },
     sunset: { sat: 1.12, con: 1.06, sh: [0.86, 0.8, 1.1], li: [1.13, 0.98, 0.8], exp: 0.98, rim: 1.2, rimW: 0.5, rimC: [1.0, 0.68, 0.42], blob: 1, sharp: 1 },
     pastel: { sat: 0.78, con: 0.86, lift: 0.17, sh: [1.03, 0.95, 1.08], li: [1.04, 1.0, 0.94], rim: 1, blob: 1, sharp: 1 },
@@ -27507,7 +27516,7 @@ const FXLOOK = (() => {
   function setLook(k) {
     if (!LOOKS[k]) k = 'base'; look = k; L = LOOKS[k];
     const n = (v, d) => v == null ? d : v, v3 = (u, a, d) => { const x = a || d; u.value.set(x[0], x[1], x[2]); };
-    U.uLk.value = n(L.lk, 1); U.uSat.value = n(L.sat, 1); U.uCon.value = n(L.con, 1); U.uLift.value = n(L.lift, 0); U.uPost.value = n(L.post, 0);
+    U.uLk.value = n(L.lk, 1); U.uSoft.value = n(L.soft, 0); U.uSoftL.value = n(L.softL, 0); U.uSat.value = n(L.sat, 1); U.uCon.value = n(L.con, 1); U.uLift.value = n(L.lift, 0); U.uPost.value = n(L.post, 0);
     U.uPal.value = n(L.pal, 0); U.uHalf.value = n(L.half, 0); U.uNoir.value = n(L.noir, 0); U.uExp.value = n(L.exp, 1); U.uRim.value = n(L.rim, 0); U.uRimW.value = n(L.rimW, 0);
     v3(U.uSh, L.sh, [1, 1, 1]); v3(U.uLi, L.li, [1, 1, 1]); v3(U.uRimC, L.rimC, [1, 0.93, 0.8]);
     tunedFor = null; tuneMap();   
@@ -35012,6 +35021,136 @@ try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill 
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v91l'; st.textContent = "html:root body:is(#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l, body) #lobby .map .im { border: 0 !important; box-shadow: none !important; }\nhtml:root body:is(#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l#v91l, body) #lobby .map .mt { bottom: -2px !important; background-size: 100% calc(100% + 6px) !important; background-position: 0 0 !important; background-repeat: no-repeat !important; }\n"; document.head.appendChild(st);
+})();
+
+/*FX_P172P*/
+{ let wsT = 0, wsN = 0; /*FX_P172M*/ const WSR = { d0: 1.6, d1: 5 }, wsSig = new Set([padBaseMat, padTopMat, padArrowMat]);
+  const wsSize = o => { let w = o.userData.fxWs; if (w !== undefined) return w; let d = 0;
+    try { const g = o.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); d = g && g.boundingSphere ? g.boundingSphere.radius * 2 * o.matrixWorld.getMaxScaleOnAxis() : 0; } catch (e) {}
+    const t = Math.max(0, Math.min(1, (d - WSR.d0) / (WSR.d1 - WSR.d0))); return (o.userData.fxWs = t * t * (3 - 2 * t)); };
+  const wsVm = q => { if (!q.isMesh) return; for (const m of Array.isArray(q.material) ? q.material : [q.material]) if (m && m.userData) { m.userData.fxVmM = 1; if (m.userData.fxW) m.userData.fxW.value = 0; } };
+  const wsSet = o => { if (!o.isMesh || !(o.layers.mask & 1)) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; let w = -1;
+    for (const m of ms) if (m && m.userData && !m.userData.fxVmM) { const sig = wsSig.has(m) || m.isMeshBasicMaterial || !!m.emissiveMap || !!(m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.05);
+      if (w < 0) w = wsSize(o); const ww = sig ? 0 : w, u = m.userData.fxW || (m.userData.fxW = { value: 0 });
+      if (m.userData.fxWn !== wsN) { m.userData.fxWn = wsN; u.value = ww; } else if (ww > u.value) u.value = ww; } };
+  const rs1 = renderScene0; renderScene0 = function () { if (--wsT <= 0) { wsT = 45; wsN++; try { yawObj.traverse(wsVm); scene.traverse(wsSet); } catch (e) {} } return rs1.apply(this, arguments); }; }
+try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } catch (e) {}
+
+/*FX_MRW*/
+(function mrw() {
+  let off = false; try { off = /[?&]mrw=off\b/.test(location.search) || window.__fxStore.getItem('fxMrw') === 'off'; } catch (e) {}
+  if (off) return;
+  const ST = window.__mrw = { light: null, num: 0, glow: 0, boards: 0 };
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__mrw; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+  const luma = c => c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+  try { if (MAP !== 'house') {
+    const L = MAP === 'desert' ? { sky: 0xd0dcff, sun: 0xffdcaa } : MAP === 'bunker' ? { sky: 0xcfcdff, sun: 0xffdcae } : { sky: 0xd0e0ff, sun: 0xffdfb4 };
+    const set = (col, hex, lt, key) => { const a = luma(col); col.setHex(hex); const b = luma(col); if (b > 1e-3) lt.intensity *= a / b; ST.light = ST.light || {}; ST.light[key] = hex.toString(16); };
+    set(hemi.color, L.sky, hemi, 'sky'); set(sun.color, L.sun, sun, 'sun'); ST.light.hi = +hemi.intensity.toFixed(3); ST.light.si = +sun.intensity.toFixed(3);
+  } } catch (e) {}
+  const quads = () => ({ p: [], u: [], c: [], i: [] });
+  const quad = (Q, cx, cy, cz, nx, nz, w, h, uv, col) => {
+    const rx = nz, rz = -nx, b = Q.p.length / 3, cc = new THREE.Color(col);
+    for (const [a, e, u, v] of [[-1, -1, uv[0], uv[1]], [1, -1, uv[2], uv[1]], [1, 1, uv[2], uv[3]], [-1, 1, uv[0], uv[3]]]) {
+      Q.p.push(cx + rx * a * w / 2, cy + e * h / 2, cz + rz * a * w / 2); Q.u.push(u, v); Q.c.push(cc.r, cc.g, cc.b); }
+    Q.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const qMesh = (Q, mat) => { if (!Q.i.length) return null; const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(Q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Q.u, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Q.c, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q.p.map((v, k) => 0), 3));
+    { const n = g.attributes.normal; for (let k = 0; k < Q.i.length; k += 6) { const a = Q.i[k], b = Q.i[k + 1], c = Q.i[k + 2];
+        const P = g.attributes.position, A = new THREE.Vector3().fromBufferAttribute(P, a), B = new THREE.Vector3().fromBufferAttribute(P, b), C = new THREE.Vector3().fromBufferAttribute(P, c);
+        const N = B.sub(A).cross(C.sub(A)).normalize(); for (let q = 0; q < 4; q++) n.setXYZ(a + q, N.x, N.y, N.z); } }
+    g.setIndex(Q.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'fxMrw'; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; };
+  const boxes = () => ({ p: [], c: [] });
+  const box = (B, x0, y0, z0, x1, y1, z1, col) => { const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).toNonIndexed();
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const P = g.attributes.position, cc = new THREE.Color(col);
+    for (let k = 0; k < P.count; k++) { B.p.push(P.getX(k), P.getY(k), P.getZ(k)); B.c.push(cc.r, cc.g, cc.b); } g.dispose(); };
+  const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true });
+  const bMesh = (B, mat) => { if (!B.p.length) return null; const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.name = 'fxMrwGlow'; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); ST.glow += B.p.length / 108; return m; };
+  const FONT = "'Bangers', Impact, 'Arial Black', sans-serif";
+  const atlas = (cells, draw) => { const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d');
+    const paint = () => { x.clearRect(0, 0, N, N); const w = N / cells; for (let k = 0; k < cells * cells; k++) { x.save(); x.translate((k % cells) * w, Math.floor(k / cells) * w); draw(x, k, w); x.restore(); } };
+    paint(); const t = new THREE.CanvasTexture(cv); t.anisotropy = 4;
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { if (document.fonts.check('80px Bangers')) { paint(); t.needsUpdate = true; } } catch (e) {} }); } catch (e) {}
+    return t; };
+  const cellUV = (k, cells) => { const c = k % cells, r = Math.floor(k / cells); return [c / cells + 0.004, 1 - (r + 1) / cells + 0.004, (c + 1) / cells - 0.004, 1 - r / cells - 0.004]; };
+  const WARM = 0xffe2a8;
+
+  if (MAP === 'bunker' && BKW.length && BKD) try {
+    const C = 10 * MK, E = S - 0.5, ZC = { hall: 0xff8a3d, corner: 0xc98cff, N: 0x52ccff, S: 0x52e39a, E: 0xff6f6f, W: 0xffd84f };
+    const zoneOf = (x, z) => Math.abs(x) < C && Math.abs(z) < C ? 'hall' : Math.abs(x) > C && Math.abs(z) > C ? 'corner' : Math.abs(z) > Math.abs(x) ? (z < 0 ? 'N' : 'S') : (x > 0 ? 'E' : 'W');
+    const tex = atlas(3, (x, k, w) => { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.font = `900 ${Math.round(w * 0.86)}px ${FONT}`; x.fillText(String(k + 1), w / 2, w * 0.79); x.fillRect(w * 0.2, w * 0.86, w * 0.6, w * 0.09); });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 });
+    const doorsOf = (ax, c) => ax === 'z' ? (c < 0 ? BKD.DZm : BKD.DZp) : (c < 0 ? BKD.DXm : BKD.DXp);
+    const KEEP = [['z', -C, 1, -39.3, -34.7], ['z', C, -1, -29.3, -24.7], ['z', -C, 1, 17.5, 32.5], ['z', C, -1, 31.7, 43.5]];
+    const Q = quads(), W = 3.0, H = 4.0, Y = 0.45 + H / 2;
+    const spans = [[-E, -C], [-C, C], [C, E]];
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+      const n = row * 3 + col + 1, [x0, x1] = spans[col], [z0, z1] = spans[row], zn = zoneOf((x0 + x1) / 2, (z0 + z1) / 2), colr = ZC[zn];
+      const walls = [];
+      for (const c of [-C, C]) { if (Math.abs(c - x0) < 0.01) walls.push(['z', c, 1, z0, z1]); if (Math.abs(c - x1) < 0.01) walls.push(['z', c, -1, z0, z1]);
+        if (Math.abs(c - z0) < 0.01) walls.push(['x', c, 1, x0, x1]); if (Math.abs(c - z1) < 0.01) walls.push(['x', c, -1, x0, x1]); }
+      for (const [ax, c, side, a0, a1] of walls) {
+        let free = [];
+        for (const r of BKW) if (r[0] === ax && Math.abs(r[1] - c) < 0.01) { const p0 = Math.max(r[2], a0 + 0.6), p1 = Math.min(r[3], a1 - 0.6); if (p1 - p0 > 0.5) free.push([p0, p1]); }
+        const cut = (u0, u1) => { const nx = []; for (const [p0, p1] of free) { if (u1 <= p0 || u0 >= p1) { nx.push([p0, p1]); continue; } if (u0 > p0) nx.push([p0, u0]); if (u1 < p1) nx.push([u1, p1]); } free = nx; };
+        for (const t of doorsOf(ax, c)) cut(t - 4.7, t + 4.7);
+        for (const k of KEEP) if (k[0] === ax && Math.abs(k[1] - c) < 0.01 && k[2] === side) cut(k[3], k[4]);
+        if (zn === 'hall') { cut(-C, -C + 5.2); cut(C - 5.2, C); }
+        for (const r of BKW) if (r[0] === ax && Math.abs(r[1] - c) < 0.01) {
+          const cs = [r[2], ...[-C, C].filter(t => t > r[2] + 0.3 && t < r[3] - 0.3), r[3]];
+          for (let q = 0; q + 1 < cs.length; q++) { const L = cs[q + 1] - cs[q]; if (L <= 4.5) continue; const nL = Math.max(1, Math.floor(L / 8));
+            for (let i = 0; i < nL; i++) { const u = cs[q] + L * (i + 0.5) / nL; cut(u - 0.6, u + 0.6); } } }
+        let best = null; for (const f of free) if (f[1] - f[0] >= W + 0.6 && (!best || f[1] - f[0] > best[1] - best[0])) best = f;
+        if (!best) continue;
+        const u = (best[0] + best[1]) / 2, d = c + side * (0.5 + 0.05);
+        if (ax === 'z') quad(Q, d, Y, u, side, 0, W, H, cellUV(n - 1, 3), colr); else quad(Q, u, Y, d, 0, side, W, H, cellUV(n - 1, 3), colr);
+        ST.num++;
+      }
+    }
+    qMesh(Q, mat);
+    const G = boxes();
+    for (const ax of ['z', 'x']) for (const c of [-C, C]) for (const t of doorsOf(ax, c)) {
+      if (Math.abs(t) >= C) continue;
+      const A0 = t - 2.5 + 0.04, A1 = t + 2.5 - 0.04, D0 = c - 0.69, D1 = c + 0.69;
+      const P = (a0, y0, d0, a1, y1, d1) => ax === 'z' ? box(G, d0, y0, a0, d1, y1, a1, WARM) : box(G, a0, y0, d0, a1, y1, d1, WARM);
+      P(A0, 0.02, D0, A0 + 0.12, 4.94, D1); P(A1 - 0.12, 0.02, D0, A1, 4.94, D1); P(A0, 4.82, c - 0.46, A1, 4.94, c + 0.46);
+    }
+    bMesh(G, glowMat());
+  } catch (e) { ST.err = String(e && e.message || e); }
+
+  if (ARENA2) try {
+    const ZA = { A: 0x2f6fe4, B: 0x1f9e6a }, wz = S - 0.5;
+    const tex = atlas(2, (x, k, w) => { if (k > 1) return; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.font = `900 ${Math.round(w * 0.9)}px ${FONT}`; x.fillText(k ? 'B' : 'A', w / 2, w * 0.84); });
+    const boardM = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex });
+    const letM = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 });
+    const QB = quads(), QL = quads(), BW = 4.0, BH = 4.0, BY = 1.65 + BH / 2;
+    for (const [k, zs] of [['A', -1], ['B', 1]]) for (const x of [-17, 17]) {
+      const z = zs * (wz - 0.22), n = -zs;
+      quad(QB, x, BY, z, 0, n, BW, BH, [0, 0, 1, 1], ZA[k]);
+      quad(QL, x, BY + 0.05, z + n * 0.04, 0, n, BW * 0.84, BH * 0.84, cellUV(k === 'A' ? 0 : 1, 2), 0xffffff);
+      ST.boards++;
+    }
+    qMesh(QB, boardM); qMesh(QL, letM);
+    const G = boxes();
+    for (const zs of [-1, 1]) for (const x of [-17, 17]) { const z = zs * (wz - 0.11); box(G, x - BW / 2, 1.65, z - 0.1, x + BW / 2, 1.65 + BH, z + 0.1, zs < 0 ? 0x24478f : 0x176446); }
+    const back = bMesh(G, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradTex })); if (back) { back.name = 'fxMrwBoard'; ST.glow -= 2 * 2; }
+    const F = boxes(), AMB = 0xffb547, HQ = quads();
+    for (const zs of [-1, 1]) { const zf = zs * 9.8, zd = zs * 10;
+      for (const x of [-3, 3]) { box(F, x - 0.16, 0.05, zf + zs * 0.04, x + 0.16, 5.96, zf + zs * 0.1, AMB); quad(HQ, x, 3.0, zf + zs * 0.14, 0, zs, 1.5, 6.9, [0, 0, 1, 1], AMB); }
+      box(F, -3.5, 6.02, zd + zs * 0.04, 3.5, 6.16, zd + zs * 0.1, AMB); quad(HQ, 0, 6.1, zd + zs * 0.14, 0, zs, 8.4, 1.3, [0, 0, 1, 1], AMB); }
+    bMesh(F, glowMat());
+    { const N = 64, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const e = Math.min(i, N - 1 - i, j, N - 1 - j) / (N / 2), a = Math.pow(Math.min(1, e * 1.6), 1.6) * 0.55;
+        const o = (j * N + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = Math.round(a * 255); }
+      x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv);
+      const hm = qMesh(HQ, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      if (hm) { hm.name = 'fxMrwHalo'; hm.renderOrder = 3; } }
+  } catch (e) { ST.err = String(e && e.message || e); }
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
