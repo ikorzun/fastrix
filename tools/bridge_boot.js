@@ -229,6 +229,7 @@
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
+    setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) grabFocus('ad'); }, 300);
     // retry every second for 15 s (a mobile ad can still hide the page at +1.2 s), plus one check when the page comes back (core 8.12)
     var n = 0, chk = function () { if (!document.hidden && !window.__fxAdOpen) unstick(n ? 'retry' : 'timer'); if (++n < 15 && adEndAt) setTimeout(chk, 1000); };
     setTimeout(chk, 1200);
@@ -236,6 +237,23 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && adEndAt && Date.now() - adEndAt < 60000 && !window.__fxAdOpen) setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('visible'); }, 700);
   });
+  // Keyboard after an ad (Ivan 9.12 15:10: «клавиатура, после стандартной рекламы окончания уровня»). The host's ad
+  // takes keyboard focus into the Playgama page; when it closes, the game takes the mouse back by itself (pointer
+  // lock needs no click after a lock the game released), so the mouse works while keys still go to the host page.
+  // A click on a locked canvas does not move focus either. So the game frame takes focus back itself: on any press,
+  // when the mouse is captured, and after an ad. Each real recovery is counted (focus_fix) to see it in the field.
+  var focN = 0;
+  function grabFocus(why) {
+    var had = true; try { had = document.hasFocus(); } catch (e) {}
+    if (had) return;
+    try { window.focus(); } catch (e) {}
+    try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
+    var now = false; try { now = document.hasFocus(); } catch (e) {}
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: '__FX_VER__' }); } catch (e) {} }
+  }
+  window.__fxGrabFocus = grabFocus;
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
+  document.addEventListener('pointerlockchange', function () { if (document.pointerLockElement && !window.__fxAdOpen) grabFocus('lock'); });
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
     window.addEventListener(ev, function () {
       if (window.__fxAdOpen) { if (adOpenAt && Date.now() - adOpenAt > 1500 && adFinishFn) adFinishFn('tap'); return; }
