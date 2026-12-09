@@ -38,6 +38,22 @@ anr_wait() {
   set -- $(tr -c '0-9' ' ' <<<"$b")
   ANRD=$((ANRD + 1)); echo "anr_dialog at $STEP: answered Wait" | tee -a "$OUT/smoke.txt"
   A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || alive; sleep 2; }
+# Back key with a delivery check (runs 13 and 17: the system saw KEYCODE_BACK, the app's back handler never ran, so the
+# screenshot showed no pause menu). Counts the App plugin's 'backButton' notices and the bridge's own 'back:' lines in the
+# streamed log; a press that does not arrive is noted and pressed once more. Result lines go to smoke.txt.
+BACKLOST=0
+back_cnt() { grep -c "Notifying listeners for event backButton" "$OUT/logcat_stream.txt" 2>/dev/null || true; }
+back_press() {
+  local n0 n1 try js
+  n0=$(back_cnt)
+  for try in 1 2; do
+    A shell input keyevent KEYCODE_BACK || alive
+    for _ in 1 2 3 4; do sleep 1; n1=$(back_cnt); [ "${n1:-0}" -gt "${n0:-0}" ] && break; done
+    [ "${n1:-0}" -gt "${n0:-0}" ] && break
+    BACKLOST=$((BACKLOST + 1)); echo "back $1: press $try did not reach the app" | tee -a "$OUT/smoke.txt"
+  done
+  js=$(grep -o "fastrix-android\] back: [a-z ,]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //')
+  echo "back $1: delivered=$(( ${n1:-0} - ${n0:-0} )) game=${js:-none}" | tee -a "$OUT/smoke.txt"; sleep 1; }
 touch /tmp/fx_smoke_t0
 # host memory and the heaviest processes every 3 s (the emulator's qemu process among them)
 ( while :; do echo "--- $(date +%T)"; free -m | sed -n 2p; ps -eo pid,rss,pcpu,comm --sort=-rss | sed -n 2,4p; sleep 3; done ) > "$OUT/host_mon.txt" 2>&1 & MONPID=$!
@@ -68,13 +84,21 @@ snap emu_menu
 # a tap on the first map card area (landscape 2400x1080 pixel_6) starts a match
 STEP=tap; anr_wait; A shell input tap 1200 540 || alive; sleep 6
 snap emu_tap
-STEP=back; anr_wait; A shell input keyevent KEYCODE_BACK || alive; sleep 2
+STEP=back; anr_wait; back_press training
 snap emu_back
 keep_log   # the log so far survives if the device goes away during background/resume
 STEP=home; A shell input keyevent KEYCODE_HOME || alive; sleep 3
 STEP=resume; A shell am start -n $PKG/.MainActivity || alive; sleep 4
 anr_wait
 snap emu_resume
+# Back once more inside the first match (it starts after the training, about 35 s after ready on this emulator):
+# the pause menu opens, a second Back closes it
+STEP=match; for _ in $(seq 1 25); do grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && break; sleep 2; done
+grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && INM=1 || INM=0
+echo "first match started=$INM" | tee -a "$OUT/smoke.txt"; sleep 3
+STEP=back_match; anr_wait; back_press match
+snap emu_back_match
+STEP=back_close; back_press close; sleep 1
 keep_log
 stream_end; rm -f "$OUT/logcat_stream.txt"
 grep -E "fastrix|Capacitor/Console|FATAL|AndroidRuntime|chromium.*(ERROR|WebGL)" "$OUT/logcat_full.txt" | tail -400 > "$OUT/logcat_fastrix.txt"
@@ -83,6 +107,7 @@ echo "alive_pid=${ALIVE:-none} ready_pid=${PID0:-none}" | tee -a "$OUT/smoke.txt
 grep -c "FATAL EXCEPTION" "$OUT/logcat_full.txt" | sed 's/^/fatal=/' | tee -a "$OUT/smoke.txt"
 # ANRs on this emulator mostly mean its software GPU is slow; they are reported, the test still needs the same process
 grep -c "ANR in $PKG" "$OUT/logcat_full.txt" | sed "s/^/anr=/; s/\$/ dialogs_answered=$ANRD/" | tee -a "$OUT/smoke.txt"
+echo "back_presses_lost=$BACKLOST" | tee -a "$OUT/smoke.txt"
 gzip -f "$OUT/logcat_full.txt"
 if [ -n "$ALIVE" ] && [ -n "$PID0" ] && [ "$ALIVE" != "$PID0" ]; then echo "SMOKE FAIL the game process was restarted after ready" | tee -a "$OUT/smoke.txt"; exit 1; fi
 if [ "$READY" = 1 ] && [ -n "$ALIVE" ]; then echo "SMOKE PASS" | tee -a "$OUT/smoke.txt"; exit 0; fi

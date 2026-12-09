@@ -139,12 +139,14 @@
   // ---------- app life: pause, sound, back button ----------
   if (App) {
     call(function () { App.addListener('appStateChange', function (s) { var a = !!(s && s.isActive); if (a === active) return; active = a; log(a ? 'foreground' : 'background'); pauseState(); }); });
+    // every press says in the log what it did: the emulator smoke test reads it to tell a lost key from a handled one
     call(function () { App.addListener('backButton', function () {
-      if (adShowing) return;
+      if (adShowing) { log('back: ignored, ad on screen'); return; }
       var A = window.__fxA, fx = window.__fx;
-      if (A && A.paused()) { A.resume(); return; }                       // pause menu: back to the match
-      if (A && A.live() && fx && fx.pause) { fx.pause('back'); window.__fxHostMenu = false; return; }   // match: pause menu, it stays open
-      if (A && (A.live() || A.paused())) return;
+      if (A && A.paused()) { A.resume(); log('back: resume'); return; }                       // pause menu: back to the match
+      if (A && A.live() && fx && fx.pause) { fx.pause('back'); window.__fxHostMenu = false; log('back: pause menu'); return; }   // match: pause menu, it stays open
+      if (A && (A.live() || A.paused())) { log('back: ignored, match state'); return; }
+      log('back: minimize');
       call(function () { App.minimizeApp(); });                          // menus: the app goes to the background
     }); });
   }
