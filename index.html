@@ -27643,6 +27643,7 @@ function lgrOff() {
   return !!window.__fxFirstMatch;
 }
 function lgrMine() { return !!(LGRC && LGRC.st === 'carry' && LGRC.car === player); }
+try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { clearTimeout(VOX.arsTO); VOX.arsTO = 0; VOX.pend = null; voxStop(); VOX.c = {}; VOX.ord.length = 0; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 function lgrRent() { const r = prog.lgR; return r && r.n > 0 && WEAPONS.some(w => w.id === r.id) ? r : null; }
 window.__lgrOwn = w => {
   try { if (!w || !LGRC) return false;
@@ -35563,20 +35564,25 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
   const RIM = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false });
   const on = () => { try { return !!PV.host && PV.host.id === 'ipStage' && !!PV.hold; } catch (e) { return false; } };
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.71, .71], [-.71, .71], [.71, -.71], [-.71, -.71]];
-  const box = new THREE.Box3(), v = new THREE.Vector3();
+  const box = new THREE.Box3(), v = new THREE.Vector3(), va = new THREE.Vector3(), vb = new THREE.Vector3();
+  const K = { hold: null, id: null, col: '#ffffff', skip: [], fr: 0 };
+  const lowTier = () => { try { return typeof TQ !== 'undefined' && TQ.tier === 'low'; } catch (e) { return false; } };
   function stage(r0, s, c) {
     const R = PV.r, cv = R.domElement, W0 = cv.width, H0 = cv.height, pr = R.getPixelRatio ? R.getPixelRatio() : 1, B = bg();
-    try { box.setFromObject(PV.hold); const lo = v.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2).project(c);
-      const a = new THREE.Vector3(box.min.x, box.min.y, box.min.z).project(c), b = new THREE.Vector3(box.max.x, box.min.y, box.max.z).project(c);
+    const fresh = K.hold !== PV.hold || K.id !== PV.id || K.fr % 30 === 29;
+    if (fresh) { if (K.hold !== PV.hold || K.id !== PV.id) K.fr = 0; K.hold = PV.hold; K.id = PV.id; K.col = RAR[rarOf(PV.id)][1]; K.skip = [];
+      PV.hold.traverse(o => { const u = o.userData || {}, m = o.material; if (u.cnMark || u.wfx || u.dec || (m && !Array.isArray(m) && (m.transparent || m.isShaderMaterial || m.isPointsMaterial))) K.skip.push(o); }); }
+    if (K.fr++ % 10 === 0) try { box.setFromObject(PV.hold); const lo = v.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2).project(c);
+      const a = va.set(box.min.x, box.min.y, box.min.z).project(c), b = vb.set(box.max.x, box.min.y, box.max.z).project(c);
       B.mat.uniforms.uSh.value.set(lo.x * .5 + .5, Math.max(.06, lo.y * .5 + .5 - .05), Math.max(.12, Math.abs(b.x - a.x) * .25 * W0 / H0 + .1)); } catch (e) {}
     B.mat.uniforms.uA.value = W0 / Math.max(1, H0);
     const ac = R.autoClear; R.autoClear = true; R.render(B.sc, B.cam); R.autoClear = false;
     const hid = []; const hide = o => { if (o.visible) { o.visible = false; hid.push(o); } };
     for (const ch of s.children) if (ch !== PV.piv) hide(ch);
     for (const ch of PV.piv.children) if (ch !== PV.hold) hide(ch);
-    PV.hold.traverse(o => { const u = o.userData || {}, m = o.material; if (u.cnMark || u.wfx || u.dec || (m && !Array.isArray(m) && (m.transparent || m.isShaderMaterial || m.isPointsMaterial))) hide(o); });
-    RIM.color.set(RAR[rarOf(PV.id)][1]); s.overrideMaterial = RIM; const px = 2 * pr;
-    try { for (const d of DIRS) { c.setViewOffset(W0, H0, -d[0] * px, d[1] * px, W0, H0); r0(s, c); } }
+    for (const o of K.skip) hide(o);
+    RIM.color.set(K.col); s.overrideMaterial = RIM; const px = 2 * pr, nd = lowTier() ? 4 : 8;
+    try { for (let k = 0; k < nd; k++) { const d = DIRS[k]; c.setViewOffset(W0, H0, -d[0] * px, d[1] * px, W0, H0); r0(s, c); } }
     finally { c.clearViewOffset(); s.overrideMaterial = null; for (const o of hid) o.visible = true; }
     R.clearDepth(); try { r0(s, c); } finally { R.autoClear = ac; }
   }
