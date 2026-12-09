@@ -84,19 +84,24 @@ snap emu_menu
 # a tap on the first map card area (landscape 2400x1080 pixel_6) starts a match
 STEP=tap; anr_wait; A shell input tap 1200 540 || alive; sleep 6
 snap emu_tap
-STEP=back; anr_wait; back_press training
+STEP=back; anr_wait; back_press training; sleep 3
 snap emu_back
 keep_log   # the log so far survives if the device goes away during background/resume
 STEP=home; A shell input keyevent KEYCODE_HOME || alive; sleep 3
 STEP=resume; A shell am start -n $PKG/.MainActivity || alive; sleep 4
 anr_wait
 snap emu_resume
-# Back once more inside the first match (it starts after the training, about 35 s after ready on this emulator):
-# the pause menu opens, a second Back closes it
-STEP=match; for _ in $(seq 1 25); do grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && break; sleep 2; done
+# Back inside the first match. Our first Back paused the training and that pause stays over Home and back (run 18), so
+# Back closes it, the training's Skip button (top centre) starts the first match, then Back opens the pause menu
+# there and a second Back closes it. The emulator draws about one frame a second (OpenGLRenderer "Davey" 1-1.5 s),
+# so screenshots wait a few seconds after a press; what each press did is read from the log, not the picture.
+last_back() { grep -o "fastrix-android\] back: [a-z ,]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //'; }
+STEP=unpause; [ "$(last_back)" = "pause menu" ] && back_press unpause
+STEP=skip; anr_wait; A shell input tap 1450 88 || alive
+STEP=match; for _ in $(seq 1 30); do grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && break; sleep 2; done
 grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && INM=1 || INM=0
-echo "first match started=$INM" | tee -a "$OUT/smoke.txt"; sleep 3
-STEP=back_match; anr_wait; back_press match
+echo "first match started=$INM" | tee -a "$OUT/smoke.txt"; sleep 6
+STEP=back_match; anr_wait; back_press match; sleep 3
 snap emu_back_match
 STEP=back_close; back_press close; sleep 1
 keep_log
