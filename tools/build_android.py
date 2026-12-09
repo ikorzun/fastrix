@@ -85,7 +85,7 @@ try {
 # Names the Android hook and the Back key (android_bridge.js closeTop) use in the game, besides build.py's own list:
 # the build stops if one is gone, so a renamed screen is looked at before Back starts minimising the app there.
 ANDROID_NAMES = ('function rwTap', 'function rwCollect', 'rwState', 'function resumeGame', 'pmMode', 'pvCur',
-                 'function renderSettings', "chOpenEl.id = 'chOpen'", 'id="rwd"', 'id="resMenu"', "back.id = 'lobBack'")
+                 'function renderSettings', "chOpenEl.id = 'chOpen'", 'id="rwd"', 'id="resMenu"', "back.id = 'lobBack'", 'id="lobby"')
 # The game fetches its sounds from assets/ only with perf/extsfx; without it --ext-assets would leave the game silent
 # (review thread 7.12: both markers must be there, the same check as the Playgama release script)
 EXTSFX_MARKS = ('/*FX_EXTSFX*/', 'fxlSfxExt = true; fetch(SFX_SRC[k])')

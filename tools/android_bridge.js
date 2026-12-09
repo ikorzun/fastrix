@@ -143,7 +143,12 @@
   // results screen it is the «Menu» button (no ad on that path). The rewards screen after it takes the rewards and goes
   // to the lobby (window.__fxA.rewards, no ad either); a chest being opened moves one step per press, its last page's
   // «Claim» closes it. The highest layer goes first (z-index of the control and its parents, then the later one in the
-  // page). Only the lobby's main screen, with nothing open, sends the app to the background.
+  // page). Only the lobby's main screen, with nothing open, sends the app to the background (lobbyShown).
+  function lobbyShown() {
+    var l = document.getElementById('lobby');
+    if (!l || l.closest('[hidden]') || !l.getClientRects().length) return false;
+    return getComputedStyle(l).visibility !== 'hidden';
+  }
   function closeTop() {
     var V = function (e) { if (!e || !e.getClientRects().length || e.closest('[hidden]')) return false;
       var s = getComputedStyle(e); return s.visibility !== 'hidden' && s.pointerEvents !== 'none'; };
@@ -168,6 +173,10 @@
       if (A && (A.live() || A.paused())) { log('back: ignored, match state'); return; }
       var shut = ''; try { shut = closeTop(); } catch (e) {}
       if (shut) { log('back: ' + shut); return; }
+      // nothing to close: only the lobby's main screen (or the loading screen before it) sends the app to the background.
+      // Any other screen keeps the app open: the results while their buttons still fade in (v181: 1.5-2.5 s with no
+      // clickable control), a loading stage between matches, a screen this code does not know yet.
+      if (ready && !lobbyShown()) { log('back: ignored, nothing to close'); return; }
       log('back: minimize');
       call(function () { App.minimizeApp(); });                          // the lobby's main screen: the app goes to the background
     }); });
