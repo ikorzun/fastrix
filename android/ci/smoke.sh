@@ -52,7 +52,7 @@ back_press() {
     [ "${n1:-0}" -gt "${n0:-0}" ] && break
     BACKLOST=$((BACKLOST + 1)); echo "back $1: press $try did not reach the app" | tee -a "$OUT/smoke.txt"
   done
-  js=$(grep -o "fastrix-android\] back: [a-z ,]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //')
+  js=$(grep -o "fastrix-android\] back: [A-Za-z0-9 ,._-]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //')
   echo "back $1: delivered=$(( ${n1:-0} - ${n0:-0} )) game=${js:-none}" | tee -a "$OUT/smoke.txt"; sleep 1; }
 touch /tmp/fx_smoke_t0
 # host memory and the heaviest processes every 3 s (the emulator's qemu process among them)
@@ -95,7 +95,7 @@ snap emu_resume
 # Back closes it, the training's Skip button (top centre) starts the first match, then Back opens the pause menu
 # there and a second Back closes it. The emulator draws about one frame a second (OpenGLRenderer "Davey" 1-1.5 s),
 # so screenshots wait a few seconds after a press; what each press did is read from the log, not the picture.
-last_back() { grep -o "fastrix-android\] back: [a-z ,]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //'; }
+last_back() { grep -o "fastrix-android\] back: [A-Za-z0-9 ,._-]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //'; }
 STEP=unpause; [ "$(last_back)" = "pause menu" ] && back_press unpause
 STEP=skip; anr_wait; A shell input tap 1450 88 || alive
 STEP=match; for _ in $(seq 1 30); do grep -q "match1_started" "$OUT/logcat_stream.txt" 2>/dev/null && break; sleep 2; done

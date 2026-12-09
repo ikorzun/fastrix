@@ -42,7 +42,19 @@ window.__fxA = {
   live: function () { try { return !!playing && matchOver <= 0 && !pauseOpen; } catch (e) { return false; } },
   paused: function () { try { return !!pauseOpen && matchOver <= 0; } catch (e) { return false; } },
   // back in the pause menu: its main page resumes the match, a sub-page (settings…) stays for its own back arrow
-  resume: function () { try { if (pauseOpen && pmMode === 'pause' && pvCur === 'main') { resumeGame(); return true; } } catch (e) {} return false; }
+  resume: function () { try { if (pauseOpen && pmMode === 'pause' && pvCur === 'main') { resumeGame(); return true; } } catch (e) {} return false; },
+  // back on the rewards screen after a match: take the rewards and go to the lobby, the way the results screen's «Menu»
+  // does (no ad, no new match), also when «Play again» led here. Cards still coming in are shown at once first, as a tap
+  // on that screen does. While the rewards fly to the wallet (1.5 s) the screen is already leaving: 'wait'.
+  rewards: function () {
+    try {
+      if (!rw.open) return '';
+      if (rw.stage === 0) rwTap();
+      if (rw.stage !== 1) return 'wait';
+      if (rwState) rwState.after = 'menu';
+      rwCollect(); return 'to lobby';
+    } catch (e) { return ''; }
+  }
 };
 // Rewarded-ad hook (LEAK RULE): the game's auto-claim (ui patch87y acWrapAd) wraps the page-wide window.__fxRewarded
 // once per page, from inside the arena that first shows a reward. After an in-place map switch that wrapper kept the
@@ -70,6 +82,10 @@ try {
   };
 } catch (e) {}
 '''
+# Names the Android hook and the Back key (android_bridge.js closeTop) use in the game, besides build.py's own list:
+# the build stops if one is gone, so a renamed screen is looked at before Back starts minimising the app there.
+ANDROID_NAMES = ('function rwTap', 'function rwCollect', 'rwState', 'function resumeGame', 'pmMode', 'pvCur',
+                 'function renderSettings', "chOpenEl.id = 'chOpen'", 'id="rwd"', 'id="resMenu"', "back.id = 'lobBack'")
 # The game fetches its sounds from assets/ only with perf/extsfx; without it --ext-assets would leave the game silent
 # (review thread 7.12: both markers must be there, the same check as the Playgama release script)
 EXTSFX_MARKS = ('/*FX_EXTSFX*/', 'fxlSfxExt = true; fetch(SFX_SRC[k])')
@@ -141,6 +157,9 @@ def main():
 
         if page.count(HOOK_MARK) != 1:
             sys.exit('android: build.py hook block not found exactly once')
+        gone = [n for n in ANDROID_NAMES if n not in page]
+        if gone:
+            sys.exit('android: names the Back key hooks need are gone from the game: %s' % ', '.join(gone))
         page = page.replace(HOOK_MARK, ANDROID_HOOK + HOOK_MARK)
         if page.count(PG_CDN_TAG) != 1:
             sys.exit('android: Playgama CDN script tag not found exactly once')

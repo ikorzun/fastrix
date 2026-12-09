@@ -10,7 +10,8 @@
  *    next match is set up (bridge_boot __fxAdGate), plus the rewarded buttons. Never during a match, never over results.
  *    Google's consent form (UMP) comes first where the law asks for it. Test ad units until the AdMob account exists.
  *  - Pause and sound follow the app: in the background the match pauses and the sound stops.
- *  - Back button: in a match it opens the pause menu, in the menus it sends the app to the background.
+ *  - Back button: in a match it opens the pause menu (a second press resumes), in the menus it closes what is on top
+ *    (closeTop), and only on the lobby's main screen it sends the app to the background.
  *  - Online: Playgama Bridge SaaS rooms (the same rooms as the Playgama build) through the local Bridge copy; where it
  *    is not available mp_patch plays the usual match.
  *  - Analytics: the game's events stay in a small ring in the page (window.__fxAnLog) until an analytics account exists.
@@ -137,17 +138,38 @@
   }
 
   // ---------- app life: pause, sound, back button ----------
+  // Back in the menus closes whatever is on top, the way its own close or Back button does: a popup (legendary, quests,
+  // shop, wheel...), the gun card, the Hero or News screen, the Arsenal or Settings view, the loadout picker; on the
+  // results screen it is the «Menu» button (no ad on that path). The rewards screen after it takes the rewards and goes
+  // to the lobby (window.__fxA.rewards, no ad either); a chest being opened moves one step per press, its last page's
+  // «Claim» closes it. The highest layer goes first (z-index of the control and its parents, then the later one in the
+  // page). Only the lobby's main screen, with nothing open, sends the app to the background.
+  function closeTop() {
+    var V = function (e) { if (!e || !e.getClientRects().length || e.closest('[hidden]')) return false;
+      var s = getComputedStyle(e); return s.visibility !== 'hidden' && s.pointerEvents !== 'none'; };
+    var zOf = function (e) { var z = 0; for (var n = e; n && n !== document.body; n = n.parentElement) { var v = parseInt(getComputedStyle(n).zIndex, 10); if (!isNaN(v) && v > z) z = v; } return z; };
+    var c = [].slice.call(document.querySelectorAll('[data-a="close"], .mpop .shade, .hBk, .nBk, #loPick .lx, #lobBack, #resMenu, #rwd, #chOpen')).filter(V);
+    if (!c.length) return '';
+    var best = c[0], bz = zOf(best);
+    for (var i = 1; i < c.length; i++) { var z = zOf(c[i]); if (z >= bz) { best = c[i]; bz = z; } }
+    if (best.id === 'chOpen') { var tk = best.querySelector('[data-a="take"]'); if (V(tk)) { tk.click(); return 'chest claimed'; } best.click(); return 'chest next'; }
+    if (best.id === 'rwd') { var A = window.__fxA, r = A && A.rewards ? A.rewards() : ''; return 'rewards ' + (r || 'none'); }
+    var host = best.closest('[id]'); best.click();
+    return 'close ' + ((host && host.id) || String(best.className) || 'control');
+  }
   if (App) {
     call(function () { App.addListener('appStateChange', function (s) { var a = !!(s && s.isActive); if (a === active) return; active = a; log(a ? 'foreground' : 'background'); pauseState(); }); });
     // every press says in the log what it did: the emulator smoke test reads it to tell a lost key from a handled one
     call(function () { App.addListener('backButton', function () {
-      if (adShowing) { log('back: ignored, ad on screen'); return; }
+      if (adShowing || adBusy) { log('back: ignored, ad ' + (adShowing ? 'on screen' : 'loading')); return; }
       var A = window.__fxA, fx = window.__fx;
       if (A && A.paused()) { A.resume(); log('back: resume'); return; }                       // pause menu: back to the match
       if (A && A.live() && fx && fx.pause) { fx.pause('back'); window.__fxHostMenu = false; log('back: pause menu'); return; }   // match: pause menu, it stays open
       if (A && (A.live() || A.paused())) { log('back: ignored, match state'); return; }
+      var shut = ''; try { shut = closeTop(); } catch (e) {}
+      if (shut) { log('back: ' + shut); return; }
       log('back: minimize');
-      call(function () { App.minimizeApp(); });                          // menus: the app goes to the background
+      call(function () { App.minimizeApp(); });                          // the lobby's main screen: the app goes to the background
     }); });
   }
   document.addEventListener('visibilitychange', function () { var a = !document.hidden; if (a === active || App) return; active = a; pauseState(); });
