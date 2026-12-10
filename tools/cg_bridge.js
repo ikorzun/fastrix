@@ -11,6 +11,7 @@
  *    While an ad plays the game is paused and silent (adStarted), and comes back on adFinished / adError.
  *  - The site's muteAudio setting mutes the game.
  *  - Saves through the Data module (the player's CrazyGames account), localStorage if the module is off.
+ *  - Online (only with build.py --mp-url): bridge.multiplayer over our own room relay, rooms reported to CrazyGames.
  */
 (function () {
   'use strict';
@@ -105,6 +106,105 @@
 
   function within(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
 
+  // ----- online: our own room relay (tools/cg_mp), the same room surface tools/mp_patch.js uses on Playgama -----
+  // On only when the build names a relay (build.py --mp-url). CrazyGames' Play with Friends: the room goes to the
+  // SDK (updateRoom / leftRoom), an invite or a friend's join lands in that room on the same arena, and
+  // Instant Multiplayer starts straight in a new private room.
+  var MP_URL = String(window.__FX_MP_URL || '').replace(/\/+$/, '');
+  EVENT_NAME.MULTIPLAYER_STATE_CHANGED = 'multiplayer_state_changed';
+  EVENT_NAME.MULTIPLAYER_MESSAGE_RECEIVED = 'multiplayer_message_received';
+  EVENT_NAME.MULTIPLAYER_PLAYER_JOINED = 'multiplayer_player_joined';
+  EVENT_NAME.MULTIPLAYER_PLAYER_LEFT = 'multiplayer_player_left';
+  EVENT_NAME.MULTIPLAYER_ROOM_LEFT = 'multiplayer_room_left';
+  var ws = null, mpMax = 8, mpMap = null, wantRoom = null;   // wantRoom {room, map}: from an invite, a friend's join or Instant Multiplayer
+  function rid(n) { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  function cgRoom() {
+    if (!sdk || !mp.roomId) return;
+    var open = mp.players.length + 1 < mpMax;
+    call(function () { sdk.game.updateRoom({ roomId: mp.roomId, isJoinable: open, inviteParams: { room: mp.roomId, map: mpMap || '' } }); });
+    log('room ' + mp.roomId + ' ' + (mp.players.length + 1) + '/' + mpMax + (open ? ' open' : ' full'));
+  }
+  function cgLeft() { if (sdk) { call(function () { sdk.game.leftRoom(); }); log('room left'); } }
+  function wsBase() { return MP_URL.replace(/^http/, 'ws'); }
+  function connect(room, max) {
+    mpMax = max;
+    return new Promise(function (ok, no) {
+      var done = false, s;
+      try { s = new WebSocket(wsBase() + '/room/' + room + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
+      catch (e) { no(e); return; }
+      ws = s;
+      var t = setTimeout(function () { if (!done) { done = true; try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 8000);
+      emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connecting');
+      s.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (s !== ws) return;
+        if (m.t === 'joined') {
+          done = true; clearTimeout(t);
+          mp.roomId = m.room; mp.playerId = m.id; mp.isHost = m.host === m.id; mp.players = m.players || [];
+          emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connected'); cgRoom(); ok(m.room);
+        } else if (m.t === 'msg') emit(EVENT_NAME.MULTIPLAYER_MESSAGE_RECEIVED, { type: m.type, data: m.data, from: m.from });
+        else if (m.t === 'pj') { mp.players.push({ id: m.id, name: m.name }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_JOINED, { id: m.id, name: m.name }); cgRoom(); }
+        else if (m.t === 'pl') { mp.players = mp.players.filter(function (p) { return p.id !== m.id; }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_LEFT, { id: m.id }); cgRoom(); }
+        else if (m.t === 'host') mp.isHost = m.id === mp.playerId;
+        else if (m.t === 'err' && !done) { done = true; clearTimeout(t); no(new Error(m.code || 'error')); }
+      };
+      s.onclose = function () {
+        if (!done) { done = true; clearTimeout(t); no(new Error('closed')); }
+        if (s !== ws) return;
+        ws = null;
+        if (mp.roomId) { mp.roomId = null; mp.playerId = null; mp.isHost = false; mp.players = []; cgLeft(); emit(EVENT_NAME.MULTIPLAYER_ROOM_LEFT, null); }
+        emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'disconnected');
+      };
+    });
+  }
+  function stableKey(f) { try { return JSON.stringify(Object.keys(f || {}).sort().map(function (k) { return [k, f[k]]; })); } catch (e) { return ''; } }
+  var mp = {
+    get isSupported() { return !!MP_URL; },
+    roomId: null, playerId: null, isHost: false, players: [],
+    on: on, off: off,
+    joinOrCreateRoom: function (o) {
+      o = o || {}; var max = o.maxPlayers || 8, f = o.filter || {};
+      mpMap = f.map || null;
+      if (ws) mp.leaveRoom();
+      // a friend's room on this arena wins over matchmaking
+      if (wantRoom && (!wantRoom.map || wantRoom.map === mpMap)) { var w = wantRoom; wantRoom = null; return connect(w.room, max); }
+      return fetch(MP_URL + '/match', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: stableKey(f), max: max }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.room) throw new Error('no room'); return connect(j.room, max); });
+    },
+    joinRoom: function (id, o) { if (ws) mp.leaveRoom(); return connect(id, (o && o.maxPlayers) || 8); },
+    send: function (type, data, o) { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'msg', type: type, data: data, to: o && o.to })); } catch (e) {} },
+    leaveRoom: function () { var s = ws; ws = null; try { if (s) s.close(); } catch (e) {} if (mp.roomId) { mp.roomId = null; mp.playerId = null; mp.isHost = false; mp.players = []; cgLeft(); emit(EVENT_NAME.MULTIPLAYER_ROOM_LEFT, null); } }
+  };
+  // Starting a match on a given arena from outside the menu: its card, then the Play / Fight button that follows.
+  function playMap(map) {
+    var t0 = Date.now();
+    (function step() {
+      if (Date.now() - t0 > 10000) return;
+      try { if (window.__fx && window.__fx.live && window.__fx.live()) return; } catch (e) {}
+      var card = map && document.querySelector('.map[data-m="' + map + '"]');
+      if (card && card.getClientRects().length) card.click();
+      var bs = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return b.getClientRects().length && /^(play|fight|go)\b/i.test((b.textContent || '').trim()); });
+      if (bs.length) bs[bs.length - 1].click();
+      setTimeout(step, 700);
+    })();
+  }
+  function wantFriend(p, from) {
+    if (!MP_URL || !p || !p.room) return;
+    wantRoom = { room: String(p.room), map: p.map || null }; log('join ' + from + ' ' + wantRoom.room + ' ' + (wantRoom.map || ''));
+    if (ready) playMap(wantRoom.map); else whenReady = function () { playMap(wantRoom && wantRoom.map); };
+  }
+  var whenReady = null;
+  function cgMultiplayerInit() {
+    if (!sdk || !MP_URL) return;
+    call(function () { sdk.game.addJoinRoomListener(function (p) { wantFriend(p, 'listener'); }); });
+    var inv = call(function () { return sdk.game.inviteParams; });
+    if (inv && inv.room) wantFriend(inv, 'invite');
+    else if (call(function () { return sdk.game.isInstantMultiplayer; })) wantFriend({ room: 'p-' + rid(10), map: 'arena' }, 'instant');
+    // CrazyGames usernames in the room so friends recognise each other
+    var gu = call(function () { return sdk.user.getUser(); });
+    if (gu) Promise.resolve(gu).then(function (u) { if (u && u.username) { window.__fxNetName = String(u.username).slice(0, 20); log('name ' + window.__fxNetName); } }).catch(function () {});
+  }
+
   window.bridge = {
     EVENT_NAME: EVENT_NAME,
     initialize: function () {
@@ -122,6 +222,7 @@
         muted = !!call(function () { return sdk.game.settings.muteAudio; });
         call(function () { sdk.game.addSettingsChangeListener(function (s) { muted = !!(s && s.muteAudio); sound(); }); });
         store = pickStore();
+        cgMultiplayerInit();
       }).catch(function (e) {
         sdk = null; adsOn = false; log('no sdk: ' + (e && e.message));
         store = call(function () { return window.localStorage; }) || null;
@@ -135,7 +236,7 @@
       get isPaused() { return adShowing; },
       on: on, off: off,
       sendMessage: function (m) {
-        if (m === 'game_ready') { ready = true; if (sdk) { log('loadingStop'); call(function () { sdk.game.loadingStop(); }); } }
+        if (m === 'game_ready') { ready = true; if (sdk) { log('loadingStop'); call(function () { sdk.game.loadingStop(); }); } if (whenReady) { var w = whenReady; whenReady = null; setTimeout(w, 300); } }
         setTimeout(syncPlay, 0);
         return Promise.resolve();
       }
@@ -167,6 +268,7 @@
     },
     // the game's own analytics events stay in the page: nothing is sent anywhere from this build
     analytics: { send: function () {} },
+    multiplayer: mp,
     // CrazyGames' "happy moment" (a match won); the hook in build.py calls it, the SDK limits how often it shows
     happytime: function () { if (sdk) { log('happytime'); call(function () { sdk.game.happytime(); }); } }
   };

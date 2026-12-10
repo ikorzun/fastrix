@@ -22,7 +22,7 @@ no external resources) and checks the result; it never edits game code.
   - reports anything still loaded from the network and other known blockers
   - writes out_dir/ and out_dir.zip (index.html at the archive root)
 """
-import subprocess, os, re, shutil, sys, zipfile
+import json, subprocess, os, re, shutil, sys, zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(HERE, 'vendor')
@@ -37,6 +37,7 @@ CG_SDK = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
 CG_JS = os.path.join(HERE, 'tools', 'cg_bridge.js')
 CG_TITLE = 'Fastrix: FPS Arena Shooter'   # no "Online": the CrazyGames build plays offline (tools/cg_bridge.js)
 TARGET = 'playgama'   # or 'crazygames' (--crazygames)
+MP_URL = ''           # --mp-url=https://... : the CrazyGames build's room relay (tools/cg_mp); empty = offline
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 GAME_VER = 'dev'
 # Names the hooks rely on in the main game script; the build stops if one is gone.
@@ -180,6 +181,8 @@ def inject_bridge(html):
     boot = open(BOOT_JS, encoding='utf-8').read().replace('__FX_VER__', GAME_VER)
     if TARGET == 'crazygames':
         cg = open(CG_JS, encoding='utf-8').read()
+        if MP_URL:   # online through our own room relay (tools/cg_mp), the only other host this build talks to
+            cg = 'window.__FX_MP_URL = %s;\n' % json.dumps(MP_URL) + cg
         head = '<script src="%s"></script>\n<script>%s</script>\n<script>%s</script>\n' % (CG_SDK, cg, boot)
     else:
         head = '<script src="%s"></script>\n<script>%s</script>\n' % (BRIDGE_CDN, boot)
@@ -197,11 +200,14 @@ def main():
         sys.exit(__doc__)
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     use_bridge = '--no-bridge' not in sys.argv
-    global TARGET
+    global TARGET, MP_URL
     if '--crazygames' in sys.argv:
         if not use_bridge:
             sys.exit('--crazygames and --no-bridge do not go together')
         TARGET = 'crazygames'
+        MP_URL = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--mp-url=')), '')
+        if MP_URL and not re.match(r'^https://[a-z0-9.-]+(/[A-Za-z0-9._/-]*)?$', MP_URL) and not re.match(r'^http://127\.0\.0\.1:[0-9]+$', MP_URL):
+            sys.exit('--mp-url must be an https address (or http://127.0.0.1:port for tests)')
     src = args[0]
     global GAME_VER   # telemetry game_version: arena version from the file name + tools commit, e.g. v80+e6ab95a
     mv = re.search(r'_v(\d+[a-z]?)\.html$', os.path.basename(src))
