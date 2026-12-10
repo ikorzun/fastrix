@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v184+7d2f631', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v185+7d2f631', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v184+7d2f631' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v185+7d2f631' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -253,7 +253,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v184+7d2f631' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v185+7d2f631' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -375,7 +375,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v184+7d2f631'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v185+7d2f631'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -30082,15 +30082,15 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
 /*FX_ZFR*/ (function () {
   var OFF = false; try { OFF = /[?&]nozfr\b/.test(location.search); } catch (e) {}
   var Z = { on: !OFF, runs: 0, local: 0, ms: 0, msMax: 0, tc: 0, tp: 0, tri: 0, pairs: 0, tris: 0, kids: 0, moff: 0, err: null, sig: -1, prev: -2, looks: 0, drops: 0, n: 0, tick: 0, tickMs: 0, every: 2000,
-    kidL: [], moffL: [], srcs: [], cov: new Map(), mats: new Map(), movers: new WeakSet(), snap: new WeakMap(), known: new WeakSet(), wb: new WeakMap() };
+    kidL: [], moffL: [], orig: new Map(), mlev: new Map(), srcs: [], cov: new Map(), mats: new Map(), movers: new WeakSet(), snap: new WeakMap(), known: new WeakSet(), wb: new WeakMap() };
   window.__fxZfr = function () { return { on: Z.on, runs: Z.runs, local: Z.local, ms: Math.round(Z.ms), msMax: Math.round(Z.msMax), tc: Math.round(Z.tc), tp: Math.round(Z.tp), tri: Z.tri, pairs: Z.pairs, tris: Z.tris,
-    kids: Z.kids, moff: Z.moff, mats: Z.mats.size, cand: Z.n, drops: Z.drops, ticks: Z.tick, tickMs: Math.round(Z.tickMs * 10) / 10, err: Z.err }; };
+    kids: Z.kids, moff: Z.moff, mlev: Z.mlev.size, mats: Z.mats.size, cand: Z.n, drops: Z.drops, ticks: Z.tick, tickMs: Math.round(Z.tickMs * 10) / 10, err: Z.err }; };
   window.__fxZfr.Z = Z;
   function dropKid(kd) { if (kd.parent) kd.parent.remove(kd); kd.geometry.dispose(); }
   function undo() {
     for (var i = 0; i < Z.kidL.length; i++) dropKid(Z.kidL[i]);
     for (var j = 0; j < Z.moffL.length; j++) { var r = Z.moffL[j]; r.m.polygonOffset = r.po; r.m.polygonOffsetFactor = r.f; r.m.polygonOffsetUnits = r.u; }
-    Z.kidL.length = 0; Z.moffL.length = 0; Z.srcs.length = 0; Z.cov.clear(); Z.kids = 0; Z.moff = 0; Z.tris = 0;
+    Z.orig.clear(); Z.mlev.clear(); Z.kidL.length = 0; Z.moffL.length = 0; Z.srcs.length = 0; Z.cov.clear(); Z.kids = 0; Z.moff = 0; Z.tris = 0;
   }
   try { var k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { undo(); Z.mats.forEach(function (c) { try { c.dispose(); } catch (e) {} }); Z.mats.clear(); delete window.__fxZfr; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
   if (OFF) return;
@@ -30136,10 +30136,13 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
     else b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     Z.wb.set(o, b); return b;
   }
+  function baseOff(m) { var r = Z.orig.get(m); return r || { po: m.polygonOffset, f: m.polygonOffsetFactor, u: m.polygonOffsetUnits }; }
+  function setOff(m, lev) { if (!Z.orig.has(m)) { var r = { m: m, po: m.polygonOffset, f: m.polygonOffsetFactor, u: m.polygonOffsetUnits }; Z.orig.set(m, r); Z.moffL.push(r); }
+    var b = Z.orig.get(m); m.polygonOffset = true; m.polygonOffsetFactor = (b.po ? b.f : 0) - lev; m.polygonOffsetUnits = (b.po ? b.u : 0) - 4 * lev; Z.mlev.set(m, lev); }
   function offMat(m, lev) {
     var k = m.uuid + ':' + lev, c = Z.mats.get(k); if (c) return c;
     c = Object.create(m); c.uuid = THREE.MathUtils.generateUUID(); c._listeners = {};
-    c.polygonOffset = true; c.polygonOffsetFactor = (m.polygonOffset ? m.polygonOffsetFactor : 0) - lev; c.polygonOffsetUnits = (m.polygonOffset ? m.polygonOffsetUnits : 0) - 4 * lev;
+    var b = baseOff(m); c.polygonOffset = true; c.polygonOffsetFactor = (b.po ? b.f : 0) - lev; c.polygonOffsetUnits = (b.po ? b.u : 0) - 4 * lev;
     var zv = 0; Object.defineProperty(c, 'version', { configurable: true, get: function () { return m.version + zv; }, set: function (v) { zv = v - m.version; } });
     var f = function (sh, r) { return m.onBeforeCompile.call(this, sh, r); }; f.__fxl = 1; c.onBeforeCompile = f;
     c.customProgramCacheKey = function () { return String(m.customProgramCacheKey.call(m)).replace(/\|fxk[^|]*$/, ''); };
@@ -30168,7 +30171,7 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
         if (!m0 || m0.visible === false || m0.colorWrite === false || (m0.transparent && m0.opacity < 0.05)) { sids.push(-1); continue; }
         sids.push(S.length);
         S.push({ o: o, m: m0, mi: groups[gi].materialIndex || 0, inst: !!o.isInstancedMesh, look: m0.type + '|' + (m0.map ? (m0.map.source ? m0.map.source.uuid : m0.map.uuid) : ''), tex: !!m0.map, tr: !!m0.transparent, ov: !!m0.transparent && m0.depthWrite === false,
-          po: m0.polygonOffset ? m0.polygonOffsetFactor + ',' + m0.polygonOffsetUnits : '', ds: m0.side === THREE.DoubleSide, size: 0, f: !FB || focus.has(o) }); }
+          po: (function (b) { return b.po ? b.f + ',' + b.u : ''; })(baseOff(m0)), ml: Z.mlev.get(m0) || 0, ds: m0.side === THREE.DoubleSide, size: 0, f: !FB || focus.has(o) }); }
       for (var q = 0; q < ni; q++) {
         M.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(q, IM); M.multiply(IM); }
         if (near) { if (!g.boundingBox) g.computeBoundingBox(); if (!_b.copy(g.boundingBox).applyMatrix4(M).intersectsBox(FB)) continue;
@@ -30188,7 +30191,7 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
             var low = Math.max(A.y, B.y, C.y) < 0.3;
             var cr = ir, cg = ig, cb = ib; if (vc) { cr *= (col.getX(i0) + col.getX(i1) + col.getX(i2)) / 3; cg *= (col.getY(i0) + col.getY(i1) + col.getY(i2)) / 3; cb *= (col.getZ(i0) + col.getZ(i1) + col.getZ(i2)) / 3; }
             if (mc) { cr *= mc.r; cg *= mc.g; cb *= mc.b; }
-            var lv0 = cv ? cv.get(t + ':' + q) || 0 : 0;
+            var lv0 = Math.max(cv ? cv.get(t + ':' + q) || 0 : 0, src.ml);
             for (var side = 0; side < (src.ds ? 2 : 1) && n < N; side++) {
               var sg = side ? -1 : 1; if (low && Nv.y * sg < -0.7) continue;
               V[n * 9] = A.x; V[n * 9 + 1] = A.y; V[n * 9 + 2] = A.z; V[n * 9 + 3] = B.x; V[n * 9 + 4] = B.y; V[n * 9 + 5] = B.z; V[n * 9 + 6] = C.x; V[n * 9 + 7] = C.y; V[n * 9 + 8] = C.z;
@@ -30251,8 +30254,18 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
     for (var pass = 0; pass < 4; pass++) for (k = 0; k < PA.length; k++) { var w2 = WIN[k];
       if (S[SR[w2]].tr) { TM.add(S[SR[w2]].m); continue; }
       var want = Math.min(4, LV[LOS[k]] + 1); if (LV[w2] < want) LV[w2] = want; }
+    var MLV = new Map();
+    if (!FB) { var bad = new Set(), lvOf = new Map(), inL = new Set(list);
+      for (k = 0; k < PA.length; k++) bad.add(S[SR[LOS[k]]].m);
+      for (i = 0; i < n; i++) { if (LV[i] <= L0[i]) continue; var s2 = S[SR[i]], m2 = s2.m; if (s2.tr || m2.polygonOffset || bad.has(m2)) continue;
+        var pl = lvOf.get(m2); if (pl === undefined) lvOf.set(m2, LV[i]); else if (pl !== LV[i]) bad.add(m2); }
+      if (lvOf.size) scene.traverse(function (o) { if (!o.isMesh || (o.userData && o.userData.zfr) || (o.name && o.name.indexOf('fxMerged') === 0)) return;
+        var ms1 = Array.isArray(o.material) ? o.material : [o.material]; for (var j = 0; j < ms1.length; j++) if (lvOf.has(ms1[j]) && (ms1.length > 1 || !inL.has(o))) bad.add(ms1[j]); });
+      lvOf.forEach(function (lv, m3) { if (!bad.has(m3)) MLV.set(m3, lv); });
+      MLV.forEach(function (lv, m3) { setOff(m3, lv); }); }
     var per = new Map(), made = 0;
     for (i = 0; i < n; i++) { if (LV[i] <= L0[i]) continue; var sr = S[SR[i]];
+      if (MLV.has(sr.m)) { var cm = Z.cov.get(sr.o); if (!cm) Z.cov.set(sr.o, cm = new Map()); var ck2 = TI[i] + ':' + QI[i]; if ((cm.get(ck2) || 0) < LV[i]) cm.set(ck2, LV[i]); continue; }
       var rec = per.get(sr.o); if (!rec) per.set(sr.o, rec = new Map()); var kk = sr.m.uuid + ':' + LV[i]; var it0 = rec.get(kk);
       if (!it0) rec.set(kk, it0 = { m: sr.m, mi: sr.mi, lev: LV[i], t: new Set(), q: new Set() }); it0.t.add(TI[i]); it0.q.add(QI[i]); }
     per.forEach(function (rec, o) {
@@ -30279,8 +30292,7 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
       var sr0 = null; for (var r = 0; r < Z.srcs.length; r++) if (Z.srcs[r].o === o) { sr0 = Z.srcs[r]; break; }
       if (sr0) sr0.kids = sr0.kids.concat(kids); else Z.srcs.push({ o: o, g: g, v: ver(o), kids: kids });
     });
-    TM.forEach(function (m) { if (m.polygonOffset) return; Z.moffL.push({ m: m, po: m.polygonOffset, f: m.polygonOffsetFactor, u: m.polygonOffsetUnits });
-      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; });
+    TM.forEach(function (m) { if (m.polygonOffset) return; setOff(m, 1); });
     for (i = 0; i < list.length; i++) if (!FB || focus.has(list[i])) Z.known.add(list[i]);
     var ms = performance.now() - t0;
     if (FB) Z.local++; else Z.runs++;
@@ -30292,7 +30304,7 @@ try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) 
   function inMatch() { try { return !!playing; } catch (e) { return false; } }
   function tick() {
     for (var r = Z.srcs.length - 1; r >= 0; r--) { var sr = Z.srcs[r], inSc = false; for (var q = sr.o; q; q = q.parent) if (q === scene) { inSc = true; break; }
-      if (inSc && sr.o.geometry === sr.g && ver(sr.o) === sr.v) continue;
+      if (inSc && sr.o.geometry === sr.g && ver(sr.o) === sr.v && !Z.movers.has(sr.o)) continue;
       Z.movers.add(sr.o); Z.cov.delete(sr.o); for (var j = 0; j < sr.kids.length; j++) { var kd = sr.kids[j]; dropKid(kd); var x = Z.kidL.indexOf(kd); if (x >= 0) Z.kidL.splice(x, 1); }
       Z.srcs.splice(r, 1); Z.kids = Z.kidL.length; Z.drops++; }
     var list = cands(), keep = [];
@@ -36243,6 +36255,7 @@ var LR_CFG = {
   heavy: 200, still: 2,
   rich: 10, hunters: 3,
   botMin: 60, botMax: 3,
+  wait: 2.6,
   grow: [0.3, 0.9],
   gemRate: 0.004,
   taker: 10,
@@ -36256,8 +36269,8 @@ var LR_CFG = {
 } catch (e) {} })();
 var LR = { on: false, bag: { c: 0, g: 0 }, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, m0: -1, lastT: -1,
   still: 0, ringT: 0, richT: 0, rich: null, taker: null, close: false, hudK: '', posT: 0, el: 0, log: [], n: 0, picks: 0, takes: 0 };
-LR.page = (function () { try { return window.__fxLoot === true || window.__fxLootPage === true || /\/loot\//.test(location.pathname) || /[?&]loot=1\b/.test(location.search); } catch (e) { return false; } })();
-if (LR.page) try { window.__fxLootPage = true; } catch (e) {}
+LR.page = (function () { try { return window.__fxLoot === true || document.documentElement.dataset.fxLootPage === '1' || /\/loot\//.test(location.pathname) || /[?&]loot=1\b/.test(location.search); } catch (e) { return false; } })();
+if (LR.page) try { document.documentElement.dataset.fxLootPage = '1'; } catch (e) {}
 function lrEn() { return !!(window.__i18n && window.__i18n.lang === 'en'); }
 function lrT(ru, en) { return lrEn() ? en : ru; }
 function lrN(v) { return Math.round(v).toLocaleString(lrEn() ? 'en-US' : 'ru-RU'); }
@@ -36265,17 +36278,17 @@ function lrNet() { try { return document.body.classList.contains('fxNetOn'); } c
 function lrOpen() { try { return LR.page || (prog.lvl || 1) >= LR_CFG.lvl; } catch (e) { return LR.page; } }
 function lrBase() {
   try {
-    if (lrNet() || !lrOpen() || !lrPads().length) return false;
     if (!(typeof MD === 'object' && MD && MD.mode === 'loot')) return false;
+    if (lrNet() || !lrOpen() || !lrPads().length) return false;
     if (window.__fxTr && window.__fxTr.on) return false;
     return true;
   } catch (e) { return false; }
 }
 function lrOn() {
   try {
+    if (!(typeof MD === 'object' && MD && MD.cur === 'loot')) return false;
     if (lrNet() || !meF || !lrOpen() || !lrPads().length) return false;
     if (typeof mdTdm === 'function' && mdTdm()) return false;
-    if (!(typeof MD === 'object' && MD && MD.cur === 'loot')) return false;
     if (typeof LD === 'object' && LD && LD.act) return false;
     if (typeof EL === 'object' && EL && EL.act) return false;
     if (window.__fxTr && window.__fxTr.on) return false;
@@ -36382,6 +36395,7 @@ function lrPick(n) {
   return out;
 }
 function lrExitOpen(P) { for (const x of LR.exits) if (x.P === P && x.st === 'open') return true; return false; }
+function lrWaitPad(P, pos) { for (const x of LR.exits) if (x.P === P && x.st === 'warn') { for (const b of bots) if (b.pos === pos) return b.lrX === x; return false; } return false; }
 function lrOpenExits() { return LR.exits.filter(x => x.st === 'open'); }
 function lrExitAdd(P, wi, at, end) { const x = Object.assign({ P, wi, at, end, st: 'warn', n: 0 }, lrExitMesh(P)); x.mk = lrMarker(); LR.exits.push(x); return x; }
 function lrExitDel(x) { try { scene.remove(x.g); x.beam.material.dispose(); x.core.material.dispose(); x.ring.material.dispose(); x.disc.material.dispose(); } catch (e) {} if (x.mk) x.mk.remove(); for (const b of bots) if (b.lrX === x) b.lrX = null; }
@@ -36390,7 +36404,7 @@ function lrWindows(el) {
   for (let i = 0; i < W.length; i++) {
     const [at, end, n] = W[i];
     if (i > LR.wi && el >= at - LR_CFG.warn && el < Math.min(end, LR_CFG.dur)) {
-      LR.wi = i; for (const P of lrPick(n)) lrExitAdd(P, i, at, end);
+      LR.wi = i; for (const P of lrPick(n)) lrBotsToExit(lrExitAdd(P, i, at, end));
       try { sfx('tick', 0.8, 0.8); } catch (e) {}
       banner(n > 1 ? lrT('ДВА ВЫХОДА ОТКРОЮТСЯ ЧЕРЕЗ ' + LR_CFG.warn + ' С — ДО КОНЦА', 'TWO EXITS OPEN IN ' + LR_CFG.warn + ' S — TILL THE END') : lrT('ЗОЛОТОЙ ВЫХОД ЧЕРЕЗ ' + LR_CFG.warn + ' С', 'GOLD EXIT IN ' + LR_CFG.warn + ' S'), 'gold');
       lrLog('warn', { i, n });
@@ -36508,9 +36522,9 @@ function lrBotsTick(dt, now) {
     else b.lrSt = (b.lrSt || 0) + dt;
     if (b.lrSt > LR_CFG.still) { b.lrSt = LR_CFG.still - 1; b.spotT = Math.max(b.spotT || 0, 1); }
     if (b.lrX) {
-      const x = b.lrX; if (x.st !== 'open' || !LR.exits.includes(x)) { b.lrX = null; b.lrLift = 0; }
+      const x = b.lrX; if ((x.st !== 'open' && x.st !== 'warn') || !LR.exits.includes(x)) { b.lrX = null; b.lrLift = 0; }
       else { const d = Math.hypot(b.pos.x - x.P.x, b.pos.z - x.P.z);
-        if (d < 1.3 && Math.abs(b.pos.y - x.P.y) < 1) { b.lrLift = (b.lrLift || 0) + LR.mdt; if (b.lrLift >= LR_CFG.lift) lrBotOut(b, x); }
+        if (x.st === 'open' && d < 1.3 && Math.abs(b.pos.y - x.P.y) < 1) { b.lrLift = (b.lrLift || 0) + LR.mdt; if (b.lrLift >= LR_CFG.lift) lrBotOut(b, x); }
         else b.lrLift = 0; }
     }
     lrProgress(b, dt);
@@ -36548,6 +36562,14 @@ function lrAim(b, x, z, d) {
 function lrPull(b, sees, dist) {
   if (!LR.on || b.dead > 0) return null;
   const x = b.lrX;
+  if (x && x.st === 'warn') {
+    const d = Math.hypot(x.P.x - b.pos.x, x.P.z - b.pos.z), W = LR_CFG.wait;
+    if (d < W - 0.7) return [(b.pos.x - x.P.x) / (d || 1), (b.pos.z - x.P.z) / (d || 1), 2.4];
+    if (sees && dist < (d < W + 2 ? 16 : 10)) return null;
+    if (d < W + 0.4) return [0, 0, 0];
+    b.lrGo = d; const a = lrAim(b, x.P.x, x.P.z, d);
+    return [a[0], a[1], d < W + 3 ? 3.2 : 5.8];
+  }
   if (x && x.st === 'open') {
     const d = Math.hypot(x.P.x - b.pos.x, x.P.z - b.pos.z);
     if (sees && dist < 10 && d > 7) return null;
@@ -36568,7 +36590,7 @@ function lrPull(b, sees, dist) {
 function lrProgress(b, dt) {
   const t = b.lrX || b.lrD;
   if (!t || b.lrGo == null) { b.lrNP = 0; b.lrBest = null; b.lrGo = null; return; }
-  if (b.lrT !== t) { b.lrT = t; b.lrBest = b.lrGo; b.lrNP = 0; }
+  if (b.lrT !== t || b.lrBest == null) { b.lrT = t; b.lrBest = b.lrGo; b.lrNP = 0; }
   if (b.lrGo < b.lrBest - 0.5) { b.lrBest = b.lrGo; b.lrNP = 0; } else b.lrNP += dt;
   b.lrGo = null;
   if (b.lrNP > 5) { (b.lrNo || (b.lrNo = [])).push(t); if (b.lrX === t) { b.lrX = null; b.lrLift = 0; } else b.lrD = null; b.lrNP = 0; b.lrT = null; lrLog('giveup', { who: b.name }); try { pickGoal(b); } catch (e) {} }
@@ -36833,7 +36855,7 @@ function lrAgain(node) {
   const st = document.createElement('style'); st.id = 'lrCss'; st.textContent = CSS; document.head.appendChild(st);
 
   const up0 = update; update = function (dt) { const r = up0.apply(this, arguments); try { lrTick(dt); } catch (e) { console.error(e); } return r; };
-  const pa0 = padAt; padAt = function (pos, onGround) { const P = pa0.apply(this, arguments); if (P && LR.on && lrExitOpen(P)) return null; return P; };
+  const pa0 = padAt; padAt = function (pos, onGround) { const P = pa0.apply(this, arguments); if (P && LR.on && (lrExitOpen(P) || lrWaitPad(P, pos))) return null; return P; };
   const co0 = collect; collect = function (u) {
     if (!lrLive()) return co0.apply(this, arguments);
     const c0 = coins, g0 = gems, r = co0.apply(this, arguments), dc = coins - c0, dg = gems - g0;
@@ -36892,6 +36914,7 @@ function lrAgain(node) {
   const s3 = document.createElement('style'); s3.textContent = 'body.fxNetOn #mMode .mdSeg b[data-m="loot"]{display:none!important}'; document.head.appendChild(s3);
   try { if (typeof __mine !== 'undefined') __mine.push(s3); } catch (e) {}
   try { if (!LR.page && __fxMdKeep && window.__fxStore.getItem('arenaMode') === 'loot' && lrOpen()) { mdInit(); MD.mode = 'loot'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); mdModeLine(); } } catch (e) {}
+  try { mdModeLine(); } catch (e) {}
   if (LR.page) {
     document.documentElement.classList.add('lrPage');
     const s2 = document.createElement('style'); s2.textContent = 'html.lrPage .mdSeg b:not([data-m="loot"]){display:none!important}'; document.head.appendChild(s2);
