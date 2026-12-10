@@ -5,6 +5,9 @@
 //   full     stand-in SDK in a Full Launch: ads play (adStarted/adFinished), Data module on
 //   basic    stand-in SDK in a Basic Launch: every ad refused (adsDisabled), Data module switched off
 //   blocked  no SDK at all (an ad blocker): the game must still run and save in the browser
+//   new      Full Launch with an empty save: a newcomer lands straight in play (training, then the first fight)
+// full / basic / blocked start with a returning player's save (a newcomer skips the menu, and no midgame comes
+// after a newcomer's first match: Ivan 6.12 «со 2-го матча»).
 // Checks: loadingStart/Stop, gameplayStart/Stop only around a live match, no ad at the match end or over the results,
 // the midgame only after «Play again», the next match waits for it, rewarded pays only after adFinished, the
 // game is paused and silent during an ad, no red blood (the splat mode only as slime; GOO=purple for purple), the save reaches the Data module and survives a reload. Exit 1 on any FAIL.
@@ -36,11 +39,13 @@ const URL = 'http://127.0.0.1:' + srv.address().port + '/';
 
 // The stand-in SDK: the shape of CrazyGames HTML5 SDK v3 the layer uses. Calls go to window.__cg (sessionStorage keeps
 // the log and the Data module across a reload).
-const fake = (flow, data) => `
+const RET = JSON.stringify({ arenaProg: JSON.stringify({ lvl: 12, xp: 100, coins: 7193, gems: 297, tut: 1, trn: 1,
+  seenTips: ['move', 'look', 'fire', 'jump', 'slow', 'reload', 'wall'], wjN: 9, nb: { ch: 9, m: 9, seen: {} } }) });
+const fake = (flow, data, fresh) => `
 (function () {
   var log = window.__cg = JSON.parse(sessionStorage.getItem('cglog') || '[]');
   function L(m) { log.push(m); sessionStorage.setItem('cglog', JSON.stringify(log)); }
-  var D = JSON.parse(sessionStorage.getItem('cgdata') || '{}');
+  var D = JSON.parse(sessionStorage.getItem('cgdata') || ${JSON.stringify(fresh ? '{}' : JSON.stringify({ fastrix_save: RET }))});
   function off() { var e = new Error('Data module disabled'); e.code = 'dataModuleDisabled'; throw e; }
   window.CrazyGames = { SDK: {
     environment: 'crazygames', init: function () { L('init'); return Promise.resolve(); },
@@ -59,13 +64,16 @@ const fake = (flow, data) => `
 })();`;
 
 let fails = 0;
+const lastPlay = (log) => log.filter((x) => /^gameplay/.test(x)).pop();   // Data module saves can log in between
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) fails++; };
 
 async function run(browser, mode) {
   console.log('\n== ' + mode);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: true });
   await ctx.route('**/sdk.crazygames.com/**', (r) => mode === 'blocked' ? r.abort()
-    : r.fulfill({ contentType: 'text/javascript', body: fake(mode === 'full' ? 'full' : 'basic', mode === 'full') }));
+    : r.fulfill({ contentType: 'text/javascript', body: fake(mode === 'basic' ? 'basic' : 'full', mode !== 'basic', mode === 'new') }));
+  // a returning player's save in the browser too (Basic: Data module off; blocked: no SDK)
+  if (mode !== 'new') await ctx.addInitScript((v) => { try { if (!localStorage.getItem('fastrix_save')) localStorage.setItem('fastrix_save', v); } catch (e) {} }, RET);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.request().url().includes('sdk.crazygames.com') ? r.fallback() : r.abort());
   const p = await ctx.newPage(), errs = [], net = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
@@ -78,6 +86,16 @@ async function run(browser, mode) {
   await p.waitForTimeout(1200);
   console.log('menu ready in', Date.now() - t0, 'ms');
   let log = await cg();
+  if (mode === 'new') {
+    await p.waitForTimeout(6000);
+    log = await cg();
+    const st = await p.evaluate(() => ({ playing: document.body.classList.contains('playing'), tr: !!(window.__fxTr && window.__fxTr.on) }));
+    check(log[0] === 'init' && log.includes('loadingStop'), 'init, loadingStart, loadingStop: ' + log.slice(0, 4).join(', '));
+    check(log.includes('gameplayStart') && (st.playing || st.tr), 'a newcomer lands straight in play, no clicks: ' + JSON.stringify(st));
+    check(!log.some((x) => /^requestAd/.test(x)), 'no ad for a newcomer on the way in');
+    check(errs.length === 0, 'no page errors: ' + JSON.stringify(errs.slice(0, 3)));
+    await ctx.close(); return;
+  }
   if (mode !== 'blocked') {
     check(log[0] === 'init' && log.includes('loadingStart') && log.includes('loadingStop'), 'init, loadingStart, loadingStop: ' + log.slice(0, 4).join(', '));
     check(!log.includes('gameplayStart'), 'no gameplayStart in the menu');
@@ -99,11 +117,11 @@ async function run(browser, mode) {
   await ev("showStart('Paused')");   // the game's own pause menu
   await p.waitForTimeout(800);
   log = await cg();
-  if (mode !== 'blocked') check(log[log.length - 1] === 'gameplayStop', 'gameplayStop in the pause menu');
+  if (mode !== 'blocked') check(lastPlay(log) === 'gameplayStop', 'gameplayStop in the pause menu');
   await ev('resumeGame()');
   await p.waitForTimeout(4500);
   log = await cg();
-  if (mode !== 'blocked') check(log[log.length - 1] === 'gameplayStart', 'gameplayStart back in the match');
+  if (mode !== 'blocked') check(lastPlay(log) === 'gameplayStart', 'gameplayStart back in the match');
   await ev('endMatch()');
   await p.waitForTimeout(2500);
   log = await cg();
@@ -123,8 +141,13 @@ async function run(browser, mode) {
     check(mid.adOpen && mid.paused && mid.audio === false, 'game held, paused and silent while the ad plays: ' + JSON.stringify(mid));
   } else check(log.includes('requestAd midgame') === false, 'no ad asked (Basic Launch or no SDK)');
   await p.waitForTimeout(6000);
+  // since v18x the next match may open with the loadout picker: the player presses «Fight!» there
+  const fight = await p.evaluate(() => { const b = [...document.querySelectorAll('button,[role=button],.btn,div,span')].reverse()
+    .find((e) => /^\s*fight!?\s*$/i.test(e.textContent || '') && e.offsetParent !== null && e.getBoundingClientRect().width > 40);
+    if (b) { b.click(); return true; } return false; });
+  if (fight) await p.waitForTimeout(4500);
   log = await cg();
-  const after = await p.evaluate(() => ({ adOpen: !!window.__fxAdOpen, paused: !!window.__fxPaused, playing: document.body.classList.contains('playing'), audio: window.__fxAudioOn }));
+  const after = await p.evaluate(() => ({ adOpen: !!window.__fxAdOpen, paused: !!window.__fxPaused, playing: document.body.classList.contains('playing'), audio: window.__fxAudioOn, live: !!(window.__fx && window.__fx.live && window.__fx.live()) }));
   check(!after.adOpen && !after.paused && after.playing, 'next match runs after the ad: ' + JSON.stringify(after));
   if (mode === 'full') check(log.indexOf('adFinished midgame') < log.lastIndexOf('gameplayStart') && after.audio !== false, 'gameplayStart and sound only after adFinished');
   // rewarded (Full only): paid after adFinished
@@ -150,7 +173,7 @@ async function run(browser, mode) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-  try { for (const m of (process.env.MODES || 'full,basic,blocked').split(',')) await run(browser, m); }
+  try { for (const m of (process.env.MODES || 'new,full,basic,blocked').split(',')) await run(browser, m); }
   finally { await browser.close(); srv.close(); }
   console.log(fails ? '\nCG CHECK FAIL (' + fails + ')' : '\nCG CHECK PASS');
   process.exit(fails ? 1 : 0);
