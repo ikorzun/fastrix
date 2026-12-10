@@ -42,7 +42,8 @@ GAME_VER = 'dev'
 # Names the hooks rely on in the main game script; the build stops if one is gone.
 HOOK_NAMES = ('function endMatch', 'function frame', 'function initAudio', 'function showStart',
               'function rwCollect', 'rwState', 'rw', 'playing', 'matchOver', 'actx',
-              'function resumeGame', 'pauseOpen', 'pmMode', 'pvCur')
+              'function resumeGame', 'pauseOpen', 'pmMode', 'pvCur', 'function startCd', 'function newMatch',
+              'matchT', 'MATCH_TIME')
 HOOKS_JS = r'''
 ;/* fastrix bridge hooks (tools/build.py) */
 window.__fx = {
@@ -57,7 +58,10 @@ window.__fx = {
   // Interstitial (Ivan 28.11 14:16, 14:23): never during a match and never over the results. Only when
   // the player has picked «Play again» and taken the rewards, right before the next match is set up,
   // and the next match waits until the ad is closed (or did not come), so a slow ad can never open mid-match.
-  var em = endMatch; endMatch = function () { window.__fxAdOwed = true; return em.apply(this, arguments); };
+  // Ivan 6.12 16:51 «Да, со 2-го матча»: no interstitial after a newcomer's first match. __nb.first() (economy
+  // patch_onboard) is true while the ending match is the first one; it saves NB.m inside endMatch, so read it before.
+  var em = endMatch; endMatch = function () { var first = false; try { first = !!(window.__nb && window.__nb.first()); } catch (e) {}
+    window.__fxAdOwed = !first; return em.apply(this, arguments); };
   var rc = rwCollect, gating = false;
   rwCollect = function () {
     var self = this, args = arguments;
@@ -88,17 +92,24 @@ window.__fx = {
     } catch (e) {}
     return r;
   };
-  var aN = 0, aT0 = 0, aFirstKill = false, aTut = null;
-  if (typeof goPlay === 'function') { var gp = goPlay; goPlay = function (fresh) { var r = gp.apply(this, arguments);
-    if (fresh && !(window.__fxTr && window.__fxTr.on)) { aN = T ? T.matchStart() : aN + 1;   /* the controls training (patch_training) is not a match */
-      if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN }); } return r; }; }
+  var aN = 0, aT0 = 0, aFirstKill = false, aTut = null, aIn = false, aLen = 0;
+  // A match starts at the countdown of a fresh clock. «Play again» runs newMatch() + startCd() and never goPlay,
+  // so hooking goPlay (until 6.12) lost every match after the first one in a row. aIn stops a resume during the
+  // countdown from counting twice; aLen is the clock the match really got (the first match is 3 min, not 8).
+  var sc = startCd; startCd = function () {
+    var fresh = !aIn && matchOver <= 0 && matchT >= MATCH_TIME - 0.001, r = sc.apply(this, arguments);
+    if (fresh && !(window.__fxTr && window.__fxTr.on)) try { aIn = true; aLen = Math.max(0, +matchT || 0);   /* the controls training (patch_training) is not a match */
+      aN = T ? T.matchStart() : aN + 1; if (!aT0) aT0 = Date.now(); A('match_started', { mode: aMode(), match_n: aN, length_sec: Math.round(aLen) }); } catch (e) {}
+    return r;
+  };
+  var nm = newMatch; newMatch = function () { aIn = false; return nm.apply(this, arguments); };
   var em2 = endMatch; endMatch = function () {
     var was = matchOver > 0, r = em2.apply(this, arguments);
     if (!was && matchOver > 0) try {
       var place = typeof boardOrder === 'function' && meF ? boardOrder().indexOf(meF) + 1 : 0;
       A('match_ended', { mode: aMode(), kills: meF ? meF.sk | 0 : 0, deaths: meF ? meF.sd | 0 : 0, place: place,
-        duration_sec: typeof MATCH_TIME === 'number' && typeof matchT === 'number' ? Math.round(MATCH_TIME - Math.max(0, matchT)) : 0, match_n: aN });
-      if (T) T.matchEnd();
+        duration_sec: Math.round(Math.max(0, (aIn ? aLen : MATCH_TIME) - Math.max(0, +matchT || 0))), length_sec: Math.round(aIn ? aLen : MATCH_TIME), match_n: aN });
+      aIn = false; if (T) T.matchEnd();
       if (place === 1 && window.bridge && typeof window.bridge.happytime === 'function') window.bridge.happytime();
     } catch (e) {}
     return r;
@@ -293,6 +304,11 @@ def main():
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
+    ext = None
+    if '--ext-assets' in sys.argv:   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('ext_assets', os.path.join(HERE, 'tools', 'ext_assets.py')); ea = importlib.util.module_from_spec(sp); sp.loader.exec_module(ea)
+        html, ext = ea.extract(html, os.path.join(out, 'assets'))
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
     shutil.copy(os.path.join(VENDOR, 'three.min.js'), out)
     if nf:
@@ -330,6 +346,7 @@ def main():
     print('source  :', src)
     print('built   :', out, '(%.1f MB unpacked)' % (size / 1e6))
     print('archive :', zpath, '(%.1f MB)' % (os.path.getsize(zpath) / 1e6))
+    if ext: print('assets  : %(refs)d refs -> %(files)d files in assets/ (%(bytes)d bytes)' % ext)
     print('replaced: three.js tag x%d, Google Fonts link x%d' % (n3, nf))
     print('target  :', TARGET if use_bridge else 'pages')
     print('bridge  :', 'on, %d game scripts start after bridge.initialize()' % nparked if use_bridge else 'off (--no-bridge)')

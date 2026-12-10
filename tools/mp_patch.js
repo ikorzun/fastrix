@@ -204,10 +204,13 @@
     const E = B.EVENT_NAME;
     if (!bridgeHooked) {
       bridgeHooked = true;
-      M.on(E.MULTIPLAYER_STATE_CHANGED, s => { if (!M.roomId) NET.state = 'связь: ' + s; });
-      M.on(E.MULTIPLAYER_MESSAGE_RECEIVED, m => { if (T && T.bridge) onMsg({ type: m.type, data: m.data, from: m.from }); });
-      M.on(E.MULTIPLAYER_PLAYER_LEFT, p => { const q = NET.peers.get(p.id); if (q) removePeer(q); });
-      M.on(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q); });
+      // bridge.multiplayer lives for the whole page: each handler retires with this arena (__LS, emptied by __fxKill),
+      // or every arena switch would keep the old arena alive and answering room messages (review v145: +25 MB a switch)
+      const mpOn = (ev, f) => { M.on(ev, f); if (typeof __LS !== 'undefined') __LS.push([{ removeEventListener() { try { M.off(ev, f); } catch (e) {} } }]); };
+      mpOn(E.MULTIPLAYER_STATE_CHANGED, s => { if (!M.roomId) NET.state = 'связь: ' + s; });
+      mpOn(E.MULTIPLAYER_MESSAGE_RECEIVED, m => { if (T && T.bridge) onMsg({ type: m.type, data: m.data, from: m.from }); });
+      mpOn(E.MULTIPLAYER_PLAYER_LEFT, p => { const q = NET.peers.get(p.id); if (q) removePeer(q); });
+      mpOn(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q); });
     }
     const t = { bridge: true, id: null, gone: false,
       send(type, data, to) { if (!M.roomId || t.gone) return; try { M.send(type, data, to ? { to } : undefined); } catch (e) {} },
@@ -221,7 +224,7 @@
   }
   function openRoom() { if (!T) { T = LOCAL ? localTransport() : bridgeTransport(); if (T) since = Date.now(); } return T; }
   function leaveRoom() { if (T) { try { T.leave(); } catch (e) {} T = null; } NET.room = null; }
-  addEventListener('pagehide', () => leaveRoom());
+  (typeof __on === 'function' ? __on : (t, y, f) => t.addEventListener(y, f))(window, 'pagehide', () => leaveRoom());   // retires with the arena
 
   // ----- peers -----
   function peerFor(id, name) {
@@ -278,7 +281,19 @@
   if (AUTO) setInterval(() => { if (!ON && T && !NET.searching && lobbyOK() && myPl()) T.send('hi', { n: myName }); }, 4000);
 
   const W_SET = { rifle: 1, pistol: 1, shotgun: 1, sniper: 1 };
+  // ----- untrusted peer data: names are cut to 16 safe characters, numbers checked, damage capped per hit and per second -----
+  const safeName = n => (String(n == null ? '' : n).replace(/[^A-Za-z0-9 .\-_\u0400-\u04FF]/g, '').trim().slice(0, 16)) || 'Player';
+  const fin = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 1e5;
+  const HIT_MAX = 250, HIT_SEC = 400, dmgWin = new Map();   // one hit: sniper headshot with a legendary at most; one sender: 400 per second
+  function dmgOk(from, d) {
+    d = +d; if (!(d > 0)) return 0; d = Math.min(d, HIT_MAX);
+    const now = performance.now(); let w = dmgWin.get(from);
+    if (!w || now - w.t > 1000) { w = { t: now, s: 0 }; dmgWin.set(from, w); }
+    if (w.s + d > HIT_SEC) d = Math.max(0, HIT_SEC - w.s);
+    w.s += d; return d;
+  }
   function onMsg(m) {
+    if (!m || !m.data || typeof m.data !== 'object') return;
     NET.recv++;
     if (!ON) {                                    // not online yet: a sign of life from another player ends the search
       if (m.type !== 'hi' && m.type !== 'st') return;
@@ -289,16 +304,19 @@
     }
     if (m.type === 'hi') { sendState(); return; } // answer at once: the newcomer is still counting 3-2-1
     if (m.type === 'st') {
-      const d = m.data, p = peerFor(m.from, d.n);
+      const d = m.data;
+      if (!Array.isArray(d.p) || d.p.length < 3 || !fin(d.p[0]) || !fin(d.p[1]) || !fin(d.p[2])) return;
+      const p = peerFor(m.from, safeName(d.n));
       p.last = performance.now(); p.si = d.si || 0; p.pl = d.pl == null ? 1 : d.pl; p.sm = +d.sm || 0;
       if (p.b && d.kk != null) { p.b.sk = d.kk; p.b.sd = d.dk; }   // its own score
       p.buf.push({ t: p.last, x: d.p[0], y: d.p[1], z: d.p[2], yw: d.y, w: d.w, dd: d.d, hp: d.hp, g: d.g });
       if (p.buf.length > 30) p.buf.shift();
-      if (d.s && d.s.length && p.b) for (const s of d.s) remoteShot(p, s);
+      if (Array.isArray(d.s) && d.s.length && p.b) for (const s of d.s.slice(0, 8)) remoteShot(p, s);
     } else if (m.type === 'hit') {
       const p = NET.peers.get(m.from); if (!p) return;
       const d = m.data, alive = deadT <= 0, q = d.by ? NET.npcs.get(d.by) : null;   // 'by': one of the host's opponents
-      hurtPlayer(d.d, d.by || p.name, d.w, q && q.b ? q.b.pos : p.b ? p.b.pos : null);
+      const dd = dmgOk(m.from, d.d); if (!dd) return;
+      hurtPlayer(dd, d.by ? safeName(d.by) : p.name, d.w, q && q.b ? q.b.pos : p.b ? p.b.pos : null);
       if (d.h && deadT <= 0) sfx('head', 0.45, 0.8);
       if (alive && deadT > 0 && T) T.send('kd', d.by ? { w: d.w, by: d.by } : { w: d.w }, m.from);   // this hit killed me: the shooter gets the kill
     } else if (m.type === 'kd' && m.data.by) {    // one of our opponents killed that player
@@ -310,9 +328,9 @@
       k.sk = (k.sk || 0) + 1; k.foe = null; k.cheerT = 1.1; try { drawBoard(k); } catch (e) {}
     } else if (m.type === 'bh') {                 // a player hit one of our opponents: the opponent turns on them
       const p = NET.peers.get(m.from), k = bots.find(b => !b.net && b.name === m.data.n);
-      if (NET.host && k && p && p.b && _botHurtBot) try { _botHurtBot(p.b, k, m.data.d, m.data.w); } catch (e) {}
+      if (NET.host && k && p && p.b && _botHurtBot) try { { const dd = dmgOk(m.from, m.data.d); if (dd) _botHurtBot(p.b, k, dd, m.data.w); } } catch (e) {}
     } else if (m.type === 'bs') {                 // the host's opponents
-      if (!NET.host && (!NET.hostId || NET.hostId === m.from)) onBots(m.data.b || [], m.from);
+      if (!NET.host && (!NET.hostId || NET.hostId === m.from)) onBots((Array.isArray(m.data.b) ? m.data.b : []).filter(e => Array.isArray(e) && fin(e[1]) && fin(e[2]) && fin(e[3])).slice(0, 16).map(e => { e = e.slice(); e[0] = safeName(e[0]); return e; }), m.from);
     } else if (m.type === 'kd') {                 // the victim says our hit killed it (our own copy may lag behind)
       const p = NET.peers.get(m.from), b = p && p.b;
       if (b && b.dead <= 0) { b.localKillMs = b.awaitDD = performance.now(); try { _damageBot(b, (b.hp || 100) + 999, false, b.pos.clone(), { kind: m.data.w }); } catch (e) {} }

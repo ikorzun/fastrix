@@ -63,13 +63,33 @@
   var T = window.__fxT = (function () {
     var t0 = performance.now(), VER = '__FX_VER__', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
-    var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0 };
-    function send(name, data) { try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data || {}); } catch (e) {} }
+    // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
+    // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
+    // switch (review v145: +25 MB, 22 scenes instead of 11). The deaths are merged here instead, through window.__fxDth.
+    var api = { n: 0, match: null, ctx: function () { return {}; }, saves: 0, __dth: 1 };
+    var abArms = {}, abStr = '';
+    function abHash(id) { var h = 0; id = String(id); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return h; }
+    function abOf(bucket, id, pct) { var h = (((bucket | 0) + 1) * 73856093) ^ (abHash(id) * 19349663 + 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100) < pct; }
+    function send(name, data) { data = data || {}; try { if (tel && tel.ab != null) { if (data.ab == null) data.ab = tel.ab; if (abStr && data.ab_arms == null) data.ab_arms = abStr; } } catch (e) {}
+      try { if (window.__fxTelTap) window.__fxTelTap.push([name, data]); } catch (e) {} try { var B = window.bridge; if (B && B.analytics && B.analytics.send) B.analytics.send(name, data); } catch (e) {} }
     function dev() { try { var B = window.bridge; return String((B && B.device && B.device.type) || ''); } catch (e) { return ''; } }
     function ctx() { var o = {}; try { o = api.ctx() || {}; } catch (e) {} o.device = dev(); o.game_version = VER; return o; }
     function merge(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
     function phase() { if (!window.__fxReady) return 'load'; try { return document.body.classList.contains('playing') ? 'match' : 'menu'; } catch (e) { return 'menu'; } }
-    api.send = function (name, data) { send(name, merge(ctx(), data || {})); };
+    function dth(d) { try { var f = window.__fxDth; if (typeof f !== 'function') return; var x = f(d.how) || {}; for (var k in x) if (!(k in d)) d[k] = x[k]; } catch (e) {} }
+    api.send = function (name, data) { data = data || {}; if (name === 'match_abandoned') dth(data);
+      if (name === 'match_abandoned' || name === 'match_ended') { var pz = api.pz(); if (pz) for (var pk in pz) if (data[pk] == null) data[pk] = pz[pk];
+        var nb = api.nb(); if (nb) for (var nk in nb) if (data[nk] == null) data[nk] = nb[nk]; }
+      if (name === 'pace_sample' && api.match && !api.match.end && data.match_n == null) data.match_n = api.match.n;   // direction review 6.12
+      send(name, merge(ctx(), data)); };
+    // Menu-button taps (phones thread, core phonepause patch): window.__fxPz.n, small whole numbers only.
+    // Lives here, page-wide, so no arena closure is kept by it (LEAK RULE).
+    api.pz = function () { try { var n = window.__fxPz && window.__fxPz.n; if (!n) return undefined; var o = {};
+      ['btn', 'btnMiss', 'menu', 'menuBlocked', 'back'].forEach(function (k) { o['pz_' + k] = Math.min(999, Math.max(0, n[k] | 0)); }); return o; } catch (e) { return undefined; } };
+    // Newbie easing (core bots/patch_newbie, desktop): window.fxNewbie.stat + firstKill, game seconds, -1 = never
+    api.nb = function () { try { var X = window.fxNewbie, st = X && X.stat; if (!st || (st.phase | 0) < 0) return undefined;
+      var sec = function (v) { v = +v; return isFinite(v) && v >= 0 ? Math.min(3600, Math.round(v)) : -1; };
+      return { nb_phase: Math.min(9, st.phase | 0), nb_baits: Math.min(99, Math.max(0, st.baits | 0)), nb_bait_seen: sec(st.baitSeen), nb_first_kill: sec(X.firstKill) }; } catch (e) { return undefined; } };
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
@@ -103,6 +123,7 @@
         var vet = 0; try { var p = JSON.parse(store.getItem('arenaProg') || 'null'); vet = p && (p.lvl | 0) > 1 ? 1 : 0; } catch (e) {}
         tel = { f: {}, s: 0, d0: day(), dl: day(), ms: 0, mc: 0, vet: vet };   // vet: played before telemetry, no newbie funnel
       }
+      if (tel.ab == null || tel.ab < 0 || tel.ab > 99) tel.ab = Math.floor(Math.random() * 100);
       var d = day(), since = d - (tel.dl || d); tel.s = (tel.s | 0) + 1;
       send('session_started', { session_n: Math.min(tel.s, 100), days_since_first: Math.min(d - (tel.d0 || d), 90), days_since_last: Math.min(since, 90), device: dev(), game_version: VER });
       if (tel.s > 1 && since >= 1) api.step('returned_next_day');
@@ -118,6 +139,7 @@
       api.n++; if (telReady) { tel.ms = (tel.ms | 0) + 1; telSave(); }
       if (api.match && !api.match.end) api.send('match_abandoned', { how: 'restart', sec: Math.round((Date.now() - api.match.t) / 1000), match_n: api.match.n });
       api.match = { t: Date.now(), n: api.n, end: false };
+      try { if (typeof window.__fxDthReset === 'function') window.__fxDthReset(); } catch (e) {}   // deaths count per match
       if (telReady && tel.ms === 1) api.step('match1_started'); if (telReady && tel.ms === 2) api.step('match2_started');
       return api.n;
     };
@@ -164,6 +186,11 @@
           frames_over_50ms: o[0], frames_over_100ms: o[1], frames_over_250ms: o[2], frames_over_500ms: o[3], frames_over_1000ms: o[4],
           js_error_count: win.js, unhandled_rejection_count: win.rej, webgl_context_loss_count: win.gl, asset_load_error_count: win.asset };
         if (lt.ok) { data.long_task_count = lt.n; data.long_task_total_ms = Math.round(lt.ms); data.long_task_max_ms = Math.round(lt.max); }
+        // render resolution: adaptive scale (__fxDs, 0.5-1, newer builds only) and the canvas's real pixel ratio
+        try { if (typeof window.__fxDs === 'function') { var ds = +window.__fxDs(); if (ds > 0) data.render_scale = Math.round(ds * 100) / 100; } } catch (e) {}
+        try { var cv = null, cs = document.getElementsByTagName('canvas'); for (var k = 0; k < cs.length; k++) if (cs[k].clientWidth && (!cv || cs[k].width * cs[k].height > cv.width * cv.height)) cv = cs[k];
+          if (cv) { data.pixel_ratio = Math.round(cv.width / cv.clientWidth * 100) / 100; data.render_width = cv.width; data.render_height = cv.height; }
+          data.device_pixel_ratio = Math.round((window.devicePixelRatio || 1) * 100) / 100; } catch (e) {}
         try { if (performance.memory) { data.memory_used_mb = Math.round(performance.memory.usedJSHeapSize / 1048576); data.memory_measurement_supported = true; data.memory_measurement_type = 'js_heap'; } } catch (e) {}
         api.send('performance_sample', data);
       }
@@ -174,6 +201,10 @@
       if (now - wStart >= 30000) flush(now);
       requestAnimationFrame(tick);
     })(performance.now());
+    window.__fxAB = { bucket: function () { return tel && tel.ab != null ? tel.ab : -1; }, of: abOf,
+      arm: function (id, pct) { if (!tel || tel.ab == null) return false; var on = abOf(tel.ab, id, +pct || 0);
+        if (abArms[id] == null && Object.keys(abArms).length < 3) { abArms[id] = on ? 1 : 0; abStr = Object.keys(abArms).map(function (k) { return k + ':' + abArms[k]; }).join(',').slice(0, 40); }
+        return on; } };
     return api;
   })();
 
@@ -198,8 +229,31 @@
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
-    setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('timer'); }, 1200);
+    setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) grabFocus('ad'); }, 300);
+    // retry every second for 15 s (a mobile ad can still hide the page at +1.2 s), plus one check when the page comes back (core 8.12)
+    var n = 0, chk = function () { if (!document.hidden && !window.__fxAdOpen) unstick(n ? 'retry' : 'timer'); if (++n < 15 && adEndAt) setTimeout(chk, 1000); };
+    setTimeout(chk, 1200);
   }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && adEndAt && Date.now() - adEndAt < 60000 && !window.__fxAdOpen) setTimeout(function () { if (!document.hidden && !window.__fxAdOpen) unstick('visible'); }, 700);
+  });
+  // Keyboard after an ad (Ivan 9.12 15:10: «клавиатура, после стандартной рекламы окончания уровня»). The host's ad
+  // takes keyboard focus into the Playgama page; when it closes, the game takes the mouse back by itself (pointer
+  // lock needs no click after a lock the game released), so the mouse works while keys still go to the host page.
+  // A click on a locked canvas does not move focus either. So the game frame takes focus back itself: on any press,
+  // when the mouse is captured, and after an ad. Each real recovery is counted (focus_fix) to see it in the field.
+  var focN = 0;
+  function grabFocus(why) {
+    var had = true; try { had = document.hasFocus(); } catch (e) {}
+    if (had) return;
+    try { window.focus(); } catch (e) {}
+    try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
+    var now = false; try { now = document.hasFocus(); } catch (e) {}
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: '__FX_VER__' }); } catch (e) {} }
+  }
+  window.__fxGrabFocus = grabFocus;
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
+  document.addEventListener('pointerlockchange', function () { if (document.pointerLockElement && !window.__fxAdOpen) grabFocus('lock'); });
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
     window.addEventListener(ev, function () {
       if (window.__fxAdOpen) { if (adOpenAt && Date.now() - adOpenAt > 1500 && adFinishFn) adFinishFn('tap'); return; }
@@ -317,6 +371,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
+    try { B.gameVersion = '__FX_VER__'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
