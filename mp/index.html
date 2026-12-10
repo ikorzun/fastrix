@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v181+7d2f631', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v182+7d2f631', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v181+7d2f631' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v182+7d2f631' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -253,7 +253,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v181+7d2f631' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v182+7d2f631' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -375,7 +375,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v181+7d2f631'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v182+7d2f631'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -35947,6 +35947,56 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
       if (on) try { const T7 = window.__fxT; if (T7 && T7.send) T7.send('meta_action', { action: 'bp_hint' }); } catch (er) {} }
   }, true);
   __on(document, 'keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('#ipBox .m3nx .rq i.bp')) { e.preventDefault(); on = !on; draw(); } });
+})();
+
+(() => {
+  const Bz = 'html:root body:is(' + '#v91r'.repeat(30) + ', body)';
+  const st = document.createElement('style'); st.dataset.fx = 'FX_UI91R';
+  st.textContent = [
+    Bz + ' #pmTabs.sc91 { max-height: var(--mh91) !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-y; }',
+    Bz + ' #pmTabs.sc91::-webkit-scrollbar { display: none; }',
+    Bz + ' #pmTabs.sc91 > button { flex: 0 0 var(--rh91) !important; height: var(--rh91) !important; min-height: var(--rh91) !important; touch-action: pan-y; }',
+    Bz + ' #pmTabs.sc91.dn91 { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }',
+    Bz + ' #pmTabs.sc91.up91 { -webkit-mask-image: linear-gradient(transparent, #000 30px); mask-image: linear-gradient(transparent, #000 30px); }',
+    Bz + ' #pmTabs.sc91.up91.dn91 { -webkit-mask-image: linear-gradient(transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(transparent, #000 30px, #000 calc(100% - 30px), transparent); }',
+  ].join('\n');
+  document.head.appendChild(st); try { __mine.push(st); } catch (e) {}
+  const el = () => document.getElementById('pmTabs');
+  function fit() {
+    const m = el(), P = m && m.parentElement; if (!m || !P) return;
+    const B = document.body, lob = document.getElementById('lobby');
+    const H = parseFloat(m.style.height) || 0, rows = [...m.children].filter(c => c.getClientRects().length).length;
+    if (!B.classList.contains('lobL') || !lob || !H || !rows || !m.offsetHeight) { if (m.classList.contains('sc91')) m.classList.remove('sc91', 'up91', 'dn91'); return; }
+    const q = m.getBoundingClientRect(), bb = B.getBoundingClientRect();
+    const rot = document.documentElement.classList.contains('rot90') && Math.abs(bb.width - B.offsetHeight) < 2 && Math.abs(bb.width - B.offsetWidth) > 2;
+    const top = rot ? bb.right - q.right : q.top, len = rot ? q.width : q.height, VH = rot ? B.offsetHeight : innerHeight;
+    const k = len / m.offsetHeight || 1, lbx = lob.querySelector('.lbox');
+    const sb = (lbx && parseFloat(getComputedStyle(lbx).getPropertyValue('--sb'))) || 14, bot = VH - Math.max(10, Math.min(24, sb)) * k;
+    const avail = Math.floor((bot - top) / k), need = H > avail + 1;
+    if (need) { const mh = avail + 'px', rh = (H / rows).toFixed(1) + 'px';
+      if (P.style.getPropertyValue('--mh91') !== mh) P.style.setProperty('--mh91', mh);
+      if (P.style.getPropertyValue('--rh91') !== rh) P.style.setProperty('--rh91', rh); }
+    if (m.classList.contains('sc91') !== need) m.classList.toggle('sc91', need);
+    edge();
+  }
+  function edge() {
+    const m = el(); if (!m) return; const room = m.classList.contains('sc91') ? m.scrollHeight - m.clientHeight : 0;
+    const up = room > 2 && m.scrollTop > 2, dn = room > 2 && m.scrollTop < room - 2;
+    if (m.classList.contains('up91') !== up) m.classList.toggle('up91', up);
+    if (m.classList.contains('dn91') !== dn) m.classList.toggle('dn91', dn);
+  }
+  function keep() {
+    const m = el(); if (!m || !m.classList.contains('sc91')) return; const b = m.querySelector(':scope > button.on'); if (!b) return;
+    const r = b.getBoundingClientRect(), q = m.getBoundingClientRect();
+    if (r.top < q.top) m.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) m.scrollTop += r.bottom - q.bottom;
+    edge();
+  }
+  const st0 = setTab; setTab = function () { const r = st0.apply(this, arguments); try { fit(); keep(); } catch (e) {} return r; };
+  let mo = null; const m0 = el();
+  if (m0) { __on(m0, 'scroll', edge, { passive: true }); try { mo = new MutationObserver(() => { try { fit(); } catch (e) {} }); mo.observe(m0, { attributes: true, attributeFilter: ['style'] }); } catch (e) {} }
+  __on(window, 'resize', () => setTimeout(fit, 80));
+  setTimeout(fit, 400); setTimeout(fit, 1500);
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { mo && mo.disconnect(); mo = null; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
