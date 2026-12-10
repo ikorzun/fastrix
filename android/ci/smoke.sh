@@ -43,16 +43,21 @@ anr_wait() {
 # streamed log; a press that does not arrive is noted and pressed once more. Result lines go to smoke.txt.
 BACKLOST=0
 back_cnt() { grep -c "Notifying listeners for event backButton" "$OUT/logcat_stream.txt" 2>/dev/null || true; }
+bline_cnt() { grep -c "fastrix-android\] back: " "$OUT/logcat_stream.txt" 2>/dev/null || true; }
 back_press() {
-  local n0 n1 try js
-  n0=$(back_cnt)
+  local n0 n1 b0 b1 try js
+  n0=$(back_cnt); b0=$(bline_cnt)
   for try in 1 2; do
     A shell input keyevent KEYCODE_BACK || alive
     for _ in 1 2 3 4; do sleep 1; n1=$(back_cnt); [ "${n1:-0}" -gt "${n0:-0}" ] && break; done
     [ "${n1:-0}" -gt "${n0:-0}" ] && break
     BACKLOST=$((BACKLOST + 1)); echo "back $1: press $try did not reach the app" | tee -a "$OUT/smoke.txt"
   done
+  # the bridge logs its own 'back:' line after the plugin notice; on this emulator that can take a few seconds (run 23 read
+  # the previous line for the match press), so wait for a new one before reading it
+  for _ in 1 2 3 4 5 6 7 8; do b1=$(bline_cnt); [ "${b1:-0}" -gt "${b0:-0}" ] && break; sleep 1; done
   js=$(grep -o "fastrix-android\] back: [A-Za-z0-9 ,._-]*" "$OUT/logcat_stream.txt" 2>/dev/null | tail -1 | sed 's/.*back: //')
+  [ "${b1:-0}" -gt "${b0:-0}" ] || js="none (no new back: line)"
   echo "back $1: delivered=$(( ${n1:-0} - ${n0:-0} )) game=${js:-none}" | tee -a "$OUT/smoke.txt"; sleep 1; }
 touch /tmp/fx_smoke_t0
 # host memory and the heaviest processes every 3 s (the emulator's qemu process among them)
