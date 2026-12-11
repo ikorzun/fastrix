@@ -188,10 +188,11 @@
       if (Date.now() - t0 > 15000) return;
       var live = false; try { live = !!(window.__fx && window.__fx.live && window.__fx.live()); } catch (e) {}
       if (live && (!target || mp.roomId === target)) return;   // in the friend's match already
+      if (live && !mp.roomId && Date.now() - t0 < 8000) { setTimeout(step, 700); return; }   // a match that just started is joining the room: let it
       var card = card0 && document.querySelector('.map[data-m="' + card0 + '"]');
       var cardOn = !!(card && card.getClientRects().length);
-      if ((live || (card0 && !cardOn)) && !backed && typeof window.enterStartMode === 'function') {
-        backed = true; log('back to menu for a friend'); try { window.enterStartMode(); } catch (e) {}
+      if ((live || (card0 && !cardOn)) && !backed && window.__fx && window.__fx.toMenu) {
+        backed = true; log('back to menu for a friend'); try { window.__fx.toMenu(); } catch (e) {}
         setTimeout(step, 500); return;
       }
       if (target && mp.roomId && mp.roomId !== target) { log('leave ' + mp.roomId + ' for a friend'); mp.leaveRoom(); }
@@ -239,18 +240,35 @@
       document.body.appendChild(el); }
     el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 3200);
   }
+  // The button sits in the menu right under the left tab column (#pmTabs), so it turns with the menu on an upright
+  // phone and goes away with it; outside the menu it is not shown.
   function drawInvite() {
     if (!sdk || !MP_URL || !ready || !document.body) return;
+    var nav = document.getElementById('pmTabs'), box = nav && nav.parentElement;
     if (!invBtn) {
       invBtn = document.createElement('button'); invBtn.type = 'button'; invBtn.id = 'cgInvite'; invBtn.className = 'notranslate';
       invBtn.textContent = 'Invite a friend';
-      invBtn.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:100000;cursor:pointer;' +
-        'font:800 13px/1 Nunito,system-ui,sans-serif;color:#16131f;background:#4ade80;border:0;padding:9px 14px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.25)';
-      invBtn.addEventListener('click', function (e) { e.stopPropagation(); inviteNow(); });
-      document.body.appendChild(invBtn);
+      invBtn.style.cssText = 'position:absolute;z-index:5;cursor:pointer;font:800 15px/1.1 Nunito,system-ui,sans-serif;color:#16131f;' +
+        'background:#4ade80;border:0;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:0 10px;white-space:nowrap';
+      invBtn.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); inviteNow(); });
     }
-    var show = !live() && !adShowing && !adBusy;
-    if (invBtn.hidden === show) invBtn.hidden = !show;
+    var vis = !!(nav && nav.getClientRects().length) && !live() && !adShowing && !adBusy;
+    if (vis) {
+      var h = Math.max(36, Math.min(48, nav.offsetHeight / 8)), room = box.clientHeight - (nav.offsetTop + nav.offsetHeight), st = invBtn.style;
+      if (room >= h + 8) {          // a free strip under the tab column (desktop, tablets)
+        if (invBtn.parentElement !== box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.appendChild(invBtn); }
+        var top = nav.offsetTop + nav.offsetHeight + Math.min(14, room - h) + 'px';
+        if (st.position !== 'absolute' || st.top !== top) { st.position = 'absolute'; st.margin = '0'; st.top = top; st.left = nav.offsetLeft + 'px'; st.width = nav.offsetWidth + 'px'; st.height = h + 'px'; }
+      } else {                      // phones: the last entry of the (scrolling) tab column itself
+        if (invBtn.parentElement !== nav) nav.appendChild(invBtn);
+        if (st.position !== 'relative') { st.position = 'relative'; st.top = st.left = 'auto';
+          // the tab column styles its buttons (and their order) on phones: ours stays green, last, full width
+          [['width', 'calc(100% - 12px)'], ['height', '40px'], ['min-height', '40px'], ['margin', '8px 6px 6px'], ['flex', '0 0 auto'], ['order', '99'], ['font-size', '13px'],
+           ['background', '#4ade80'], ['color', '#16131f'], ['border-radius', '14px'], ['justify-content', 'center'], ['text-align', 'center'], ['padding', '0 6px']]
+            .forEach(function (kv) { st.setProperty(kv[0], kv[1], 'important'); }); }
+      }
+    }
+    if (invBtn.hidden === vis) invBtn.hidden = !vis;
   }
   setInterval(drawInvite, 400);
   var whenReady = null;

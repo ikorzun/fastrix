@@ -53,7 +53,9 @@ window.__fx = {
   unpause: function () { var m = window.__fxHostMenu; window.__fxHostMenu = false; try { if (m && pauseOpen && pmMode === 'pause' && pvCur === 'main' && matchOver <= 0) resumeGame(); } catch (e) {} },
   audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} },
   // a match is on screen and running: not over (results, rewards), no pause menu (CrazyGames gameplayStart/Stop)
-  live: function () { try { return !!playing && matchOver <= 0 && !pauseOpen; } catch (e) { return false; } }
+  live: function () { try { return !!playing && matchOver <= 0 && !pauseOpen; } catch (e) { return false; } },
+  // straight back to the menu, the way the pause menu's «Leave» does it (CrazyGames: a friend's invite taken mid-match)
+  toMenu: function () { try { if (typeof dthQuit === 'function') dthQuit(); } catch (e) {} try { newMatch(); enterStartMode(); return true; } catch (e) { return false; } }
 };
 (function () {
   // Interstitial (Ivan 28.11 14:16, 14:23): never during a match and never over the results. Only when

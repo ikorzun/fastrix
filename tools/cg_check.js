@@ -25,7 +25,10 @@ fs.mkdirSync(work, { recursive: true });
 const hooked = path.join(work, path.basename(src));
 fs.writeFileSync(hooked, html);
 const out = path.join(work, 'cg');
-const b = cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames'].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : [], [hooked, out]), { encoding: 'utf8' });
+// MP_URL set: the online build (tools/build_mp.py: the room code + our relay), otherwise the offline one
+const b = process.env.MP_URL
+  ? cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build_mp.py'), hooked, out, '--crazygames', '--mp-url=' + process.env.MP_URL].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : []), { encoding: 'utf8' })
+  : cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames'].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : [], [hooked, out]), { encoding: 'utf8' });
 process.stdout.write(b.stdout); process.stderr.write(b.stderr);
 if (b.status !== 0) { console.error('build failed'); process.exit(1); }
 
@@ -36,6 +39,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0);
 const URL = 'http://127.0.0.1:' + srv.address().port + '/';
+const MPU = (process.env.MP_URL || '').replace(/\/+$/, '');   // MP_URL=<relay>: the online build; the relay is the one other host allowed
 
 // The stand-in SDK: the shape of CrazyGames HTML5 SDK v3 the layer uses. Calls go to window.__cg (sessionStorage keeps
 // the log and the Data module across a reload).
@@ -77,7 +81,7 @@ async function run(browser, mode) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.request().url().includes('sdk.crazygames.com') ? r.fallback() : r.abort());
   const p = await ctx.newPage(), errs = [], net = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
-  p.on('request', (q) => { if (!q.url().startsWith(URL)) net.push(q.url()); });
+  p.on('request', (q) => { if (!q.url().startsWith(URL) && !(MPU && q.url().startsWith(MPU))) net.push(q.url()); });
   const cg = () => p.evaluate(() => (window.__cg || []).slice());
   const ev = (c) => p.evaluate((c) => window.__ev(c), c);
   const t0 = Date.now();
