@@ -175,14 +175,28 @@
     send: function (type, data, o) { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'msg', type: type, data: data, to: o && o.to })); } catch (e) {} },
     leaveRoom: function () { var s = ws; ws = null; try { if (s) s.close(); } catch (e) {} if (mp.roomId) { mp.roomId = null; mp.playerId = null; mp.isHost = false; mp.players = []; cgLeft(); emit(EVENT_NAME.MULTIPLAYER_ROOM_LEFT, null); } }
   };
-  // Starting a match on a given arena from outside the menu: its card, then the Play / Fight button that follows.
+  // Room map names are the arena names, but the Docks run on the Arena's geometry: room map 'arena-docks', card 'docks'
+  function uiMap(m) { return m === 'arena-docks' ? 'docks' : m; }
+  function roomMapOf(card) { return card === 'docks' ? 'arena-docks' : card; }
+  function selMap() { var m = null; try { m = window.__fxStore && window.__fxStore.getItem('arenaMap'); } catch (e) {} return m || 'arena'; }
+  // Taking the player into the friend's match from wherever they are: a running match or the results first go back to
+  // the menu (the player chose to join the friend in the CrazyGames UI), then the arena's card, then «Fight!».
+  // Online is deathmatch only: any other mode picked is switched to deathmatch for this start.
   function playMap(map) {
-    var t0 = Date.now();
+    var t0 = Date.now(), card0 = uiMap(map), backed = false, target = wantRoom && wantRoom.room;
     (function step() {
-      if (Date.now() - t0 > 10000) return;
-      try { if (window.__fx && window.__fx.live && window.__fx.live()) return; } catch (e) {}
-      var card = map && document.querySelector('.map[data-m="' + map + '"]');
-      if (card && card.getClientRects().length) card.click();
+      if (Date.now() - t0 > 15000) return;
+      var live = false; try { live = !!(window.__fx && window.__fx.live && window.__fx.live()); } catch (e) {}
+      if (live && (!target || mp.roomId === target)) return;   // in the friend's match already
+      var card = card0 && document.querySelector('.map[data-m="' + card0 + '"]');
+      var cardOn = !!(card && card.getClientRects().length);
+      if ((live || (card0 && !cardOn)) && !backed && typeof window.enterStartMode === 'function') {
+        backed = true; log('back to menu for a friend'); try { window.enterStartMode(); } catch (e) {}
+        setTimeout(step, 500); return;
+      }
+      if (target && mp.roomId && mp.roomId !== target) { log('leave ' + mp.roomId + ' for a friend'); mp.leaveRoom(); }
+      try { if (typeof window.mdSetMode === 'function') window.mdSetMode('dm'); } catch (e) {}
+      if (cardOn) card.click();
       var bs = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return b.getClientRects().length && /^(play|fight|go)\b/i.test((b.textContent || '').trim()); });
       if (bs.length) bs[bs.length - 1].click();
       setTimeout(step, 700);
@@ -190,9 +204,55 @@
   }
   function wantFriend(p, from) {
     if (!MP_URL || !p || !p.room) return;
-    wantRoom = { room: String(p.room), map: p.map || null }; log('join ' + from + ' ' + wantRoom.room + ' ' + (wantRoom.map || ''));
+    wantRoom = { room: String(p.room).slice(0, 40), map: p.map ? roomMapOf(String(p.map)) : null }; log('join ' + from + ' ' + wantRoom.room + ' ' + (wantRoom.map || ''));
+    if (!ready && wantRoom.map) window.__fxMap = uiMap(wantRoom.map);   // the first arena to load is the friend's
     if (ready) playMap(wantRoom.map); else whenReady = function () { playMap(wantRoom && wantRoom.map); };
   }
+  // A player who comes through an invite or Instant Multiplayer skips the controls training (CrazyGames: no onboarding
+  // for players joining a friend); their save says it is done, everything else about a newcomer stays.
+  var skipTrain = false;
+  function noTraining(v) {
+    try {
+      var d = v ? JSON.parse(v) : {}, pr = d.arenaProg ? JSON.parse(d.arenaProg) : {};
+      if (pr.trn) return v;
+      pr.trn = 2; d.arenaProg = JSON.stringify(pr); log('training skipped for a friend'); return JSON.stringify(d);
+    } catch (e) { return v; }
+  }
+  // «Invite a friend»: outside a live match (menu, pause, results) while online works. Makes a CrazyGames invite link
+  // to this player's room (a new private one on the chosen arena if none yet, and the match starts in it), copies it.
+  var invBtn = null, toastT = 0;
+  function inviteNow() {
+    if (!sdk || !MP_URL) return;
+    var room = mp.roomId, map = mpMap;
+    if (!room) { room = 'p-' + rid(10); map = roomMapOf(selMap()); }
+    var link = call(function () { return sdk.game.inviteLink({ room: room, map: map || '' }); });
+    log('invite link ' + room);
+    if (link) { try { navigator.clipboard.writeText(String(link)).catch(function () {}); } catch (e) {} }
+    toast(link ? 'Invite link copied. Send it to a friend!' : 'Your friends can join you from the CrazyGames menu');
+    if (!mp.roomId) wantFriend({ room: room, map: map }, 'button');
+  }
+  function toast(t) {
+    var el = document.getElementById('cgToast');
+    if (!el) { el = document.createElement('div'); el.id = 'cgToast'; el.className = 'notranslate';
+      el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);z-index:100001;' +
+        'font:800 14px/1.2 Nunito,system-ui,sans-serif;color:#16131f;background:#fff;padding:10px 16px;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none';
+      document.body.appendChild(el); }
+    el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 3200);
+  }
+  function drawInvite() {
+    if (!sdk || !MP_URL || !ready || !document.body) return;
+    if (!invBtn) {
+      invBtn = document.createElement('button'); invBtn.type = 'button'; invBtn.id = 'cgInvite'; invBtn.className = 'notranslate';
+      invBtn.textContent = 'Invite a friend';
+      invBtn.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:100000;cursor:pointer;' +
+        'font:800 13px/1 Nunito,system-ui,sans-serif;color:#16131f;background:#4ade80;border:0;padding:9px 14px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.25)';
+      invBtn.addEventListener('click', function (e) { e.stopPropagation(); inviteNow(); });
+      document.body.appendChild(invBtn);
+    }
+    var show = !live() && !adShowing && !adBusy;
+    if (invBtn.hidden === show) invBtn.hidden = !show;
+  }
+  setInterval(drawInvite, 400);
   var whenReady = null;
   function cgMultiplayerInit() {
     if (!sdk || !MP_URL) return;
@@ -200,6 +260,7 @@
     var inv = call(function () { return sdk.game.inviteParams; });
     if (inv && inv.room) wantFriend(inv, 'invite');
     else if (call(function () { return sdk.game.isInstantMultiplayer; })) wantFriend({ room: 'p-' + rid(10), map: 'arena' }, 'instant');
+    skipTrain = !!wantRoom;
     // CrazyGames usernames in the room so friends recognise each other
     var gu = call(function () { return sdk.user.getUser(); });
     if (gu) Promise.resolve(gu).then(function (u) { if (u && u.username) { window.__fxNetName = String(u.username).slice(0, 20); log('name ' + window.__fxNetName); } }).catch(function () {});
@@ -236,7 +297,7 @@
       get isPaused() { return adShowing; },
       on: on, off: off,
       sendMessage: function (m) {
-        if (m === 'game_ready') { ready = true; if (sdk) { log('loadingStop'); call(function () { sdk.game.loadingStop(); }); } if (whenReady) { var w = whenReady; whenReady = null; setTimeout(w, 300); } }
+        if (m === 'game_ready') { ready = true; try { delete window.__fxMap; } catch (e) { window.__fxMap = undefined; } if (sdk) { log('loadingStop'); call(function () { sdk.game.loadingStop(); }); } if (whenReady) { var w = whenReady; whenReady = null; setTimeout(w, 300); } }
         setTimeout(syncPlay, 0);
         return Promise.resolve();
       }
@@ -250,7 +311,7 @@
     storage: {
       get: function (keys) {
         var many = Array.isArray(keys), list = many ? keys : [keys];
-        var vals = list.map(function (k) { var v = sGet(k); return v == null ? null : v; });
+        var vals = list.map(function (k) { var v = sGet(k); if (skipTrain && k === 'fastrix_save') v = noTraining(v); return v == null ? null : v; });
         return Promise.resolve(many ? vals : vals[0]);
       },
       set: function (keys, values) {

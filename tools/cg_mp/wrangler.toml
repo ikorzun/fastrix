@@ -5,7 +5,8 @@ main = "worker.mjs"
 compatibility_date = "2026-11-01"
 
 [vars]
-ORIGINS = ".crazygames.com,crazygames.com,localhost,127.0.0.1"
+# Empty = any page may connect (a CrazyGames iframe can send Origin "null" or a partner domain); set suffixes to limit it.
+ORIGINS = ""
 
 [[durable_objects.bindings]]
 name = "MM"
