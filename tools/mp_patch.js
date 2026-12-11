@@ -32,7 +32,7 @@
   const roomMap = () => MAP + (window.__fxDocks && MAP === 'arena' ? '-docks' : '');
   const NET = window.__net = { mode: MODE, on: false, state: 'подключение…', peers: new Map(), npcs: new Map(), host: false, hostId: null,
     rtt: null, sent: 0, recv: 0, room: null, searching: false };
-  let myName = nickOne(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
+  let myName = (window.__fxNetName && String(window.__fxNetName).slice(0, 20)) || nickOne(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
   const myId = () => (T && T.id) || 'me';
   const myPl = () => { try { return playing && matchOver <= 0 && !pauseOpen ? 1 : 0; } catch (e) { return 1; } };
   const lobbyOK = () => { try { return !ladderPicked() && MD.mode === 'dm'; } catch (e) { return false; } };
@@ -210,7 +210,8 @@
       mpOn(E.MULTIPLAYER_STATE_CHANGED, s => { if (!M.roomId) NET.state = 'связь: ' + s; });
       mpOn(E.MULTIPLAYER_MESSAGE_RECEIVED, m => { if (T && T.bridge) onMsg({ type: m.type, data: m.data, from: m.from }); });
       mpOn(E.MULTIPLAYER_PLAYER_LEFT, p => { const q = NET.peers.get(p.id); if (q) removePeer(q); });
-      mpOn(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q); });
+      mpOn(E.MULTIPLAYER_ROOM_LEFT, () => { NET.state = 'вне комнаты'; NET.room = null; for (const q of [...NET.peers.values()]) removePeer(q);
+        if (T && T.bridge && T.id) T = null; });   // out of that room for good: the next search opens a new one (a transport still joining has no id yet)
     }
     const t = { bridge: true, id: null, gone: false,
       send(type, data, to) { if (!M.roomId || t.gone) return; try { M.send(type, data, to ? { to } : undefined); } catch (e) {} },
