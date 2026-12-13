@@ -133,7 +133,7 @@
       try { s = new WebSocket(wsBase() + '/room/' + room + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
       catch (e) { no(e); return; }
       ws = s;
-      var t = setTimeout(function () { if (!done) { done = true; try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 8000);
+      var t = setTimeout(function () { if (!done) { done = true; try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 15000);   // a phone busy loading the arena answers late
       emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connecting');
       s.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -167,7 +167,10 @@
       mpMap = f.map || null;
       if (ws) mp.leaveRoom();
       // a friend's room on this arena wins over matchmaking
-      if (wantRoom && (!wantRoom.map || wantRoom.map === mpMap)) { var w = wantRoom; wantRoom = null; return connect(w.room, max); }
+      if (wantRoom && (!wantRoom.map || wantRoom.map === mpMap)) {
+        var w = wantRoom; wantRoom = null;
+        return connect(w.room, max).catch(function (e) { if (!wantRoom) wantRoom = w; log('friend room failed ' + w.room + ' ' + (e && e.message)); throw e; });   // kept for the next try
+      }
       return fetch(MP_URL + '/match', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: stableKey(f), max: max }) })
         .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.room) throw new Error('no room'); return connect(j.room, max); });
     },
@@ -183,25 +186,32 @@
   // the menu (the player chose to join the friend in the CrazyGames UI), then the arena's card, then «Fight!».
   // Online is deathmatch only: any other mode picked is switched to deathmatch for this start.
   function playMap(map) {
-    var t0 = Date.now(), card0 = uiMap(map), backed = false, target = wantRoom && wantRoom.room;
+    var t0 = Date.now(), card0 = uiMap(map), backed = 0, started = false, target = wantRoom && wantRoom.room;
     (function step() {
-      if (Date.now() - t0 > 15000) return;
+      if (Date.now() - t0 > 30000) return;   // the window starts again after going back to the menu (a slow phone can take seconds there)
       var live = false; try { live = !!(window.__fx && window.__fx.live && window.__fx.live()); } catch (e) {}
       if (live && (!target || mp.roomId === target)) return;   // in the friend's match already
-      if (live && !mp.roomId && Date.now() - t0 < 8000) { setTimeout(step, 700); return; }   // a match that just started is joining the room: let it
+      if (live && !mp.roomId && Date.now() - t0 < 20000) { setTimeout(step, 700); return; }   // a match that just started is joining the room: let it (a busy phone needs 10 s and more)
       var card = card0 && document.querySelector('.map[data-m="' + card0 + '"]');
       var cardOn = !!(card && card.getClientRects().length);
-      if ((live || (card0 && !cardOn)) && !backed && window.__fx && window.__fx.toMenu) {
-        backed = true; log('back to menu for a friend'); try { window.__fx.toMenu(); } catch (e) {}
+      if (started && !live) { pressPlay(); setTimeout(step, 700); return; }   // Play pressed: loading, countdown or drop-in hide the cards; only a «Fight!» on the loadout picker may still need a press
+      if ((live || (card0 && !cardOn)) && backed < 2 && window.__fx && window.__fx.toMenu) {   // twice at most: a failed first try may land in a stranger's match
+        backed++; started = false; log('back to menu for a friend'); try { window.__fx.toMenu(); } catch (e) {}
+        t0 = Date.now();
         setTimeout(step, 500); return;
       }
       if (target && mp.roomId && mp.roomId !== target) { log('leave ' + mp.roomId + ' for a friend'); mp.leaveRoom(); }
+      if (target && !wantRoom && mp.roomId !== target) wantRoom = { room: target, map: map || null };   // the next start goes to the friend's room
       try { if (typeof window.mdSetMode === 'function') window.mdSetMode('dm'); } catch (e) {}
       if (cardOn) card.click();
-      var bs = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return b.getClientRects().length && /^(play|fight|go)\b/i.test((b.textContent || '').trim()); });
-      if (bs.length) bs[bs.length - 1].click();
+      if (pressPlay()) started = true;
       setTimeout(step, 700);
     })();
+    function pressPlay() {
+      var bs = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return b.getClientRects().length && /^(play|fight|go)\b/i.test((b.textContent || '').trim()); });
+      if (bs.length) { bs[bs.length - 1].click(); return true; }
+      return false;
+    }
   }
   function wantFriend(p, from) {
     if (!MP_URL || !p || !p.room) return;
