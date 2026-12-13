@@ -14629,6 +14629,39 @@ Object.assign(CAST_IMG, {"toaster@2": "assets/i_2eb813290c.webp", "sushi@2": "as
   P('broccoli', 'Брокколи', 'Broccoli', 'rare', [{ id: 'c_broc', c: 0x4f9a35 }], 'base', 'cheer');
   P('popcorn', 'Попкорн', 'Popcorn', 'common', [{ id: 'c_pop', c: 0xfff3d1 }], 'bouncy', 'dance');
 }
+Object.assign(CAST_IMG, {"giftbox@2": "assets/i_9d58d2bf57.webp", "snowman@2": "assets/i_f7ac7b27da.webp", "frostracer@2": "assets/i_6c32785c18.webp", "neonrider@2": "assets/i_b05ed7b9bc.webp", "gingerbread@2": "assets/i_7f0648d94c.webp", "cocoa@2": "assets/i_9859554962.webp"});
+{
+  const M = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).convertSRGBToLinear() });
+  const mk = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x || 0, y || 0, z || 0); return m; };
+  const box = (w, h, d, c, x, y, z) => mk(new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  const cyl = (r0, r1, h, c, x, y, z, seg) => mk(new THREE.CylinderGeometry(r0, r1, h, seg || 16), c, x, y, z);
+  const cone = (r, h, c, x, y, z, seg) => mk(new THREE.ConeGeometry(r, h, seg || 8), c, x, y, z);
+  const sph = (r, c, x, y, z, t1) => mk(new THREE.SphereGeometry(r, 14, 10, 0, Math.PI * 2, 0, t1 || Math.PI), c, x, y, z);
+  const tor = (r, t, c, x, y, z, seg, arc) => mk(new THREE.TorusGeometry(r, t, 8, seg || 20, arc || Math.PI * 2), c, x, y, z);
+  const G = (...a) => { const g = new THREE.Group(); a.forEach(o => g.add(o)); return g; };
+  const rot = (o, x, y, z) => { o.rotation.set(x || 0, y || 0, z || 0); return o; };
+  const scl = (o, x, y, z) => { o.scale.set(x, y, z); return o; };
+  const PI = Math.PI;
+  blkDef('c_gbow', 'Hat', 'Бант подарка', 'HatAttachment', c => G(...[-1, 1].flatMap(s => [rot(scl(tor(0.2, 0.07, c, s * 0.2, 0.2, 0, 14), 1, 0.85, 0.7), 0, 0, s * 0.35),
+    rot(box(0.12, 0.05, 0.36, c, s * 0.14, 0.04, 0.12), 0, s * 0.5, 0)]), scl(sph(0.11, c, 0, 0.14, 0), 1.1, 1, 1)));
+  blkDef('c_sbeanie', 'Hat', 'Вязаная шапка', 'HatAttachment', c => G(scl(sph(0.68, c, 0, -0.18, 0, PI / 2), 1, 0.85, 1), cyl(0.69, 0.69, 0.24, 0xf4f1ec, 0, -0.14, 0, 20),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => rot(box(0.05, 0.25, 0.04, 0x8f1c22, Math.cos(i * PI / 4) * 0.69, -0.14, Math.sin(i * PI / 4) * 0.69), 0, -i * PI / 4, 0)), sph(0.21, 0xf8f6f2, 0, 0.42, 0)));
+  blkDef('c_ispike', 'Hat', 'Ледяные шипы', 'HatAttachment', c => G(...[-1, 1].flatMap(s => [rot(cone(0.13, 0.42, c, s * 0.36, 0.16, -0.05, 6), 0, 0, -s * 0.3), rot(cone(0.07, 0.24, 0xe6f8ff, s * 0.5, 0.08, 0.1, 6), 0, 0, -s * 0.6)])));
+  blkDef('c_nfin', 'Hat', 'Неоновый гребень', 'HatAttachment', c => G(box(0.12, 0.3, 0.5, c, 0, 0.14, -0.05), box(0.14, 0.06, 0.56, 0x1e1e22, 0, 0.0, -0.05)));
+  blkDef('c_ccane', 'Hat', 'Леденец-трость', 'HatAttachment', c => G(...[0, 1, 2, 3, 4].map(i => cyl(0.055, 0.055, 0.1, i % 2 ? 0xf8f6f2 : c, 0, 0.05 + i * 0.1, 0, 10)),
+    ...[0, 1, 2, 3].map(i => rot(tor(0.13, 0.055, i % 2 ? 0xf8f6f2 : c, 0.13, 0.5, 0, 8, PI / 4), 0, 0, i * PI / 4))));
+  blkDef('c_cream', 'Hat', 'Сливки и маршмеллоу', 'HatAttachment', c => G(cyl(0.6, 0.62, 0.12, 0x6b3d22, 0, -0.02, 0, 22), tor(0.42, 0.16, c, 0, 0.1, 0, 20), tor(0.26, 0.14, c, 0, 0.26, 0, 18), sph(0.16, c, 0, 0.38, 0),
+    rot(box(0.18, 0.16, 0.18, 0xffb8d2, 0.38, 0.14, 0.2), 0.3, 0.4, 0), rot(box(0.18, 0.16, 0.18, 0xffffff, -0.36, 0.14, 0.24), 0.2, -0.5, 0.2),
+    rot(box(0.16, 0.15, 0.16, 0xffb8d2, -0.1, 0.16, -0.42), -0.2, 0.7, 0), rot(box(0.16, 0.15, 0.16, 0xffffff, 0.3, 0.12, -0.32), 0, 0.2, 0.3),
+    ...[0, 1, 2].map(i => rot(tor(0.3 - i * 0.07, 0.022, 0x5a2e14, 0, 0.22 + i * 0.1, 0, 16), PI / 2 + 0.25, 0, i))));
+  const P = (id, ru, en, acc, pack, emote) => CAST.push({ id, ru, en, rar: 'epic', acc, pack, emote, gun: 'Ranger', drop: true });
+  P('giftbox', 'Подарочный бандит', 'Gift Bandit', [{ id: 'c_gbow', c: 0xe7b43a }], 'ninja', 'laugh');
+  P('snowman', 'Снежный громила', 'Snow Brawler', [{ id: 'c_sbeanie', c: 0xc72a2f }], 'zombie', 'point');
+  P('frostracer', 'Ледяной гонщик', 'Frost Racer', [{ id: 'c_ispike', c: 0xa8dcff }], 'ninja', 'salute');
+  P('neonrider', 'Неоновый райдер', 'Neon Rider', [{ id: 'c_nfin', c: 0xff3df2 }], 'robot', 'dance');
+  P('gingerbread', 'Пряничный бегун', 'Gingerbread', [{ id: 'c_ccane', c: 0xe0362c }], 'bouncy', 'cheer');
+  P('cocoa', 'Какао', 'Cocoa', [{ id: 'c_cream', c: 0xfbf6ee }], 'bouncy', 'wave');
+}
 
 const CASTOPP = { two: 0.35, fx: { magma: 1, yeti: 1 } };
 let castBag = [], castLast = null, castOn = [], castPlan = null;
@@ -35170,6 +35203,63 @@ window.__hero = { open: () => heroOpen(), close: () => heroClose(), sel: () => h
   try { clearTimeout(heroToast.t); if (HRS.sc) HRS.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HRS.sc = null; HRS.el = null; heroTrMat.dispose(); if (heroThRT) heroThRT.dispose(); heroThRT = heroThSc = null; } catch (e) {}
   try { delete CAST_TEX.heromix; delete CAST_TEX.herostage; delete CAST_TEX.herothumb; } catch (e) {} try { if (heroMc) heroMc.dispose(); if (heroBlack) heroBlack.dispose(); } catch (e) {} heroMc = heroBlack = null; heroMix = heroStageMix = heroThCv = null; heroMixOk = false; heroIconURL = ''; HRS.th = {};
   delete window.__hero; return k0.apply(this, arguments); }; }
+const HERO_DROP = { w0: 2972, order: ['giftbox', 'snowman', 'frostracer', 'neonrider', 'gingerbread', 'cocoa'], part: 6000, off: 0.2, chest: 0.25, pity: 4 };
+Object.assign(HERO_FX, { neonrider: { c: 0x30f0ff, c2: 0xff3df2, k: 0.5, mode: 'pulse' }, frostracer: { c: 0x8fd8ff, c2: 0xe6f8ff, k: 0.3, mode: 'shimmer' } });
+(function () {
+  if (typeof lgWeek !== 'function' || typeof HERO_LIST === 'undefined') return;
+  const H = HERO_DROP, PARTS = ['head', 'top', 'bot'], SLOT = { head: 'head', top: 'body', bot: 'legs' }, KEY = { head: 'head', body: 'top', legs: 'bot' };
+  const L = () => H.order.filter(id => HERO_LIST.some(h => h[0] === id));
+  const idx = w => w - H.w0;
+  const curId = () => { const l = L(), k = idx(lgWeek()); return l.length && k >= 0 ? l[k % l.length] : null; };
+  const on = () => (prog.lvl | 0) >= HERO_LVL && !!curId();
+  if (!prog.hd || typeof prog.hd !== 'object') prog.hd = {};
+  const D = prog.hd;
+  const tel = (action, item, c) => { try { const X = window.__fxT; if (X && X.send) X.send('meta_action', { action, item: item || '', coins_delta: c || 0, gems_delta: 0 }); } catch (e) {} };
+  const save = () => { try { saveProg(); } catch (e) {} };
+  const ownedAny = id => { const s = heroOwnSet(); return PARTS.some(k => s.has(k + ':' + id)); };
+  function hidden(id) { const l = L(), i = l.indexOf(id); if (i < 0) return false; return idx(lgWeek()) < i && !ownedAny(id); }
+  const missing = id => { const s = heroOwnSet(); return PARTS.filter(k => !heroOwns(k, id, s)); };
+  const r100 = v => Math.max(100, Math.round(v / 100) * 100);
+  const allPrice = id => { const m = missing(id); return m.length ? r100(m.length * H.part * (1 - H.off)) : 0; };
+  function endsAt() { const dn = (lgWeek() + 1) * 7 - 3, u = new Date(dn * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()).getTime(); }
+  const chestOn = () => { try { return typeof s6On === 'function' && s6On() && typeof w6Roll === 'function'; } catch (e) { return false; } };
+  const emit = () => { try { window.dispatchEvent(new Event('herodrop')); } catch (e) {} try { m4Dots(); } catch (e) {} };
+  { const hi0 = heroItems; heroItems = function (k) { const r = hi0(k); try { if (PARTS.includes(k) || k === 'look') { const c = on() ? curId() : null, f = r.filter(id => id == null || (!hidden(id) && id !== c)); return c && r.includes(c) ? [c, ...f] : f; } } catch (e) {} return r; }; }
+  if (typeof castNextId === 'function') { const cn0 = castNextId; castNextId = function () { let id = cn0.apply(this, arguments); try { for (let i = 0; i < 80 && id && hidden(id); i++) id = cn0.apply(this, arguments); } catch (e) {} return id; }; }
+  function pay(c, btn) { if (coins < c) { try { if (btn) nope(btn); } catch (e) {} return false; } coins -= c; coinN.textContent = coins; try { updPmWallet(); } catch (e) {} return true; }
+  function give(id, ks, c) { ks.forEach(k => heroGive(k, id)); save(); try { sfx('buy', 0.9); vib(20); } catch (e) {} tel('hd_buy', id + ':' + ks.join(','), -c); try { if (HRS.open) { heroInfo(); heroTiles(); } } catch (e) {} emit(); }
+  function buy(slot, btn) { const id = curId(), k = KEY[slot] || slot; if (!id || !on() || !PARTS.includes(k) || heroOwns(k, id)) return false; if (!pay(H.part, btn)) return false; give(id, [k], H.part); return true; }
+  function buyAll(btn) { const id = curId(); if (!id || !on()) return false; const m = missing(id), c = allPrice(id); if (!m.length || !pay(c, btn)) return false; give(id, m, c); return true; }
+  function wear() { const id = curId(); if (!id || missing(id).length) return false; prog.hero = heroDerive({ head: id, top: id, bot: id }); save(); try { heroApply(); } catch (e) {} tel('hd_wear', id); emit(); return true; }
+  function open(slot) { const id = curId(); if (!id) return; const k = KEY[slot] || slot || 'head'; try { heroOpen(); if (!HRS.open) return; HRS.tab = PARTS.includes(k) ? k : 'head'; heroTabs(); heroPick(HRS.tab, id); heroThumbs(); } catch (e) { console.error('[hdrop]', e); } }
+  async function thumb(slot) { const id = curId(), k = slot === 'all' ? 'look' : KEY[slot] || slot; if (!id || !(PARTS.includes(k) || k === 'look')) return ''; const key = k + ':' + id; if (!HRS.th[key]) { try { await heroThumbOne(k, id); } catch (e) {} } return HRS.th[key] || ''; }
+  function seen() { const w = lgWeek(); if (D.w === w || !curId()) return; D.w = w; save(); tel('hd_show', curId()); emit(); }
+  window.__fxHeroDrop = function () {
+    if (!on()) return null; const id = curId(), C = CAST.find(c => c.id === id) || {}, s = heroOwnSet(), ch = chestOn();
+    return { id: 'w' + lgWeek(), hero: id, ends: endsAt(), name: C.en || heroHN(id), nameRu: C.ru || '', rar: 'epic', fresh: D.w !== lgWeek(),
+      parts: PARTS.map(k => ({ slot: SLOT[k], part: id, own: heroOwns(k, id, s), price: { c: H.part }, chest: ch })),
+      all: { c: allPrice(id), full: missing(id).length * H.part }, allPrice: { c: allPrice(id) }, worn: (() => { try { const q = heroSel(); return q.head === id && q.top === id && q.bot === id; } catch (e) { return false; } })(),
+      next: (() => { const l = L(); return l.length ? l[(idx(lgWeek()) + 1) % l.length] : null; })(),
+      buy, buyAll, wear, open, thumb, seen };
+  };
+  if (typeof w6Roll === 'function') { const wr0 = w6Roll; w6Roll = function () { const out = wr0.apply(this, arguments);
+      try { if (!on()) return out; const id = curId(), m = missing(id); if (!m.length) return out;
+        if (D.nw !== lgWeek()) { D.nw = lgWeek(); D.n = 0; }
+        if (Math.random() < H.chest || (D.n | 0) + 1 >= H.pity) { const k = m[(Math.random() * m.length) | 0]; heroGive(k, id); D.n = 0; out.push({ k: 'hero', part: k, id }); tel('hd_chest', k + ':' + id); emit(); }
+        else D.n = (D.n | 0) + 1;
+        save(); } catch (e) { console.error('[hdrop]', e); }
+      return out; }; }
+  if (typeof chCard === 'function') { const cc0 = chCard; chCard = function (r, small) {
+      if (!r || r.k !== 'hero') return cc0.apply(this, arguments);
+      const key = r.part + ':' + r.id, u = HRS.th[key] || '', rc = HERO_RC.epic;
+      if (!u) heroThumbOne(r.part, r.id).then(() => { try { document.querySelectorAll(`#chOpen img[data-hdp="${key}"]`).forEach(e => { e.src = HRS.th[key] || ''; }); } catch (e) {} }).catch(() => {});
+      return `<div class="chc it hd${small ? ' sm' : ''}" style="--rc:${rc}"><img class="hp" alt="" data-hdp="${key}"${u ? ` src="${u}"` : ''}><b>${heroName(r.part, r.id)}</b><span class="rr">${HERO_REN.epic} · Hero drop</span></div>`; }; }
+  const st = document.createElement('style'); st.id = 'hdCss';
+  st.textContent = '#chOpen .chc.it.hd img.hp { height: 96px; width: auto; max-width: 140px; object-fit: contain; margin: 4px auto; } #chOpen .chc.sm.it.hd img.hp { height: 52px; }';
+  document.head.appendChild(st); try { __mine.push(st); } catch (e) {}
+  window.__hd = { H, D, curId, hidden, missing, allPrice, endsAt };
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { st.remove(); } catch (e) {} delete window.__fxHeroDrop; delete window.__hd; return k0.apply(this, arguments); }; } catch (e) {}
+})();
 
 /*FX_ALLY*/
 var AL = { on: true, col: 0x9ef2c4, a: 0.62, nickR: 30, hold: 0.6, every: 0.12, M: {}, el: null, aim: null, pool: [], any: false,
@@ -36063,14 +36153,20 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
 
 
 (() => {   
-  const st = document.createElement('style'); st.id = 'v91n'; st.dataset.fx = 'FX_UI91N'; st.textContent = "html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #pmTabs, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby .lmid, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #lobBack, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #setSeg { visibility: hidden !important; pointer-events: none !important; }\nhtml:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby .lbox > :not(#nwScr):not(#mLogo):not(#mLvl):not(#mWal) { visibility: hidden !important; }\n#nwScr { position: absolute; z-index: 30; display: grid; gap: 10px; box-sizing: border-box; color: #fff; font-family: var(--font); pointer-events: auto; }\n#nwScr[hidden] { display: none; }\n#nwScr .nL { display: flex; flex-direction: column; gap: 10px; min-height: 0; }\n#nwScr .nBk { display: flex; align-items: center; gap: 10px; flex: none; height: var(--nBk, 58px); padding: 0 16px 0 8px; border: 0; border-radius: 999px; background: rgba(27,16,54,.78); color: #fff; font: 800 18px var(--font); cursor: pointer; white-space: nowrap; }\n#nwScr .nBk i { flex: none; width: calc(var(--nBk, 58px) - 16px); height: calc(var(--nBk, 58px) - 16px); border-radius: 50%; background: #fff; display: grid; place-items: center; }\n#nwScr .nBk i svg { width: 60%; height: 60%; }\n#nwScr .nP { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(27,16,54,.72); box-sizing: border-box; }\n#nwScr .nH { flex: none; font: 400 var(--nHf, 32px)/1 var(--ds-font-display, Bangers), sans-serif; letter-spacing: .02em; color: #fff; padding: 2px 4px 0; }\n#nwScr .nF { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: var(--nGap, 18px); overflow: hidden auto; padding: 4px 4px 4px; overscroll-behavior: contain; }\n#nwScr .nF > .nCol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--nGap, 18px); }\n#nwScr .nC { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 0 0 4px; border-radius: 0; background: none; color: #fff; text-align: left; border: 0; font: inherit; cursor: pointer; scroll-snap-align: start; }\n#nwScr .nC + .nC { padding-top: 0; }\n#nwScr .nC .nI { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 9); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); flex: none; margin-bottom: 2px; }\n#nwScr .nC .nI img, #nwScr .nC .nI video { width: 100%; height: 100%; object-fit: cover; display: block; }\n#nwScr .nC .nI .nPl { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(27,16,54,.72); display: grid; place-items: center; }\n#nwScr .nC b { font: 400 var(--nTf, 26px)/1.05 var(--ds-font-display, Bangers), sans-serif; letter-spacing: .02em; color: #fff; padding: 0 2px; }\n#nwScr .nC span.nX { font: 700 var(--nXf, 16px)/1.35 var(--font); color: rgba(255,255,255,.8); padding: 0 2px; }\n#nwScr .nC b .nD { display: inline-block; width: 6px; height: 6px; margin-left: 3px; vertical-align: .62em; border-radius: 50%; background: var(--ds-color-coral, #ff5d5d); }\n#nwScr .nC .nY { align-self: flex-start; margin: 2px 4px 0; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--ds-color-coral, #ff5d5d); color: #fff; font: 800 14px var(--font); cursor: pointer; }\n#nwScr .nC .nY { margin: 4px 2px 0; }\n#pmTabs button.m87.nw91 img { object-fit: contain; }\nhtml:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body) #lobby #arsSeg > *::after { z-index: 4 !important; }\n#pmTabs > button.m87.nw91 { order: 1; }\n#pmTabs > button[data-t=\"set\"] { order: 2; }"; document.head.appendChild(st);
-  const POSTS = [{"id": "hero", "ar": "4/5", "d": "2026-12-08", "img": "assets/i_ef1523ca91.webp", "t": "Pick your hero", "x": "Mix a head, a body and legs. Your look follows you into every match.", "tr": "\u0421\u043e\u0431\u0435\u0440\u0438 \u0433\u0435\u0440\u043e\u044f", "xr": "\u0413\u043e\u043b\u043e\u0432\u0430, \u0442\u0435\u043b\u043e \u0438 \u043d\u043e\u0433\u0438 \u043d\u0430 \u0432\u044b\u0431\u043e\u0440. \u0422\u0432\u043e\u0439 \u0432\u0438\u0434 \u0438\u0434\u0451\u0442 \u0441 \u0442\u043e\u0431\u043e\u0439 \u0432 \u043a\u0430\u0436\u0434\u044b\u0439 \u0431\u043e\u0439."}, {"id": "park", "ar": "1/1", "d": "2026-12-07", "img": "assets/i_1e7b0cdb0c.webp", "t": "New arena: Funpark", "x": "Ferris wheel, slides and jumping pads. Biggest arena yet.", "tr": "\u041d\u043e\u0432\u0430\u044f \u0430\u0440\u0435\u043d\u0430: Funpark", "xr": "\u041a\u043e\u043b\u0435\u0441\u043e \u043e\u0431\u043e\u0437\u0440\u0435\u043d\u0438\u044f, \u0433\u043e\u0440\u043a\u0438 \u0438 \u0431\u0430\u0442\u0443\u0442\u044b. \u0421\u0430\u043c\u0430\u044f \u0431\u043e\u043b\u044c\u0448\u0430\u044f \u0430\u0440\u0435\u043d\u0430."}, {"id": "birds", "ar": "16/9", "d": "2026-12-05", "img": "assets/i_4430565cbf.webp", "t": "Birds on the loose", "x": "Hit chickens, parrots and ostriches. More birds, more coins.", "tr": "\u041f\u0442\u0438\u0446\u044b \u043d\u0430 \u0430\u0440\u0435\u043d\u0435", "xr": "\u041a\u0443\u0440\u0438\u0446\u044b, \u043f\u043e\u043f\u0443\u0433\u0430\u0438 \u0438 \u0441\u0442\u0440\u0430\u0443\u0441\u044b. \u0411\u043e\u043b\u044c\u0448\u0435 \u043f\u0442\u0438\u0446, \u0431\u043e\u043b\u044c\u0448\u0435 \u043c\u043e\u043d\u0435\u0442."}, {"id": "lucky", "ar": "4/5", "d": "2026-12-04", "img": "assets/i_099963fe3f.webp", "t": "Lucky block + bat", "x": "Shoot the ? block. Grab the bat: 20 s, +30% speed.", "tr": "\u041b\u0430\u043a\u0438-\u0431\u043b\u043e\u043a \u0438 \u0431\u0438\u0442\u0430", "xr": "\u0421\u0442\u0440\u0435\u043b\u044f\u0439 \u0432 \u0431\u043b\u043e\u043a \u00ab?\u00bb. \u0411\u0438\u0442\u0430: 20 \u0441\u0435\u043a\u0443\u043d\u0434 \u0438 +30% \u043a \u0441\u043a\u043e\u0440\u043e\u0441\u0442\u0438."}, {"id": "skates", "ar": "1/1", "d": "2026-12-04", "img": "assets/i_0b5ef3db48.webp", "t": "Roller skates", "x": "Sharper turns, steady aim, ram everyone in your way.", "tr": "\u0420\u043e\u043b\u0438\u043a\u0438", "xr": "\u0420\u0435\u0437\u043a\u0438\u0435 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u044b, \u0440\u043e\u0432\u043d\u044b\u0439 \u043f\u0440\u0438\u0446\u0435\u043b, \u0442\u0430\u0440\u0430\u043d\u044c \u0432\u0441\u0435\u0445 \u043d\u0430 \u043f\u0443\u0442\u0438."}, {"id": "house", "ar": "16/9", "d": "2026-12-04", "img": "assets/i_7f9df3b936.webp", "t": "New arena: Hush House", "x": "A quiet house at night. Stay sharp in the dark.", "tr": "\u041d\u043e\u0432\u0430\u044f \u0430\u0440\u0435\u043d\u0430: \u0422\u0438\u0445\u0438\u0439 \u0434\u043e\u043c", "xr": "\u0422\u0438\u0445\u0438\u0439 \u0434\u043e\u043c \u043d\u043e\u0447\u044c\u044e. \u041d\u0435 \u0437\u0435\u0432\u0430\u0439 \u0432 \u0442\u0435\u043c\u043d\u043e\u0442\u0435."}], NW_LVL = 2, S = { el: null, open: false, fresh: new Set() };
+  const st = document.createElement('style'); st.id = 'v91n'; st.dataset.fx = 'FX_UI91N'; st.textContent = "html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #pmTabs, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby .lmid, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #lobBack, html:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby #setSeg { visibility: hidden !important; pointer-events: none !important; }\nhtml:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body).nw91On #lobby .lbox > :not(#nwScr):not(#mLogo):not(#mLvl):not(#mWal) { visibility: hidden !important; }\n#nwScr { position: absolute; z-index: 30; display: grid; gap: 10px; box-sizing: border-box; color: #fff; font-family: var(--font); pointer-events: auto; }\n#nwScr[hidden] { display: none; }\n#nwScr .nL { display: flex; flex-direction: column; gap: 10px; min-height: 0; }\n#nwScr .nBk { display: flex; align-items: center; gap: 10px; flex: none; height: var(--nBk, 58px); padding: 0 16px 0 8px; border: 0; border-radius: 999px; background: rgba(27,16,54,.78); color: #fff; font: 800 18px var(--font); cursor: pointer; white-space: nowrap; }\n#nwScr .nBk i { flex: none; width: calc(var(--nBk, 58px) - 16px); height: calc(var(--nBk, 58px) - 16px); border-radius: 50%; background: #fff; display: grid; place-items: center; }\n#nwScr .nBk i svg { width: 60%; height: 60%; }\n#nwScr .nP { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(27,16,54,.72); box-sizing: border-box; }\n#nwScr .nH { flex: none; font: 400 var(--nHf, 32px)/1 var(--ds-font-display, Bangers), sans-serif; letter-spacing: .02em; color: #fff; padding: 2px 4px 0; }\n#nwScr .nF { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: var(--nGap, 18px); overflow: hidden auto; padding: 4px 4px 4px; overscroll-behavior: contain; }\n#nwScr .nF > .nCol, #nwScr .nG > .nCol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--nGap, 18px); }\n#nwScr .nF.nF4 { flex-direction: column; align-items: stretch; }\n#nwScr .nT { flex: none; display: flex; flex-direction: column; gap: calc(var(--nGap, 18px) + 6px); padding-bottom: 4px; }\n#nwScr .nG { flex: none; display: flex; align-items: flex-start; gap: var(--nGap, 18px); }\n#nwScr .nC.nU { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: var(--nGap, 18px); padding: 0; }\n#nwScr.nNar .nC.nU { grid-template-columns: minmax(0, 1fr); }\n#nwScr .nU .nI { margin: 0; }\n#nwScr .nU .nUt { min-width: 0; display: flex; flex-direction: column; gap: calc(var(--nGap, 18px) * .8); }\n#nwScr .nC.nU b, #nwScr .nV .nVh { font: 400 var(--nUf, 38px)/1 var(--ds-font-display, Bangers), sans-serif; letter-spacing: .02em; color: #fff; padding: 0 2px; }\n#nwScr .nU .nUc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--nGap, 18px) * .6) var(--nGap, 18px); }\n#nwScr.nNar .nU .nUc { grid-template-columns: repeat(4, minmax(0, 1fr)); }\n#nwScr .nU .nUc > span { display: flex; align-items: center; gap: 8px; min-width: 0; }\n#nwScr.nNar .nU .nUc > span { flex-direction: column; text-align: center; gap: 4px; }\n#nwScr .nU .nUc img { flex: none; width: var(--nUi, 44px); height: var(--nUi, 44px); object-fit: contain; }\n#nwScr .nU .nUc em { font: 400 var(--nUcf, 22px)/1.05 var(--ds-font-display, Bangers), sans-serif; font-style: normal; letter-spacing: .02em; color: #fff; min-width: 0; overflow-wrap: anywhere; }\n#nwScr .nV { display: flex; flex-direction: column; gap: calc(var(--nGap, 18px) * .7); }\n#nwScr .nV .nVo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nGap, 18px); }\n#nwScr .nV .nVb { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: center; cursor: pointer; transition: opacity .25s, transform .25s; }\n#nwScr .nV .nVb .nI { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); }\n#nwScr .nV .nVb .nI img { width: 100%; height: 100%; object-fit: cover; display: block; }\n#nwScr .nV .nVb em { font: 400 var(--nTf, 26px)/1.05 var(--ds-font-display, Bangers), sans-serif; font-style: normal; letter-spacing: .02em; color: #fff; }\n#nwScr .nV .nVb .nOk { position: absolute; z-index: 2; top: -8px; right: -8px; width: var(--nOk, 40px); height: var(--nOk, 40px); pointer-events: none; }\n#nwScr .nV.vot .nVb { cursor: default; }\n#nwScr .nV.vot .nVb:not(.on):not(.win) { opacity: .42; }\n#nwScr .nV .nVb.on .nI, #nwScr .nV .nVb.win .nI { box-shadow: 0 0 0 4px var(--ds-color-yellow, #ffd23f); }\n#nwScr .nV .nVb.pop { transform: scale(1.06); }\n#nwScr .nV .nX { font: 700 var(--nXf, 16px)/1.35 var(--font); color: rgba(255,255,255,.85); padding: 0 2px; }\n#nwScr .nV.vot .nX { color: var(--ds-color-yellow, #ffd23f); }\n@media (prefers-reduced-motion: reduce) { #nwScr .nV .nVb { transition: none; } #nwScr .nV .nVb.pop { transform: none; } }\n#nwScr .nC { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 0 0 4px; border-radius: 0; background: none; color: #fff; text-align: left; border: 0; font: inherit; cursor: pointer; scroll-snap-align: start; }\n#nwScr .nC + .nC { padding-top: 0; }\n#nwScr .nC .nI { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 9); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); flex: none; margin-bottom: 2px; }\n#nwScr .nC .nI img, #nwScr .nC .nI video { width: 100%; height: 100%; object-fit: cover; display: block; }\n#nwScr .nC .nI .nPl { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(27,16,54,.72); display: grid; place-items: center; }\n#nwScr .nC b { font: 400 var(--nTf, 26px)/1.05 var(--ds-font-display, Bangers), sans-serif; letter-spacing: .02em; color: #fff; padding: 0 2px; }\n#nwScr .nC span.nX { font: 700 var(--nXf, 16px)/1.35 var(--font); color: rgba(255,255,255,.8); padding: 0 2px; }\n#nwScr .nC b .nD { display: inline-block; width: 6px; height: 6px; margin-left: 3px; vertical-align: .62em; border-radius: 50%; background: var(--ds-color-coral, #ff5d5d); }\n#nwScr .nC .nY { align-self: flex-start; margin: 2px 4px 0; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--ds-color-coral, #ff5d5d); color: #fff; font: 800 14px var(--font); cursor: pointer; }\n#nwScr .nC .nY { margin: 4px 2px 0; }\n#pmTabs button.m87.nw91 img { object-fit: contain; }\nhtml:root body:is(#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n#v91n, body) #lobby #arsSeg > *::after { z-index: 4 !important; }\n#pmTabs > button.m87.nw91 { order: 1; }\n#pmTabs > button[data-t=\"set\"] { order: 2; }"; document.head.appendChild(st);
+  const POSTS = [{"id": "dec1", "kind": "upd", "ar": "16/9", "d": "2026-12-14", "img": "assets/i_d2bccf84b4.webp", "upd": "Fastrix December Update #1", "t": "Fastrix December Update #1", "tr": "Fastrix: \u0434\u0435\u043a\u0430\u0431\u0440\u044c\u0441\u043a\u043e\u0435 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 #1", "chips": [{"ic": "coin", "t": "Loot Run", "tr": "\u0412\u044b\u043d\u043e\u0441"}, {"ic": "rocket", "t": "Be the bullet", "tr": "\u0421\u0442\u0430\u043d\u044c \u043f\u0443\u043b\u0435\u0439"}, {"ic": "skull_headshot", "t": "Big heads", "tr": "\u0411\u043e\u043b\u044c\u0448\u0438\u0435 \u0433\u043e\u043b\u043e\u0432\u044b"}, {"ic": "skull", "t": "Kill counter", "tr": "\u0421\u0447\u0451\u0442\u0447\u0438\u043a \u0443\u0431\u0438\u0439\u0441\u0442\u0432"}]}, {"id": "vote_dec1", "kind": "poll", "poll": "dec1", "d": "2026-12-14", "t": "What do we make next?", "tr": "\u0427\u0442\u043e \u0434\u0435\u043b\u0430\u0435\u043c \u0434\u0430\u043b\u044c\u0448\u0435?", "x": "Tap one. We build the winner.", "xr": "\u0416\u043c\u0438 \u043d\u0430 \u043e\u0434\u043d\u043e. \u041f\u043e\u0431\u0435\u0434\u0438\u0442\u0435\u043b\u044f \u0441\u0434\u0435\u043b\u0430\u0435\u043c.", "done": "Your vote is in! Results in Update #2.", "doner": "\u0413\u043e\u043b\u043e\u0441 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u043d! \u0418\u0442\u043e\u0433\u0438 \u0432 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 #2.", "opts": [{"pick": "map", "img": "assets/i_37b586ee55.webp", "t": "New arena", "tr": "\u041d\u043e\u0432\u0430\u044f \u0430\u0440\u0435\u043d\u0430"}, {"pick": "mode", "img": "assets/i_7bc9518254.webp", "t": "New mode", "tr": "\u041d\u043e\u0432\u044b\u0439 \u0440\u0435\u0436\u0438\u043c"}, {"pick": "gun", "img": "assets/i_1003931a28.webp", "t": "New gun", "tr": "\u041d\u043e\u0432\u043e\u0435 \u043e\u0440\u0443\u0436\u0438\u0435"}]}, {"id": "hero", "ar": "4/5", "d": "2026-12-08", "img": "assets/i_ef1523ca91.webp", "t": "Pick your hero", "x": "Mix a head, a body and legs. Your look follows you into every match.", "tr": "\u0421\u043e\u0431\u0435\u0440\u0438 \u0433\u0435\u0440\u043e\u044f", "xr": "\u0413\u043e\u043b\u043e\u0432\u0430, \u0442\u0435\u043b\u043e \u0438 \u043d\u043e\u0433\u0438 \u043d\u0430 \u0432\u044b\u0431\u043e\u0440. \u0422\u0432\u043e\u0439 \u0432\u0438\u0434 \u0438\u0434\u0451\u0442 \u0441 \u0442\u043e\u0431\u043e\u0439 \u0432 \u043a\u0430\u0436\u0434\u044b\u0439 \u0431\u043e\u0439."}, {"id": "park", "ar": "1/1", "d": "2026-12-07", "img": "assets/i_1e7b0cdb0c.webp", "t": "New arena: Funpark", "x": "Ferris wheel, slides and jumping pads. Biggest arena yet.", "tr": "\u041d\u043e\u0432\u0430\u044f \u0430\u0440\u0435\u043d\u0430: Funpark", "xr": "\u041a\u043e\u043b\u0435\u0441\u043e \u043e\u0431\u043e\u0437\u0440\u0435\u043d\u0438\u044f, \u0433\u043e\u0440\u043a\u0438 \u0438 \u0431\u0430\u0442\u0443\u0442\u044b. \u0421\u0430\u043c\u0430\u044f \u0431\u043e\u043b\u044c\u0448\u0430\u044f \u0430\u0440\u0435\u043d\u0430."}, {"id": "birds", "ar": "16/9", "d": "2026-12-05", "img": "assets/i_4430565cbf.webp", "t": "Birds on the loose", "x": "Hit chickens, parrots and ostriches. More birds, more coins.", "tr": "\u041f\u0442\u0438\u0446\u044b \u043d\u0430 \u0430\u0440\u0435\u043d\u0435", "xr": "\u041a\u0443\u0440\u0438\u0446\u044b, \u043f\u043e\u043f\u0443\u0433\u0430\u0438 \u0438 \u0441\u0442\u0440\u0430\u0443\u0441\u044b. \u0411\u043e\u043b\u044c\u0448\u0435 \u043f\u0442\u0438\u0446, \u0431\u043e\u043b\u044c\u0448\u0435 \u043c\u043e\u043d\u0435\u0442."}, {"id": "lucky", "ar": "4/5", "d": "2026-12-04", "img": "assets/i_099963fe3f.webp", "t": "Lucky block + bat", "x": "Shoot the ? block. Grab the bat: 20 s, +30% speed.", "tr": "\u041b\u0430\u043a\u0438-\u0431\u043b\u043e\u043a \u0438 \u0431\u0438\u0442\u0430", "xr": "\u0421\u0442\u0440\u0435\u043b\u044f\u0439 \u0432 \u0431\u043b\u043e\u043a \u00ab?\u00bb. \u0411\u0438\u0442\u0430: 20 \u0441\u0435\u043a\u0443\u043d\u0434 \u0438 +30% \u043a \u0441\u043a\u043e\u0440\u043e\u0441\u0442\u0438."}, {"id": "skates", "ar": "1/1", "d": "2026-12-04", "img": "assets/i_0b5ef3db48.webp", "t": "Roller skates", "x": "Sharper turns, steady aim, ram everyone in your way.", "tr": "\u0420\u043e\u043b\u0438\u043a\u0438", "xr": "\u0420\u0435\u0437\u043a\u0438\u0435 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u044b, \u0440\u043e\u0432\u043d\u044b\u0439 \u043f\u0440\u0438\u0446\u0435\u043b, \u0442\u0430\u0440\u0430\u043d\u044c \u0432\u0441\u0435\u0445 \u043d\u0430 \u043f\u0443\u0442\u0438."}, {"id": "house", "ar": "16/9", "d": "2026-12-04", "img": "assets/i_7f9df3b936.webp", "t": "New arena: Hush House", "x": "A quiet house at night. Stay sharp in the dark.", "tr": "\u041d\u043e\u0432\u0430\u044f \u0430\u0440\u0435\u043d\u0430: \u0422\u0438\u0445\u0438\u0439 \u0434\u043e\u043c", "xr": "\u0422\u0438\u0445\u0438\u0439 \u0434\u043e\u043c \u043d\u043e\u0447\u044c\u044e. \u041d\u0435 \u0437\u0435\u0432\u0430\u0439 \u0432 \u0442\u0435\u043c\u043d\u043e\u0442\u0435."}], NW_LVL = 2, S = { el: null, open: false, fresh: new Set() };
   const ru = () => !!(window.__i18n && window.__i18n.lang && window.__i18n.lang !== 'en');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const seen = () => { try { const a = prog.nw91; return Array.isArray(a) ? a : (prog.nw91 = []); } catch (e) { return []; } };
   const unseen = () => { const s = seen(); return POSTS.filter(p => s.indexOf(p.id) < 0); };
   const linksOk = () => { try { const b = window.bridge; return !!(b && b.platform && b.platform.isExternalLinksAllowed === true); } catch (e) { return false; } };
   const L = () => ru() ? { row: 'Новости', head: 'ЧТО НОВОГО', back: 'Назад', yt: 'Смотреть на YouTube', nw: 'NEW' } : { row: 'News', head: "WHAT'S NEW", back: 'Back', yt: 'Watch on YouTube', nw: 'NEW' };
+  const TS = (name, data) => { try { const T = window.__fxT; if (T && typeof T.send === 'function') T.send(name, data); } catch (e) {} };
+  const SPEC = p => p.kind === 'upd' || p.kind === 'poll';
+  const votes = () => { try { const o = prog.nv91; return o && typeof o === 'object' && !Array.isArray(o) ? o : (prog.nv91 = {}); } catch (e) { return {}; } };
+  const vSeen = () => { try { const a = prog.nv91s; return Array.isArray(a) ? a : (prog.nv91s = []); } catch (e) { return []; } };
+  const tx = (o, k) => (ru() && o[k + 'r']) || o[k] || '';
+  const ico = k => { try { return FXI[k] || ''; } catch (e) { return ''; } };
   function row() {
     const tabs = document.getElementById('pmTabs'); if (!tabs) return;
     let b = tabs.querySelector(':scope > button.nw91'); const show = (prog.lvl | 0) >= NW_LVL && POSTS.length > 0;
@@ -36089,7 +36185,8 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
       + '<div class="nP"><div class="nH"></div><div class="nF"></div></div>';
     box.appendChild(el); S.el = el;
     __on(el.querySelector('.nBk'), 'click', e => { e.stopPropagation(); nwClose(); try { sfx('ui_tab', 0.7); } catch (er) {} });
-    __on(el.querySelector('.nF'), 'click', e => { const y = e.target.closest('.nY'); const c = e.target.closest('.nC'); if (!c) return; const p = POSTS.find(q => q.id === c.dataset.id); if (!p) return;
+    __on(el.querySelector('.nF'), 'click', e => { const vb = e.target.closest('.nVb'); if (vb) { e.stopPropagation(); const vc = vb.closest('.nV'); const p = vc && POSTS.find(q => q.id === vc.dataset.id); if (p) vote(p, vb.dataset.pick, vc); return; }
+      const y = e.target.closest('.nY'); const c = e.target.closest('.nC'); if (!c) return; const p = POSTS.find(q => q.id === c.dataset.id); if (!p) return;
       if (y) { e.stopPropagation(); if (p.yt && linksOk()) { try { window.open(p.yt, '_blank', 'noopener'); } catch (er) {} } return; }
       if (p.v && !c.querySelector('video')) { const box = c.querySelector('.nI'); const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.loop = true; v.preload = 'auto'; v.src = p.v; box.textContent = ''; box.appendChild(v); try { v.play(); } catch (er) {} }
       try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: 'news_post', id: p.id }); } catch (er) {} });
@@ -36110,25 +36207,60 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
       el.style.setProperty('--nBk', '46px'); el.style.setProperty('--nHf', '24px'); el.querySelector('.nL').style.flexDirection = 'row'; }
     if (touch) { el.style.setProperty('--nTf', '15px'); el.style.setProperty('--nXf', '11px'); el.style.setProperty('--nGap', '10px'); }
     else { el.style.setProperty('--nTf', '22px'); el.style.setProperty('--nXf', '14px'); el.style.setProperty('--nGap', '18px'); }
+    const fw = (el.querySelector('.nF') || el).clientWidth || W, nar = fw < 520; el.classList.toggle('nNar', nar);
+    const U = touch ? (nar ? [20, 30, 12, 30] : [22, 30, 15, 32]) : (fw < 700 ? [30, 38, 19, 40] : [36, 46, 22, 44]);
+    el.style.setProperty('--nUf', U[0] + 'px'); el.style.setProperty('--nUi', U[1] + 'px'); el.style.setProperty('--nUcf', U[2] + 'px'); el.style.setProperty('--nOk', U[3] + 'px');
   }
   function fill() {
     const l = L(), el = S.el; el.setAttribute('aria-label', l.row); el.querySelector('.nBk span').textContent = l.back; el.querySelector('.nH').textContent = l.head;
     const ok = linksOk(), r = ru();
     const n = 3, cols = Array.from({ length: n }, () => ({ h: 0, html: '' }));
     const ratio = a => { const m = String(a || '16/9').split('/'); return (+m[0] || 16) / (+m[1] || 9); };
+    let top = '';
     for (const p of POSTS) {
+      if (SPEC(p)) { top += p.kind === 'upd' ? updHtml(p) : pollHtml(p); continue; }
       const c = cols.reduce((m, x) => x.h < m.h - 0.01 ? x : m, cols[0]); c.h += 1 / ratio(p.ar) + 0.45;
       c.html += `<div class="nC" role="button" tabindex="0" data-id="${esc(p.id)}">`
         + `<div class="nI" style="--ar:${esc(String(p.ar || '16/9').replace('/', ' / '))}"><img alt="" src="${p.img}" draggable="false"${p.fp ? ` style="object-position:${esc(p.fp)}"` : ''}>${p.v ? '<span class="nPl"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></span>' : ''}</div>`
         + `<b>${esc(r && p.tr ? p.tr : p.t)}${S.fresh.has(p.id) ? '<i class="nD" aria-label="new"></i>' : ''}</b><span class="nX">${esc(r && p.xr ? p.xr : p.x)}</span>${p.yt && ok ? `<button type="button" class="nY">${l.yt}</button>` : ''}</div>`;
     }
-    el.querySelector('.nF').innerHTML = cols.map(c => `<div class="nCol">${c.html}</div>`).join('');
+    const F = el.querySelector('.nF'); F.classList.add('nF4');
+    F.innerHTML = (top ? `<div class="nT">${top}</div>` : '') + `<div class="nG">${cols.map(c => `<div class="nCol">${c.html}</div>`).join('')}</div>`;
+  }
+  function dot(p) { return S.fresh.has(p.id) ? '<i class="nD" aria-label="new"></i>' : ''; }
+  function updHtml(p) {
+    return `<div class="nC nU" role="button" tabindex="0" data-id="${esc(p.id)}" data-upd="${esc(p.upd || p.t)}">`
+      + `<div class="nI" style="--ar:${esc(String(p.ar || '16/9').replace('/', ' / '))}"><img alt="" src="${p.img}" draggable="false"></div>`
+      + `<div class="nUt"><b>${esc(tx(p, 't'))}${dot(p)}</b><div class="nUc">`
+      + (p.chips || []).map(c => `<span><img alt="" src="${ico(c.ic)}" draggable="false"><em>${esc(tx(c, 't'))}</em></span>`).join('') + '</div></div></div>';
+  }
+  function pollHtml(p) {
+    const my = votes()[p.poll] || '', done = !!(my || p.win), ok = ico('check');
+    const line = p.win ? tx(p, 'wt') : my ? tx(p, 'done') : tx(p, 'x');
+    return `<div class="nV${done ? ' vot' : ''}" data-id="${esc(p.id)}" data-poll="${esc(p.poll)}"><b class="nVh">${esc(tx(p, 't'))}${dot(p)}</b><div class="nVo">`
+      + (p.opts || []).map(o => `<button type="button" class="nVb${o.pick === my ? ' on' : ''}${o.pick === p.win ? ' win' : ''}" data-pick="${esc(o.pick)}"${done ? ' aria-disabled="true"' : ''} aria-pressed="${o.pick === my}">`
+        + `<span class="nI"><img alt="" src="${o.img}" draggable="false"></span><em>${esc(tx(o, 't'))}</em>${o.pick === my && ok ? `<img class="nOk" alt="" src="${ok}">` : ''}</button>`).join('')
+      + `</div>${line ? `<span class="nX">${esc(line)}</span>` : ''}</div>`;
+  }
+  function vote(p, pick, card) {
+    const V = votes(); if (!p.poll || p.win || V[p.poll] || !(p.opts || []).some(o => o.pick === pick)) return;
+    V[p.poll] = pick; try { saveProg(); } catch (e) {}
+    TS('news_vote', { poll: p.poll, pick });
+    try { sfx('ui_tab', 1); } catch (e) {}
+    const t = document.createElement('div'); t.innerHTML = pollHtml(p); const nc = t.firstElementChild; card.replaceWith(nc);
+    const b = nc.querySelector('.nVb.on'); if (b) { b.classList.add('pop'); setTimeout(() => { try { b.classList.remove('pop'); } catch (e) {} }, 260); }
+  }
+  function pollSeen() {
+    const s = vSeen(); let ch = false;
+    for (const p of POSTS) if (p.kind === 'poll' && p.poll && !p.win && s.indexOf(p.poll) < 0) { s.push(p.poll); ch = true; TS('news_vote_seen', { poll: p.poll }); }
+    if (ch) try { saveProg(); } catch (e) {}
   }
   function nwOpen() {
     if (!S.el && !build()) return;
     S.fresh = new Set(unseen().map(p => p.id));
     S.open = true; S.el.hidden = false; document.body.classList.add('nw91On'); layout(); fill(); layout();
     S.el.querySelector('.nF').scrollTo(0, 0);
+    try { pollSeen(); } catch (e) {}
     try { const s = seen(); let ch = false; for (const p of POSTS) if (s.indexOf(p.id) < 0) { s.push(p.id); ch = true; } if (ch) saveProg(); } catch (e) {}
     row();
     try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: 'news_open', fresh: S.fresh.size }); } catch (e) {}
@@ -37321,6 +37453,78 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
   window.__fxBH = BH; window.__fxBHCfg = BH_CFG;
   try { if (typeof __mine !== 'undefined' && !__mine.includes(st)) __mine.push(st); } catch (e) {}
   try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__fxBH; delete window.__fxBHCfg; } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91v'; st.dataset.fx = 'FX_UI91V'; st.textContent = "html:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .vl.hdl { display: grid; grid-template-columns: repeat(var(--hdn, 4), minmax(0, 1fr)); gap: 12px; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .it.hd91t { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px 6px 6px; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .hdp { position: relative; flex: none; display: block; width: var(--hdpw, 58px); aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.06); }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .hdc { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .hdc > b { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; text-align: center; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .hdp img { width: 100%; height: 100%; object-fit: contain; display: block; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .hdp img:not([src]) { visibility: hidden; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .it.hd91t .rr.off { color: var(--ds-color-ink, #1b1036); background: var(--ds-color-yellow, #ffd23f); border-radius: 999px; padding: 0 6px; font-style: normal; font-size: .85em; line-height: 1.4; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 .it.hd91t .pb { width: 100%; margin: 0; }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body) #s4Pop .row.hd91 h5 span b { font-weight: inherit; color: var(--ds-color-yellow, #ffd23f); }\nhtml:root body:is(#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v#v91v, body).touch #s4Pop .row.hd91 .vl.hdl { gap: 8px; }"; document.head.appendChild(st);
+  try { __mine.push(st); } catch (e) {}
+  const LV = 3;
+  const ru = () => !!(window.__i18n && window.__i18n.lang && window.__i18n.lang !== 'en');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const T = () => ru() ? { head: 'Дроп недели', all: 'Весь набор', wear: 'Надеть', slot: { head: 'Голова', body: 'Тело', legs: 'Ноги' },
+      left: (d, h, m) => d > 0 ? `ещё ${d} д ${h} ч` : h > 0 ? `ещё ${h} ч ${m} мин` : `ещё ${Math.max(1, m)} мин` }
+    : { head: 'Drop of the week', all: 'Whole set', wear: 'Wear', slot: { head: 'Head', body: 'Body', legs: 'Legs' },
+      left: (d, h, m) => d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${Math.max(1, m)} min left` };
+  const drop = () => { try { if ((prog.lvl | 0) < LV) return null; const f = window.__fxHeroDrop; const d = typeof f === 'function' ? f() : null;
+    return d && Array.isArray(d.parts) && d.parts.length && !(d.ends && d.ends <= Date.now()) ? d : null; } catch (e) { return null; } };
+  const P = p => [p && p.c | 0, p && p.g | 0];
+  const pay = p => { try { return canPay(P(p)); } catch (e) { return false; } };
+  const TH = new Map();
+  const pic = (d, k) => { const key = d.id + ':' + k; if (TH.has(key)) return typeof TH.get(key) === 'string' ? TH.get(key) : '';
+    let v = ''; try { v = typeof d.thumb === 'function' ? d.thumb(k) : ''; } catch (e) { v = ''; }
+    if (v && typeof v.then === 'function') { TH.set(key, v); v.then(u => { TH.set(key, u || ''); fillPics(); }, () => TH.set(key, '')); return ''; }
+    TH.set(key, v || ''); return v || ''; };
+  function fillPics() { try { for (const im of s4Pop.querySelectorAll('.row.hd91 img[data-k]')) { const u = TH.get(im.dataset.k); if (typeof u === 'string' && u && im.getAttribute('src') !== u) im.setAttribute('src', u); } } catch (e) {} }
+  const img = (d, k) => { const u = pic(d, k); return `<img alt="" data-k="${esc(d.id + ':' + k)}"${u ? ` src="${u}"` : ''} draggable="false">`; };
+  const rc = () => { try { return (RARITY[3] || [])[1] || '#b06bff'; } catch (e) { return '#b06bff'; } };
+  function left(d) { const ms = Math.max(0, (d.ends || 0) - Date.now()); if (!d.ends) return '';
+    return T().left(Math.floor(ms / 864e5), Math.floor(ms % 864e5 / 36e5), Math.floor(ms % 36e5 / 6e4)); }
+  function head(d) { const t = T(), nm = ru() && d.nameRu ? d.nameRu : d.name || ''; return `${t.head} · <span>${nm ? `<b>${esc(nm)}</b> · ` : ''}<em class="hdT">${esc(left(d))}</em></span>`; }
+  function html(d) {
+    const t = T(), c = rc(), rest = d.parts.filter(p => !p.own);
+    let s = d.parts.map(p => `<div class="it hd91t" style="--rc:${c}"><span class="hdp">${img(d, p.slot)}</span><span class="hdc"><b>${esc(t.slot[p.slot] || p.slot)}</b>`
+      + (p.own ? `<button type="button" class="pb pri sm" data-a="hd91w" data-s="${esc(p.slot)}">${t.wear}</button>`
+        : `<button type="button" class="pb ${pay(p.price) ? 'pri' : 'no'} sm" data-a="hd91b" data-s="${esc(p.slot)}">${priceChip(P(p.price))}</button>`) + '</span></div>').join('');
+    if (rest.length >= 2 && d.allPrice && typeof d.buyAll === 'function') {
+      s += `<div class="it hd91t" style="--rc:${c}"><span class="hdp">${img(d, 'all')}</span>`
+        + `<span class="hdc"><b>${t.all}<i class="rr off">−20%</i></b><button type="button" class="pb ${pay(d.allPrice) ? 'pri' : 'no'} sm" data-a="hd91a">${priceChip(P(d.allPrice))}</button></span></div>`;
+    }
+    const n = d.parts.length + (s.indexOf('data-a="hd91a"') >= 0 ? 1 : 0);
+    return `<div class="s4s"><h5>${head(d)}</h5><div class="vl hdl" style="--hdn:${n}">${s}</div></div>`;
+  }
+  function inject() {
+    const box = s4Pop.querySelector('.box'); if (!box || s4Pop.hidden) return;
+    const old = box.querySelector(':scope > .row.hd91'); if (old) old.remove();
+    if (!box.querySelector('.s4s .cl')) return;
+    const d = drop(); if (!d) return;
+    const row = document.createElement('div'); row.className = 'row hd91'; row.innerHTML = html(d);
+    const first = box.querySelector(':scope > .row'); if (first) box.insertBefore(row, first); else box.appendChild(row);
+    const touch = document.body.classList.contains('touch'); row.style.setProperty('--hdpw', (touch ? 52 : 58) + 'px');
+    if (fresh(d)) { S.busy = true;
+      try { if (typeof d.seen === 'function') d.seen(); } catch (e) {} prog.hd91 = d.id; try { saveProg(); } catch (e) {} S.busy = false; try { m4Dots(); } catch (e) {} }
+  }
+  const S = { busy: false };
+  const fresh = d => typeof d.fresh === 'boolean' ? d.fresh : prog.hd91 !== d.id;
+  function dotOn() { const d = drop(); if (!d) return false; if (fresh(d)) return true; return d.parts.some(p => !p.own && pay(p.price)); }
+  try { const sd = s4Draw; s4Draw = function () { const r = sd.apply(this, arguments); try { inject(); } catch (e) {} return r; }; } catch (e) {}
+  try { const mt = m4Tiles; m4Tiles = function () { const r = mt.apply(this, arguments); try { const b = chRow && chRow.querySelector('.s4t'); if (b && dotOn()) b.classList.add('dot'); } catch (e) {} return r; }; } catch (e) {}
+  __on(s4Pop, 'click', e => {
+    const b = e.target.closest('[data-a^="hd91"]'); if (!b) return; e.stopPropagation();
+    const d = drop(); if (!d) { try { s4Draw(); } catch (er) {} return; } const a = b.dataset.a, s = b.dataset.s;
+    if (a === 'hd91w') { try { s4Close(); } catch (er) {} try { d.open(s); } catch (er) {} return; }
+    const p = a === 'hd91a' ? d.allPrice : (d.parts.find(q => q.slot === s) || {}).price;
+    if (!pay(p)) { try { nope(b); } catch (er) {} return; }
+    let ok = false; try { ok = a === 'hd91a' ? !!d.buyAll() : !!d.buy(s); } catch (er) { ok = false; }
+    if (!ok) { try { nope(b); } catch (er) {} return; }
+    try { sfx('buy', 0.9); vib(20); } catch (er) {} try { updPmWallet(); } catch (er) {}
+    try { s4Draw(); } catch (er) {} try { m4Dots(); } catch (er) {}
+  });
+  __on(window, 'herodrop', () => { if (S.busy) return; try { if (!s4Pop.hidden) s4Draw(); } catch (e) {} try { m4Dots(); } catch (e) {} });
+  const iv = setInterval(() => { try { if (s4Pop.hidden) return; const r = s4Pop.querySelector('.row.hd91'); if (!r) return; const d = drop(); if (!d) { s4Draw(); return; }
+    const e = r.querySelector('.hdT'); const t = left(d); if (e && e.textContent !== t) e.textContent = t; } catch (e) {} }, 30000);
+  try { const k0 = window.__fxKill; window.__fxKill = function () { try { clearInterval(iv); } catch (e) {} return typeof k0 === 'function' ? k0.apply(this, arguments) : undefined; }; } catch (e) {}
+  try { m4Dots(); } catch (e) {}
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
