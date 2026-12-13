@@ -38,7 +38,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # This workflow runs only on this branch, never on main, so the default read-only cache (written only on main)
+      # was always empty: every run downloaded all Gradle dependencies and Maven Central answered 429 (run 26).
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Web bundle from android/web/ (tools/android_release.sh)
         id: web
@@ -74,7 +78,7 @@ jobs:
           VN="1.0.${VERSION_CODE}-${{ steps.web.outputs.version }}"
           for i in 1 2 3; do
             ./gradlew --no-daemon -PfxVersionCode=$VERSION_CODE -PfxVersionName="$VN" bundleRelease assembleRelease && break
-            [ $i = 3 ] && exit 1; echo "gradle failed (attempt $i), retrying in 30 s"; sleep 30
+            [ $i = 3 ] && exit 1; echo "gradle failed (attempt $i), retrying in $((60 * i)) s"; sleep $((60 * i))
           done
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/fastrix-$VERSION_CODE.aab"
