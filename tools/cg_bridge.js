@@ -127,9 +127,10 @@
   }
   function cgLeft() { if (sdk) { cgInvite(false); call(function () { sdk.game.leftRoom(); }); log('room left'); } }
   function wsBase() { return MP_URL.replace(/^http/, 'ws'); }
+  var joining = 0;   // a room connect under way (playMap waits for it instead of going back to the menu again)
   function connect(room, max) {
-    mpMax = max;
-    return new Promise(function (ok, no) {
+    mpMax = max; joining++;
+    var p = new Promise(function (ok, no) {
       var done = false, s;
       try { s = new WebSocket(wsBase() + '/room/' + room + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
       catch (e) { no(e); return; }
@@ -157,6 +158,9 @@
         emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'disconnected');
       };
     });
+    var end = function () { joining = Math.max(0, joining - 1); };
+    p.then(end, end);
+    return p;
   }
   function stableKey(f) { try { return JSON.stringify(Object.keys(f || {}).sort().map(function (k) { return [k, f[k]]; })); } catch (e) { return ''; } }
   var mp = {
@@ -189,10 +193,10 @@
   function playMap(map) {
     var t0 = Date.now(), card0 = uiMap(map), backed = 0, started = false, target = wantRoom && wantRoom.room;
     (function step() {
-      if (Date.now() - t0 > 30000) return;   // the window starts again after going back to the menu (a slow phone can take seconds there)
+      if (Date.now() - t0 > (target && mp.roomId === target ? 45000 : 30000)) return;   // in the friend's room but not playing yet: a little longer to start   // the window starts again after going back to the menu (a slow phone can take seconds there)
       var live = false; try { live = !!(window.__fx && window.__fx.live && window.__fx.live()); } catch (e) {}
       if (live && (!target || mp.roomId === target)) return;   // in the friend's match already
-      if (live && !mp.roomId && Date.now() - t0 < 20000) { setTimeout(step, 700); return; }   // a match that just started is joining the room: let it (a busy phone needs 10 s and more)
+      if (live && !mp.roomId && (joining || Date.now() - t0 < 20000)) { setTimeout(step, 700); return; }   // a match that just started is joining the room: let it (a busy phone needs 10 s and more)
       var card = card0 && document.querySelector('.map[data-m="' + card0 + '"]');
       var cardOn = !!(card && card.getClientRects().length);
       if (started && !live) { pressPlay(); setTimeout(step, 700); return; }   // Play pressed: loading, countdown or drop-in hide the cards; only a «Fight!» on the loadout picker may still need a press
