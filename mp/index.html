@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v192+7c8f613', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v193+7c8f613', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v192+7c8f613' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v193+7c8f613' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -253,7 +253,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v192+7c8f613' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v193+7c8f613' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -395,7 +395,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v192+7c8f613'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v193+7c8f613'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -423,6 +423,16 @@
 </head>
 <body>
 <title>Fastrix: FPS Arena Shooter Online</title>
+<style id="fxPzFit">/*FX_PAUSEFIT*/
+@media (max-height: 480px) {
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) { max-height: calc(100% - 64px) !important; }
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) > .phd { margin-bottom: 8px !important; }
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) #pT { font-size: 38px !important; }
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) > #pV { gap: 10px !important; }
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) > #pV > .fcP { margin: 0 !important; }
+  :is(#v76z#v76z#v76z#v76z#v76z#v76z, body) #pauseL #pBox:has(> #pV.vmain) > #pV > button { height: 50px !important; min-height: 0 !important; }
+}
+</style>
 
 <style id="v76cL">html:root #fxLoad#fxLoad .fl-bar { background: rgba(27,16,54,.72) !important; border: 2px solid rgba(255,255,255,.28) !important; }
 html:root #fxLoad#fxLoad .fl-tip { background: rgba(27,16,54,.78) !important; color: #fff !important; }
@@ -23358,8 +23368,8 @@ html:root body.lobL.lobSet #lobby #setGrid > .sbx { max-height: 100% !important;
     const n = Math.max(1, [...tabs.children].filter(c => c.getClientRects().length).length)   ;
     const zfC = $('chRow'), zfN = zfC && !zfC.classList.contains('v63rNo') ? zfC.querySelectorAll(':scope > .chs:not(.empty)').length : 0, zfH = 48 * k, zfG = 8 * k;
     let zfTwo = false, zfNeed = zfN ? zfN * zfH + (zfN - 1) * zfG + 10 * k : 0;
-    if (zfN > 1 && (BOT - T - zfNeed) / 5 < 40 * k) { zfTwo = true; const r2 = Math.ceil(zfN / 2); zfNeed = r2 * zfH + (r2 - 1) * 4 * k + 10 * k; }   
-    const bh = Math.max(40 * k, Math.min(54 * k, (BOT - T - zfNeed) / 5));
+    if (zfN > 1 && (BOT - T - zfNeed) / n < 40 * k) { zfTwo = true; const r2 = Math.ceil(zfN / 2); zfNeed = r2 * zfH + (r2 - 1) * 4 * k + 10 * k; }   
+    const bh = Math.max(34 * k, Math.min(54 * k, (BOT - T - zfNeed) / n));   /*FX_UI91X*/
     place(tabs, L, T, sw, bh * n);
     const mm = $('mMode'), mb = $('mapBtns'), ch = $('chRow'); if (!mm || !mb) return;
     const modeH = 48 * k; place(mm, cl, T, CW, modeH);
@@ -37891,21 +37901,48 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
   fit();
 })();
 
-/*FX_PHFIGHT*/ (function () {
-  if (!isTouch || /[?&]train=1\b/.test(location.search)) return;
-  let need = false; try { need = !prog.trn && !TR.passed && fxIsFirstMatch(); } catch (e) {}
-  if (!need) return;
-  TR.passed = true;
-  try { const o = ['look', 'fire', 'move']; for (let i = o.length - 1; i >= 0; i--) { const j = TIP_ORDER.indexOf(o[i]); if (j >= 0) { TIP_ORDER.splice(j, 1); TIP_ORDER.unshift(o[i]); } } } catch (e) {}
-  const go0 = goPlay;
-  goPlay = function (fresh) {
-    if (fresh && need) { need = false;
-      try { prog.trn = 2; prog.phf = 1; saveProg(); } catch (e) {}
-      try { tipWait = 0.6; } catch (e) {}
-      try { const T = window.__fxT; if (T && T.send) T.send('training', { act: 'phone_fight', v: 3, steps: 0, step: 0, step_id: '', sec: 0 }); } catch (e) {} }
-    return go0.apply(this, arguments);
-  };
-  window.__fxPhf = 1;
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91y'; st.dataset.fx = 'FX_UI91Y'; st.textContent = "html:root body.touch.lobL:is(#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y, body) #pmTabs > button img.ic29 { width: 23px !important; height: 23px !important; min-width: 23px !important; }\nhtml:root body.touch.lobL:is(#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y#v91y, body) #pmTabs > button img.ti { width: 27px !important; height: 21px !important; min-width: 27px !important; }"; document.head.appendChild(st);
+  try { __mine.push(st); } catch (e) {}
+})();
+
+/*FX_AUTOFIGHT*/ var AF_CFG = { on: 1, waitMs: 60000 };
+(function () {
+  const net = () => { try { return document.body.classList.contains('fxNetOn') || !!(window.__net && window.__net.on); } catch (e) { return false; } };
+  let skip1 = false; try { skip1 = sessionStorage.getItem('fxAFskip') === '1'; sessionStorage.removeItem('fxAFskip'); } catch (e) {}
+  const mark = () => { try { sessionStorage.setItem('fxAFskip', '1'); } catch (e) {} };
+  try { const rs0 = reloadSaved; reloadSaved = function () { mark(); return rs0.apply(this, arguments); }; } catch (e) {}
+  try { const L = 'l' + (window.__fxStore.getItem('arenaLang') || ''), L0 = sessionStorage.getItem('fxAFlang'); if (L0 != null && L0 !== L) skip1 = true; sessionStorage.setItem('fxAFlang', L); } catch (e) {}
+  const want = () => { try {
+    return AF_CFG.on && !skip1 && !window.__fxGo && !window.__flSk && !window.__fxNoAuto && !document.body.classList.contains('flGo') && !(window.__fxTr && window.__fxTr.on)
+      && !/[?&](train|mp)=/.test(location.search) && !/\.go$/.test(location.hash) && !window.__fxMap && !net();
+  } catch (e) { return false; } };
+  if (!want()) return;
+  const st = document.createElement('style'); st.id = 'afCss';
+  st.textContent = 'body.afGo #lobby { visibility: hidden !important; } body.afGo #lgPop { display: none !important; }';
+  document.head.appendChild(st); document.body.classList.add('afGo');
+  const t0 = performance.now(); let ready = 0, iv = 0;
+  const stop = () => { clearInterval(iv); iv = 0; setTimeout(() => document.body.classList.remove('afGo'), 1500); };
+  function tick() {
+    try {
+      if (playing) { stop(); return; }
+      if (performance.now() - t0 > AF_CFG.waitMs || !want()) { clearInterval(iv); iv = 0; document.body.classList.remove('afGo'); return; }
+      if (!(window.__v22 && window.__v22.done) || pmMode !== 'start' || mapBusy || document.hidden) return;
+      if (typeof MD === 'object' && MD && MD.mode && MD.mode !== 'dm') { clearInterval(iv); iv = 0; document.body.classList.remove('afGo'); return; }
+      if (!ready) { ready = performance.now(); return; }
+      if (typeof GOB !== 'undefined' && GOB && !GOB.ready && performance.now() - ready < 3000) return;
+      if (!lgPop.hidden) { lgPop.hidden = true; try { delete window.__fxLgAuto; } catch (e) { window.__fxLgAuto = undefined; } }
+      goPlay(true);
+      if (isTouch) { const first = () => { window.removeEventListener('touchend', first, true); try { initAudio(); if (actx && actx.state === 'suspended') actx.resume(); startMusic(); } catch (e) {}
+          const de = document.documentElement; try { (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de)?.catch?.(() => {}); } catch (e) {}
+          try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} };
+        __on(window, 'touchend', first, true); }
+      try { const X = window.__fxT; if (X && X.send) X.send('meta_action', { action: 'auto_fight', item: String(MAP_SEL || ''), coins_delta: 0, gems_delta: 0 }); } catch (e) {}
+      stop();
+    } catch (e) { console.error('[autofight]', e); clearInterval(iv); iv = 0; document.body.classList.remove('afGo'); }
+  }
+  iv = setInterval(tick, 250);
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
