@@ -261,10 +261,22 @@
     }, true);
   });
 
+  // Loading progress for the platform (Bridge required startup order: initialize, then load the game while
+  // reporting bridge.setGameLoadingProgress(0..100), then game_ready). Monotonic, whole numbers:
+  // 5 Bridge ready, 10 save read, 10-60 game scripts, 60-99 the game's own loading screen, 100 at game_ready.
+  var progN = -1;
+  function prog(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    if (v <= progN) return; progN = v;
+    try { var B = window.bridge; if (B && typeof B.setGameLoadingProgress === 'function') B.setGameLoadingProgress(v); } catch (e) {}
+  }
+  window.__fxProg = function () { return progN; };
+
   function runGame() {
     var parked = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-fastrix"]'));
     var i = 0;
     (function next() {
+      prog(10 + 50 * (parked.length ? i / parked.length : 1));
       if (i >= parked.length) return started();
       var old = parked[i++], s = document.createElement('script');
       if (old.dataset.src) { s.src = old.dataset.src; s.onload = next; s.onerror = next; old.parentNode.replaceChild(s, old); }
@@ -317,8 +329,16 @@
     // game_ready once the menu is usable: two frames after the loading screen (window.__fxL, v22+) is gone,
     // or after 12 s at most, so Playgama's load time matches when a player can really press «Играть».
     var t0 = Date.now(), sent = false;
+    try {
+      var L = window.__fxL;
+      if (L && typeof L.set === 'function' && !L.__fxProg) {
+        var ls = L.set; L.set = function (v) { try { if (typeof v === 'number') prog(60 + 39 * Math.min(1, v)); } catch (e) {} return ls.apply(this, arguments); };
+        L.__fxProg = 1;
+      }
+    } catch (e) {}
     var ready = function () {
       if (sent) return; sent = true;
+      prog(100);
       try { B.platform.sendMessage('game_ready'); window.__fxReady = true; } catch (e) { console.warn('[fastrix] game_ready failed', e); }
       try { T.loaded(); } catch (e) {}
     };
@@ -379,13 +399,13 @@
         try { var dt = B.device.type; if (dt) window.__fxTouch = (dt === 'mobile' || dt === 'tablet'); } catch (e) {}
         audioOn = B.platform.isAudioEnabled !== false;
         setupRewarded(B);
-        T.mark('bridge_init');
+        T.mark('bridge_init'); prog(5);
         return B.storage.get([SAVE_KEY]);
       })
       .then(function (v) {
         var raw = Array.isArray(v) ? v[0] : v;
         if (raw) { try { var o = typeof raw === 'string' ? JSON.parse(raw) : raw; if (o && typeof o === 'object') store._d = o; } catch (e) {} }
-        T.mark('save_loaded'); try { T.init(); } catch (e) {}
+        T.mark('save_loaded'); prog(10); try { T.init(); } catch (e) {}
       })
       .catch(function (e) { console.warn('[fastrix] bridge init/storage failed', e); })
       .then(function () { try { T.init(); } catch (e) {} afterBridgeLoader(function () {}); runGame(); });
