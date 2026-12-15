@@ -80,6 +80,9 @@ async function run(browser, mode) {
     : r.fulfill({ contentType: 'text/javascript', body: fake(mode === 'basic' ? 'basic' : 'full', mode !== 'basic', mode === 'new') }));
   // a returning player's save in the browser too (Basic: Data module off; blocked: no SDK)
   if (mode !== 'new') await ctx.addInitScript((v) => { try { if (!localStorage.getItem('fastrix_save')) localStorage.setItem('fastrix_save', v); } catch (e) {} }, RET);
+  // since v193 a returning player goes straight into a match on open (FX_AUTOFIGHT); mode 'auto' checks that, the others
+  // look at the menu first, so they switch it off
+  if (mode !== 'new' && mode !== 'auto') await ctx.addInitScript(() => { window.__fxNoAuto = 1; });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.request().url().includes('sdk.crazygames.com') ? r.fallback() : r.abort());
   const p = await ctx.newPage(), errs = [], net = [], miss = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
@@ -94,6 +97,18 @@ async function run(browser, mode) {
   await p.waitForTimeout(1200);
   console.log('menu ready in', Date.now() - t0, 'ms');
   let log = await cg();
+  if (mode === 'auto') {
+    await p.waitForTimeout(8000);
+    log = await cg();
+    const st = await p.evaluate(() => ({ playing: document.body.classList.contains('playing'), auto: /FX_AUTOFIGHT|__fxNoAuto/.test(document.documentElement.innerHTML) }));
+    if (!st.auto) console.log('(this arena has no auto start: menu on open)');
+    else check(log.includes('gameplayStart') && st.playing, 'a returning player lands straight in a match: ' + JSON.stringify(st));
+    check(log.indexOf('loadingStop') >= 0 && (log.indexOf('gameplayStart') < 0 || log.indexOf('loadingStop') < log.indexOf('gameplayStart')), 'loadingStop before gameplayStart');
+    check(!log.some((x) => /^requestAd/.test(x)), 'no ad on the way in');
+    check(errs.length === 0, 'no page errors: ' + JSON.stringify(errs.slice(0, 3)));
+    check(miss.length === 0, 'every file of the build found: ' + JSON.stringify(miss.slice(0, 3)));
+    await ctx.close(); return;
+  }
   if (mode === 'new') {
     await p.waitForTimeout(6000);
     log = await cg();
@@ -183,7 +198,7 @@ async function run(browser, mode) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-  try { for (const m of (process.env.MODES || 'new,full,basic,blocked').split(',')) await run(browser, m); }
+  try { for (const m of (process.env.MODES || 'new,auto,full,basic,blocked').split(',')) await run(browser, m); }
   finally { await browser.close(); srv.close(); }
   console.log(fails ? '\nCG CHECK FAIL (' + fails + ')' : '\nCG CHECK PASS');
   process.exit(fails ? 1 : 0);
