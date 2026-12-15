@@ -1,0 +1,39 @@
+{
+  "appId": "io.github.ikorzun.fastrix",
+  "appName": "FASTRIX",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#1b1036",
+    "loggingBehavior": "production"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "backgroundColor": "#1b1036",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "launchFadeOutDuration": 200
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "updateUrl": "",
+      "statsUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 15000,
+      "responseTimeout": 30,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true,
+      "resetWhenUpdate": true
+    },
+    "SystemBars": {
+      "hidden": true,
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  },
+  "loggingBehavior": "production"
+}
