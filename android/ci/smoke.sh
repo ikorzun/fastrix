@@ -87,8 +87,9 @@ sleep 4
 STEP=menu; anr_wait
 snap emu_menu
 # a tap on the first map card area (landscape 2400x1080 pixel_6) starts a match. A fresh install is a newcomer: up to v190
-# that is the dummies training, from v192 a phone newcomer starts straight in the first fight, and this tap (like the
-# training's Skip tap below) lands on the game view there, which opens nothing (checked on the v192 bundle).
+# that is the dummies training; v192 put a phone newcomer straight into the first fight; from v193 the training starts
+# by itself at launch again and leads into the first fight (it also ends by itself after 10 s without moving). This tap
+# lands on the game view in both, which opens nothing (checked on the v192 and v193 bundles).
 STEP=tap; anr_wait; A shell input tap 1200 540 || alive; sleep 6
 snap emu_tap
 STEP=back; anr_wait; back_press first; sleep 3
@@ -98,7 +99,7 @@ STEP=home; A shell input keyevent KEYCODE_HOME || alive; sleep 3
 STEP=resume; A shell am start -n $PKG/.MainActivity || alive; sleep 4
 anr_wait
 snap emu_resume
-# Back inside the first match. Our first Back paused the training (or, from v192, the first fight) and that pause stays
+# Back inside the first match. Our first Back paused the training (v192: the first fight) and that pause stays
 # over Home and back (run 18), so Back closes it, the training's Skip button (top centre) starts the first match, then
 # Back opens the pause menu
 # there and a second Back closes it. The emulator draws about one frame a second (OpenGLRenderer "Davey" 1-1.5 s),
