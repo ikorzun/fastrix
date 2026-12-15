@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v190+7d2f631', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v192+7c8f613', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v190+7d2f631' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v192+7c8f613' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -253,7 +253,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v190+7d2f631' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v192+7c8f613' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -265,10 +265,22 @@
     }, true);
   });
 
+  // Loading progress for the platform (Bridge required startup order: initialize, then load the game while
+  // reporting bridge.setGameLoadingProgress(0..100), then game_ready). Monotonic, whole numbers:
+  // 5 Bridge ready, 10 save read, 10-60 game scripts, 60-99 the game's own loading screen, 100 at game_ready.
+  var progN = -1;
+  function prog(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    if (v <= progN) return; progN = v;
+    try { var B = window.bridge; if (B && typeof B.setGameLoadingProgress === 'function') B.setGameLoadingProgress(v); } catch (e) {}
+  }
+  window.__fxProg = function () { return progN; };
+
   function runGame() {
     var parked = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-fastrix"]'));
     var i = 0;
     (function next() {
+      prog(10 + 50 * (parked.length ? i / parked.length : 1));
       if (i >= parked.length) return started();
       var old = parked[i++], s = document.createElement('script');
       if (old.dataset.src) { s.src = old.dataset.src; s.onload = next; s.onerror = next; old.parentNode.replaceChild(s, old); }
@@ -321,8 +333,16 @@
     // game_ready once the menu is usable: two frames after the loading screen (window.__fxL, v22+) is gone,
     // or after 12 s at most, so Playgama's load time matches when a player can really press «Играть».
     var t0 = Date.now(), sent = false;
+    try {
+      var L = window.__fxL;
+      if (L && typeof L.set === 'function' && !L.__fxProg) {
+        var ls = L.set; L.set = function (v) { try { if (typeof v === 'number') prog(60 + 39 * Math.min(1, v)); } catch (e) {} return ls.apply(this, arguments); };
+        L.__fxProg = 1;
+      }
+    } catch (e) {}
     var ready = function () {
       if (sent) return; sent = true;
+      prog(100);
       try { B.platform.sendMessage('game_ready'); window.__fxReady = true; } catch (e) { console.warn('[fastrix] game_ready failed', e); }
       try { T.loaded(); } catch (e) {}
     };
@@ -375,7 +395,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v190+7d2f631'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v192+7c8f613'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -383,13 +403,13 @@
         try { var dt = B.device.type; if (dt) window.__fxTouch = (dt === 'mobile' || dt === 'tablet'); } catch (e) {}
         audioOn = B.platform.isAudioEnabled !== false;
         setupRewarded(B);
-        T.mark('bridge_init');
+        T.mark('bridge_init'); prog(5);
         return B.storage.get([SAVE_KEY]);
       })
       .then(function (v) {
         var raw = Array.isArray(v) ? v[0] : v;
         if (raw) { try { var o = typeof raw === 'string' ? JSON.parse(raw) : raw; if (o && typeof o === 'object') store._d = o; } catch (e) {} }
-        T.mark('save_loaded'); try { T.init(); } catch (e) {}
+        T.mark('save_loaded'); prog(10); try { T.init(); } catch (e) {}
       })
       .catch(function (e) { console.warn('[fastrix] bridge init/storage failed', e); })
       .then(function () { try { T.init(); } catch (e) {} afterBridgeLoader(function () {}); runGame(); });
@@ -34904,6 +34924,111 @@ body.touch #flNext { font-size: 13px; gap: 10px; padding: 4px 12px; } body.touch
 })();
 
 
+/*FX_FCHAIN*/
+var FC_CFG = { bonus: [0, 0, 150, 300, 500], gapMin: 10, autoLvl: 10 };
+(function () {
+  const L = window.__fl; if (!L || !L.F || !L.S) return;
+  const F = L.F, S = L.S, CFG = L.CFG;
+  const EN = !!(window.__i18n && window.__i18n.lang === 'en');
+  const T = EN ? { card: 'FIGHT STREAK', sub: n => n + ' in a row', next: 'Next fight in a row', keep: n => `+${n} coins if you finish`,
+      tom: 'Tomorrow', silver: 'silver chest', burn: n => `Your +${n} coins will be lost.` }
+    : { card: 'СЕРИЯ БОЁВ', sub: n => `${n} ${plural(n, 'бой', 'боя', 'боёв')} подряд`, next: 'Ещё бой подряд', keep: n => `+${n} ${plural(n, 'монета', 'монеты', 'монет')}, если доиграешь`,
+      tom: 'Завтра', silver: 'серебряный сундук', burn: n => `Награда +${n} ${plural(n, 'монета', 'монеты', 'монет')} сгорит.` };
+  const Z = { n: 0, live: false, tEnd: 0, quit: false };
+  const save = () => { try { saveProg(); } catch (e) {} };
+  const tel = (action, item, c) => { try { const X = window.__fxT; if (X && X.send) X.send('meta_action', { action, item: String(item == null ? '' : item), coins_delta: c | 0, gems_delta: 0 }); } catch (e) {} };
+  const net = () => { try { return document.body.classList.contains('fxNetOn') || !!(window.__net && window.__net.on); } catch (e) { return false; } };
+  const old = () => !!(prog.nb && prog.nb.old);
+  const tr = () => !!(window.__fxTr && window.__fxTr.on);
+  const auto = () => !old() && !net() && (prog.lvl || 1) < FC_CFG.autoLvl && !L.nb();
+  const ladder = () => { try { return (MD && (MD.mode === 'ladder' || MD.mode === 'elim')) || (typeof LD !== 'undefined' && LD && LD.act) || (typeof EL !== 'undefined' && EL && EL.act); } catch (e) { return false; } };
+  const bonus = n => FC_CFG.bonus[Math.min(n, FC_CFG.bonus.length - 1)] | 0;
+  const coinImg = () => ICONS.coin_hud || ICONS.coin || '';
+
+  const st = document.createElement('style'); st.id = 'fcCss';
+  st.textContent = `#pV .fcP { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; font: 800 15px/1.25 var(--ds-font-text, var(--font, sans-serif)); color: #fff; text-align: center; }
+#pV .fcP > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#pV .fcP img { width: 20px; height: 20px; object-fit: contain; flex: none; } #pV .fcP em { font-style: normal; color: #ffd23f; }
+body.touch #pV .fcP { font-size: 13px; } body.touch #pV .fcP img { width: 17px; height: 17px; }
+#flNext:has(> span:nth-child(3)) { width: max-content; flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 18px; }
+body.touch #flNext:has(> span:nth-child(3)) :is(small, .bar) { display: none; }`;
+  document.head.appendChild(st);
+
+  function now() { try { if (!meF || matchOver > 0 || ladder() || tr()) return 0; const P = L.prize(); return Math.max(0, coins - S.c0) + (P.c | 0); } catch (e) { return 0; } }
+
+  const sc0 = startCd; startCd = function () { const fresh = matchOver <= 0 && matchT >= MATCH_TIME - 0.001; const r = sc0.apply(this, arguments);
+    try { if (fresh && !tr()) {
+      if (Z.live || Z.quit || (Z.tEnd && Date.now() - Z.tEnd > FC_CFG.gapMin * 60000)) Z.n = 0;
+      Z.live = true; Z.quit = false; Z.ps = 0;
+      if (!F.d0 && L.nb()) { F.d0 = chDay(); save(); }
+    } } catch (e) { console.error('[fchain]', e); }
+    return r; };
+  const em0 = endMatch; endMatch = function () { const was = matchOver > 0; const r = em0.apply(this, arguments);
+    try { if (!was && matchOver > 0 && Z.live && !tr()) {
+      Z.live = false; Z.n++; Z.tEnd = Date.now();
+      const v = bonus(Z.n);
+      if (v > 0 && rwState && rwState.owed) { rwState.fc = { v, n: Z.n }; rwState.owed.coins += v; if (!rwState.hotCard) rwState.hotCard = FCH; tel('fc_bonus', Z.n, v); }
+      if (rwState && auto() && !S.res) { S.res = { left: CFG.res, n: -1 }; Z.ar = 1; }
+    } } catch (e) { console.error('[fchain]', e); }
+    return r; };
+  if (typeof dthQuit === 'function') { const dq0 = dthQuit; dthQuit = function () { try { Z.quit = true; Z.live = false; tel('fc_quit', '', -Z.burn | 0); } catch (e) {} return dq0.apply(this, arguments); }; }
+
+  const FCH = { fc: 1 };
+  const hc0 = window.__hotCard;
+  window.__hotCard = function (R, cards) {
+    try { if (R.hotCard && R.hotCard !== FCH && typeof hc0 === 'function') hc0.apply(this, arguments); } catch (e) { console.error('[fchain]', e); }
+    try { if (R.fc) cards.push({ k: 's_coins', c: 'c-yel', n: R.fc.v, l: T.card, sub: T.sub(R.fc.n), fly: 'coins', ck: 1 }); } catch (e) {}
+  };
+
+  function teaser(R) {
+    const v = bonus(Z.n + 1); if (!(v > 0) || R.after === 'menu') return;
+    const html = `<span><img alt="" src="${coinImg()}"><span>${T.next}: <em>+${v}</em></span></span>`;
+    let el = document.getElementById('flNext');
+    if (el) { el.insertAdjacentHTML('beforeend', html); return; }
+    el = document.createElement('div'); el.id = 'flNext'; el.innerHTML = html; rwEl.appendChild(el);
+    const place = () => { try { if (!el.isConnected || !rw.take) return; const t = rw.take.getBoundingClientRect(), r = rwEl.getBoundingClientRect(), row = rwEl.querySelector('.row');
+        let b = t.top - 10; const rr = row && row.getBoundingClientRect(); const h = el.offsetHeight;
+        if (rr && rr.bottom + 8 > b - h) b = Math.max(rr.bottom + 8 + h, b);
+        el.style.top = Math.round(b - h - r.top) + 'px'; } catch (e) {} };
+    place(); setTimeout(place, 60); setTimeout(place, 1200);
+  }
+  const or0 = openRewards; openRewards = function () { const R = rwState; const r = or0.apply(this, arguments);
+    try { if (rw.open && R) {
+      teaser(R);
+      if (auto() && R.after !== 'menu' && !S.take) { S.take = { left: CFG.take, n: -1 }; Z.at = 1; }
+    } } catch (e) { console.error('[fchain]', e); }
+    return r; };
+  const rc0 = rwCollect; rwCollect = function () { const ok = rw.open && rw.stage === 1; const after = rwState && rwState.after === 'menu' ? 'menu' : 'again';
+    const r = rc0.apply(this, arguments);
+    try { if (ok && after === 'again' && auto()) S.chain = true; if (ok && after === 'menu') Z.quit = true; } catch (e) {}
+    return r; };
+  const rp0 = resPick; resPick = function (a) { try { if (a === 'menu') Z.quit = true; } catch (e) {} return rp0.apply(this, arguments); };
+  const rp1 = resPick; resPick = function (a) { try { if (S.auto && Z.ar) tel('fc_auto', 'res'); Z.ar = 0; } catch (e) {} return rp1.apply(this, arguments); };
+  const rc1 = rwCollect; rwCollect = function () { try { if (S.auto && Z.at) tel('fc_auto', 'take'); Z.at = 0; } catch (e) {} return rc1.apply(this, arguments); };
+
+  const sp0 = setPView; setPView = function (v) { const r = sp0.apply(this, arguments);
+    try {
+      if (v === 'main') {
+        const n = now(), parts = [];
+        if (n > 0) parts.push(`<span><img alt="" src="${coinImg()}"><em>${T.keep(n)}</em></span>`);
+        if (L.nb() && !F.gift && F.d0 === chDay()) parts.push(`<span>${chImg(CFG.gift, '')}<span>${T.tom}: <em>${T.silver}</em></span></span>`);
+        if (parts.length) pV.insertAdjacentHTML('afterbegin', `<p class="fcP">${parts.join('')}</p>`);
+        if (n > 0 && !Z.ps) { Z.ps = 1; tel('fc_pause', n); }
+      } else if (v === 'quit') { const n = now(); Z.burn = n; if (n > 0) pS.textContent = T.burn(n); }
+    } catch (e) { console.error('[fchain]', e); }
+    return r; };
+
+  function giftArm() { try { if (F.d0 && !F.m && !F.gift && F.d0 !== chDay() && !old()) { F.m = 1; F.fc = 1; save(); } } catch (e) {} }
+
+  const iv = setInterval(giftArm, 1000);
+  giftArm();
+
+  window.__fc = { Z, CFG: FC_CFG, bonus, now, auto };
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { clearInterval(iv);
+      try { st.remove(); } catch (e) {} delete window.__fc; return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
+
 
 (() => {   
   const st = document.createElement('style'); st.id = 'v91j'; st.textContent = "@keyframes ac91a { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes ac91b { from { transform: scaleX(0); } to { transform: scaleX(1); } }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87::before { width: 100% !important; right: auto !important; transform-origin: 0 50% !important; transform: scaleX(0); transition: none !important; will-change: transform; animation: ac91a var(--acMS, 5000ms) linear var(--acDl, 0ms) forwards !important; }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87.a91x::before { animation-name: ac91b !important; }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87.a91z::before { animation: none !important; transform: scaleX(0) !important; }\n@keyframes rw91j { 0% { opacity: 1; transform: none; } 24% { opacity: 1; transform: translateY(-6px) scale(1.05); } 100% { opacity: 0; transform: translateY(-44px) scale(.94); } }\nhtml:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) #rwd .card.out { animation: rw91j .5s cubic-bezier(.3,0,.5,1) forwards !important; }\n@media (prefers-reduced-motion: reduce) { html:root body:is(#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j#v91j, body) .ac87::before { animation-duration: 1ms !important; } }\n"; document.head.appendChild(st);
@@ -37764,6 +37889,23 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
   __on(window, 'resize', () => { fit(); setTimeout(fit, 120); });
   try { const k0 = window.__fxKill; window.__fxKill = function () { try { mo.disconnect(); } catch (e) {} return typeof k0 === 'function' ? k0.apply(this, arguments) : undefined; }; } catch (e) {}
   fit();
+})();
+
+/*FX_PHFIGHT*/ (function () {
+  if (!isTouch || /[?&]train=1\b/.test(location.search)) return;
+  let need = false; try { need = !prog.trn && !TR.passed && fxIsFirstMatch(); } catch (e) {}
+  if (!need) return;
+  TR.passed = true;
+  try { const o = ['look', 'fire', 'move']; for (let i = o.length - 1; i >= 0; i--) { const j = TIP_ORDER.indexOf(o[i]); if (j >= 0) { TIP_ORDER.splice(j, 1); TIP_ORDER.unshift(o[i]); } } } catch (e) {}
+  const go0 = goPlay;
+  goPlay = function (fresh) {
+    if (fresh && need) { need = false;
+      try { prog.trn = 2; prog.phf = 1; saveProg(); } catch (e) {}
+      try { tipWait = 0.6; } catch (e) {}
+      try { const T = window.__fxT; if (T && T.send) T.send('training', { act: 'phone_fight', v: 3, steps: 0, step: 0, step_id: '', sec: 0 }); } catch (e) {} }
+    return go0.apply(this, arguments);
+  };
+  window.__fxPhf = 1;
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
