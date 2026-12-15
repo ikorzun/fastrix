@@ -24,7 +24,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, os.path.basename(src))
         open(p, 'w', encoding='utf-8').write(html)
-        r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'tools', 'build.py'), p, out] + [a for a in sys.argv[1:] if a in ('--ext-assets', '--crazygames') or a.startswith(('--mp-url=', '--goo='))])
+        r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'tools', 'build.py'), p, out] + [a for a in sys.argv[1:] if a in ('--ext-assets', '--inline-assets', '--crazygames') or a.startswith(('--mp-url=', '--goo='))])
     sys.exit(r.returncode)
 
 if __name__ == '__main__':

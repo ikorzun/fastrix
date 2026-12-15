@@ -313,7 +313,8 @@ def main():
         shutil.rmtree(out)
     os.makedirs(out)
     ext = None
-    if '--ext-assets' in sys.argv:   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
+    # CrazyGames (15.12): files by default, the 6 MB page kept players waiting before loadingStart; --inline-assets keeps one page
+    if '--ext-assets' in sys.argv or ('--crazygames' in sys.argv and '--inline-assets' not in sys.argv):   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
         import importlib.util
         sp = importlib.util.spec_from_file_location('ext_assets', os.path.join(HERE, 'tools', 'ext_assets.py')); ea = importlib.util.module_from_spec(sp); sp.loader.exec_module(ea)
         html, ext = ea.extract(html, os.path.join(out, 'assets'))

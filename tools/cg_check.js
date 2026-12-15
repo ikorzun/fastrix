@@ -26,13 +26,15 @@ const hooked = path.join(work, path.basename(src));
 fs.writeFileSync(hooked, html);
 const out = path.join(work, 'cg');
 // MP_URL set: the online build (tools/build_mp.py: the room code + our relay), otherwise the offline one
+// pictures and sounds are files in assets/ (--crazygames default since 15.12); INLINE=1 checks the one-page build
+const extra = (process.env.GOO ? ['--goo=' + process.env.GOO] : []).concat(process.env.INLINE ? ['--inline-assets'] : []);
 const b = process.env.MP_URL
-  ? cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build_mp.py'), hooked, out, '--crazygames', '--mp-url=' + process.env.MP_URL].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : []), { encoding: 'utf8' })
-  : cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames'].concat(process.env.GOO ? ['--goo=' + process.env.GOO] : [], [hooked, out]), { encoding: 'utf8' });
+  ? cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build_mp.py'), hooked, out, '--crazygames', '--mp-url=' + process.env.MP_URL].concat(extra), { encoding: 'utf8' })
+  : cp.spawnSync('python3', ['-I', path.join(HERE, 'tools', 'build.py'), '--crazygames'].concat(extra, [hooked, out]), { encoding: 'utf8' });
 process.stdout.write(b.stdout); process.stderr.write(b.stderr);
 if (b.status !== 0) { console.error('build failed'); process.exit(1); }
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((q, r) => {
   const f = path.join(out, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(out) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -79,8 +81,10 @@ async function run(browser, mode) {
   // a returning player's save in the browser too (Basic: Data module off; blocked: no SDK)
   if (mode !== 'new') await ctx.addInitScript((v) => { try { if (!localStorage.getItem('fastrix_save')) localStorage.setItem('fastrix_save', v); } catch (e) {} }, RET);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.request().url().includes('sdk.crazygames.com') ? r.fallback() : r.abort());
-  const p = await ctx.newPage(), errs = [], net = [];
+  const p = await ctx.newPage(), errs = [], net = [], miss = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
+  p.on('response', (r) => { if (r.url().startsWith(URL) && r.status() >= 400) miss.push(r.status() + ' ' + r.url().slice(URL.length)); });
+  p.on('requestfailed', (q) => { if (q.url().startsWith(URL)) miss.push('failed ' + q.url().slice(URL.length)); });
   p.on('request', (q) => { if (!q.url().startsWith(URL) && !(MPU && q.url().startsWith(MPU))) net.push(q.url()); });
   const cg = () => p.evaluate(() => (window.__cg || []).slice());
   const ev = (c) => p.evaluate((c) => window.__ev(c), c);
@@ -98,6 +102,7 @@ async function run(browser, mode) {
     check(log.includes('gameplayStart') && (st.playing || st.tr), 'a newcomer lands straight in play, no clicks: ' + JSON.stringify(st));
     check(!log.some((x) => /^requestAd/.test(x)), 'no ad for a newcomer on the way in');
     check(errs.length === 0, 'no page errors: ' + JSON.stringify(errs.slice(0, 3)));
+    check(miss.length === 0, 'every file of the build found: ' + JSON.stringify(miss.slice(0, 3)));
     await ctx.close(); return;
   }
   if (mode !== 'blocked') {
@@ -172,6 +177,7 @@ async function run(browser, mode) {
   await p.waitForFunction(() => window.__fxReady, null, { timeout: 120000 });
   check(await p.evaluate(() => window.__fxStore.getItem('cgCheck')) === mark, 'save kept over a reload');
   check(errs.length === 0, 'no page errors: ' + JSON.stringify(errs.slice(0, 3)));
+  check(miss.length === 0, 'every file of the build found: ' + JSON.stringify(miss.slice(0, 3)));
   await ctx.close();
 }
 
