@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v193+7c8f613', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v194+7c8f613', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -229,7 +229,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v193+7c8f613' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v194+7c8f613' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -253,7 +253,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v193+7c8f613' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v194+7c8f613' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -395,7 +395,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v193+7c8f613'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v194+7c8f613'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -37943,6 +37943,11 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
     } catch (e) { console.error('[autofight]', e); clearInterval(iv); iv = 0; document.body.classList.remove('afGo'); }
   }
   iv = setInterval(tick, 250);
+})();
+
+/*FX_TRSHORT*/ (function () {
+  if (!isTouch || /[?&]train=1\b/.test(location.search)) return;
+  try { const M = { move: 6, look: 6, shoot: 10 }; for (const st of TR.steps || []) if (M[st.id]) st.max = Math.min(st.max, M[st.id]); } catch (e) {}
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}

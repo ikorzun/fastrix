@@ -37771,6 +37771,11 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
   iv = setInterval(tick, 250);
 })();
 
+/*FX_TRSHORT*/ (function () {
+  if (!isTouch || /[?&]train=1\b/.test(location.search)) return;
+  try { const M = { move: 6, look: 6, shoot: 10 }; for (const st of TR.steps || []) if (M[st.id]) st.max = Math.min(st.max, M[st.id]); } catch (e) {}
+})();
+
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
 frame();
 })();
