@@ -123,8 +123,9 @@
     var open = mp.players.length + 1 < mpMax;
     call(function () { sdk.game.updateRoom({ roomId: mp.roomId, isJoinable: open, inviteParams: { room: mp.roomId, map: mpMap || '' } }); });
     log('room ' + mp.roomId + ' ' + (mp.players.length + 1) + '/' + mpMax + (open ? ' open' : ' full'));
+    cgInvite(open);
   }
-  function cgLeft() { if (sdk) { call(function () { sdk.game.leftRoom(); }); log('room left'); } }
+  function cgLeft() { if (sdk) { cgInvite(false); call(function () { sdk.game.leftRoom(); }); log('room left'); } }
   function wsBase() { return MP_URL.replace(/^http/, 'ws'); }
   function connect(room, max) {
     mpMax = max;
@@ -229,58 +230,20 @@
       pr.trn = 2; d.arenaProg = JSON.stringify(pr); log('training skipped for a friend'); return JSON.stringify(d);
     } catch (e) { return v; }
   }
-  // «Invite a friend»: outside a live match (menu, pause, results) while online works. Makes a CrazyGames invite link
-  // to this player's room (a new private one on the chosen arena if none yet, and the match starts in it), copies it.
-  var invBtn = null, toastT = 0;
-  function inviteNow() {
-    if (!sdk || !MP_URL) return;
-    var room = mp.roomId, map = mpMap;
-    if (!room) { room = 'p-' + rid(10); map = roomMapOf(selMap()); }
-    var link = call(function () { return sdk.game.inviteLink({ room: room, map: map || '' }); });
-    log('invite link ' + room);
-    if (link) { try { navigator.clipboard.writeText(String(link)).catch(function () {}); } catch (e) {} }
-    toast(link ? 'Invite link copied. Send it to a friend!' : 'Your friends can join you from the CrazyGames menu');
-    if (!mp.roomId) wantFriend({ room: room, map: map }, 'button');
+  // No own «Invite a friend» button in the game (Ivan 15.12: off the main screen). Friends come in through CrazyGames'
+  // own invite button (showInviteButton, on their page, while this player sits in an open room), Play with Friends /
+  // Instant Multiplayer and the join listener. inviteLink is still made once per room, so the link exists for the portal.
+  var invRoom = null;
+  function cgInvite(open) {
+    if (!sdk) return;
+    if (open && invRoom !== mp.roomId) {
+      invRoom = mp.roomId;
+      var params = { room: mp.roomId, map: mpMap || '' };
+      call(function () { return sdk.game.inviteLink(params); });
+      call(function () { return sdk.game.showInviteButton(params); });
+      log('invite button on ' + mp.roomId);
+    } else if (!open && invRoom) { invRoom = null; call(function () { sdk.game.hideInviteButton(); }); log('invite button off'); }
   }
-  function toast(t) {
-    var el = document.getElementById('cgToast');
-    if (!el) { el = document.createElement('div'); el.id = 'cgToast'; el.className = 'notranslate';
-      el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);z-index:100001;' +
-        'font:800 14px/1.2 Nunito,system-ui,sans-serif;color:#16131f;background:#fff;padding:10px 16px;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none';
-      document.body.appendChild(el); }
-    el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 3200);
-  }
-  // The button sits in the menu right under the left tab column (#pmTabs), so it turns with the menu on an upright
-  // phone and goes away with it; outside the menu it is not shown.
-  function drawInvite() {
-    if (!sdk || !MP_URL || !ready || !document.body) return;
-    var nav = document.getElementById('pmTabs'), box = nav && nav.parentElement;
-    if (!invBtn) {
-      invBtn = document.createElement('button'); invBtn.type = 'button'; invBtn.id = 'cgInvite'; invBtn.className = 'notranslate';
-      invBtn.textContent = 'Invite a friend';
-      invBtn.style.cssText = 'position:absolute;z-index:5;cursor:pointer;font:800 15px/1.1 Nunito,system-ui,sans-serif;color:#16131f;' +
-        'background:#4ade80;border:0;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:0 10px;white-space:nowrap';
-      invBtn.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); inviteNow(); });
-    }
-    var vis = !!(nav && nav.getClientRects().length) && !live() && !adShowing && !adBusy;
-    if (vis) {
-      var h = Math.max(36, Math.min(48, nav.offsetHeight / 8)), room = box.clientHeight - (nav.offsetTop + nav.offsetHeight), st = invBtn.style;
-      if (room >= h + 8) {          // a free strip under the tab column (desktop, tablets)
-        if (invBtn.parentElement !== box) { if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.appendChild(invBtn); }
-        var top = nav.offsetTop + nav.offsetHeight + Math.min(14, room - h) + 'px';
-        if (st.position !== 'absolute' || st.top !== top) { st.position = 'absolute'; st.margin = '0'; st.top = top; st.left = nav.offsetLeft + 'px'; st.width = nav.offsetWidth + 'px'; st.height = h + 'px'; }
-      } else {                      // phones: the last entry of the (scrolling) tab column itself
-        if (invBtn.parentElement !== nav) nav.appendChild(invBtn);
-        if (st.position !== 'relative') { st.position = 'relative'; st.top = st.left = 'auto';
-          // the tab column styles its buttons (and their order) on phones: ours stays green, last, full width
-          [['width', 'calc(100% - 12px)'], ['height', '40px'], ['min-height', '40px'], ['margin', '8px 6px 6px'], ['flex', '0 0 auto'], ['order', '99'], ['font-size', '13px'],
-           ['background', '#4ade80'], ['color', '#16131f'], ['border-radius', '14px'], ['justify-content', 'center'], ['text-align', 'center'], ['padding', '0 6px']]
-            .forEach(function (kv) { st.setProperty(kv[0], kv[1], 'important'); }); }
-      }
-    }
-    if (invBtn.hidden === vis) invBtn.hidden = !vis;
-  }
-  setInterval(drawInvite, 400);
   var whenReady = null;
   function cgMultiplayerInit() {
     if (!sdk || !MP_URL) return;
