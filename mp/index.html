@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v194+fa97ce2', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v195+fa97ce2', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -239,7 +239,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v194+fa97ce2' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v195+fa97ce2' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -263,7 +263,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v194+fa97ce2' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v195+fa97ce2' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -405,7 +405,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v194+fa97ce2'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v195+fa97ce2'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -36736,9 +36736,11 @@ function lrT(ru, en) { return lrEn() ? en : ru; }
 function lrN(v) { return Math.round(v).toLocaleString(lrEn() ? 'en-US' : 'ru-RU'); }
 function lrNet() { try { return document.body.classList.contains('fxNetOn'); } catch (e) { return false; } }
 function lrOpen() { try { return LR.page || (prog.lvl || 1) >= LR_CFG.lvl; } catch (e) { return LR.page; } }
+function lrLatch() { LR.lvlOk = lrOpen(); }
+function lrDm(m) { return m === 'dm' || m === 'loot'; }
 function lrBase() {
   try {
-    if (!(typeof MD === 'object' && MD && MD.mode === 'loot')) return false;
+    if (!(typeof MD === 'object' && MD && lrDm(MD.mode))) return false;
     if (lrNet() || !lrOpen() || !lrPads().length) return false;
     if (window.__fxTr && window.__fxTr.on) return false;
     return true;
@@ -36746,8 +36748,8 @@ function lrBase() {
 }
 function lrOn() {
   try {
-    if (!(typeof MD === 'object' && MD && MD.cur === 'loot')) return false;
-    if (lrNet() || !meF || !lrOpen() || !lrPads().length) return false;
+    if (!(typeof MD === 'object' && MD && lrDm(MD.cur))) return false;
+    if (lrNet() || !meF || !(LR.page || LR.lvlOk) || !lrPads().length) return false;
     if (typeof mdTdm === 'function' && mdTdm()) return false;
     if (typeof LD === 'object' && LD && LD.act) return false;
     if (typeof EL === 'object' && EL && EL.act) return false;
@@ -36756,6 +36758,8 @@ function lrOn() {
   } catch (e) { return false; }
 }
 function lrLive() { return LR.on && playing && matchOver <= 0 && deadT <= 0; }
+function lrMimic(b) { try { return typeof MM === 'object' && MM && MM.bot && MM.bot.b === b; } catch (e) { return false; } }
+function lrHunted() { try { return (typeof huntT === 'number' && huntT > 0) || (typeof WT === 'object' && WT && WT.w === meF && !!meF); } catch (e) { return false; } }
 function lrTel(act, c, g) { try { const T = window.__fxT; if (T && T.send) T.send('meta_action', { action: act, coins_delta: c | 0, gems_delta: g | 0 }); } catch (e) {} }
 function lrLog(ev, x) { LR.log.push(Object.assign({ ev, at: Math.round(MATCH_TIME - matchT) }, x || {})); if (LR.log.length > 80) LR.log.splice(0, LR.log.length - 80); }
 function lrEl() { return MATCH_TIME - matchT; }
@@ -36962,7 +36966,7 @@ function lrBotsTick(dt, now) {
     B.f += dt * (b.lrRate || (b.lrRate = LR_CFG.grow[0] + Math.random() * (LR_CFG.grow[1] - LR_CFG.grow[0])));
     if (B.f >= 1) { const k = Math.floor(B.f); B.f -= k; B.c += k; }
     if (Math.random() < dt * LR_CFG.gemRate) B.g++;
-    const v = B.c, show = v >= 1 || B.g > 0, hid = b.hs && hsHidden(b.hs);
+    const v = B.c, show = v >= 1 || B.g > 0, hid = (b.hs && hsHidden(b.hs)) || lrMimic(b);
     if (!b.lrPk) { b.lrPk = lrPack(); b.lrPk.position.set(0, (b.h || 1.9) * 0.5, 0.3); b.g.add(b.lrPk); }
     if (b.lrPk.parent !== b.g) b.g.add(b.lrPk);
     b.lrPk.visible = show && !hid; const sc = v >= LR_CFG.heavy ? 1.25 : v >= 100 ? 1.05 : 0.85; b.lrPk.scale.setScalar(sc);
@@ -36989,7 +36993,7 @@ function lrBotsTick(dt, now) {
     }
     lrProgress(b, dt);
     if (!b.lrX && b.padGoal && lrNearExit(b.goal.x, b.goal.z, 1.6)) { b.padGoal = false; try { const q = randomFree(); b.goal.set(q[0], 0, q[1]); } catch (e) {} }
-    if (!b.lrX && (b.lrDT = (b.lrDT || 0) - dt) <= 0) { b.lrDT = 0.5 + Math.random() * 0.3;
+    if (!b.lrX && !lrMimic(b) && (b.lrDT = (b.lrDT || 0) - dt) <= 0) { b.lrDT = 0.5 + Math.random() * 0.3;
       if (b.lrD && !LR.drops.includes(b.lrD)) b.lrD = null;
       if (!b.lrD) { let best = null, bd = LR_CFG.lure;
         for (const d of LR.drops) { const n = bots.filter(o => o.lrD === d).length; if (n >= LR_CFG.lureMax || (b.lrNo && b.lrNo.includes(d))) continue;
@@ -37000,7 +37004,7 @@ function lrBotsTick(dt, now) {
 function lrBotsToExit(x) {
   const el = lrEl(), fin = x.wi === LR_CFG.wins.length - 1, cap = fin ? LR_CFG.botMax + 1 : Math.min(LR_CFG.botMax, 2 + (Math.random() < 0.5 ? 1 : 0));
   const min = fin ? LR_CFG.botMin * 0.6 : LR_CFG.botMin, taken = bots.filter(b => b.lrX === x).length;
-  const C = bots.filter(b => b.dead <= 0 && b.spawned !== false && !b.lrX && !(b.lrNo && b.lrNo.includes(x)) && lrBotBag(b).c >= min && Math.hypot(b.pos.x - x.P.x, b.pos.z - x.P.z) < 85)
+  const C = bots.filter(b => b.dead <= 0 && b.spawned !== false && !b.lrX && !lrMimic(b) && !(b.lrNo && b.lrNo.includes(x)) && lrBotBag(b).c >= min && Math.hypot(b.pos.x - x.P.x, b.pos.z - x.P.z) < 85)
     .sort((a, b) => lrBotBag(b).c - lrBotBag(a).c);
   for (const b of C.slice(0, Math.max(0, cap - taken))) { b.lrX = x; b.lrLift = 0; b.lrD = null; }
   lrLog('lure', { i: x.wi, n: Math.min(C.length, cap), el: Math.round(el) });
@@ -37080,7 +37084,8 @@ function lrPressure(dt) {
     if (live && lrVal(LR.bag) > bv) { best = 'me'; bv = lrVal(LR.bag); }
     for (const b of bots) if (b.dead <= 0 && b.spawned !== false && lrVal(lrBotBag(b)) > bv) { best = b; bv = lrVal(lrBotBag(b)); }
     LR.rich = best;
-    if (best === 'me') { const n = lrHunt(LR_CFG.hunters, 80); LR.richMeT = 2.5; lrLog('richMe', { n, v: bv }); try { banner(lrT('ТЫ САМЫЙ БОГАТЫЙ — ТЕБЯ ВИДЯТ', 'RICHEST BAG — THEY SEE YOU'), 'hp'); } catch (e) {} }
+    if (best === 'me') { const busy = lrHunted(), n = busy ? 0 : lrHunt(LR_CFG.hunters, 80); LR.richMeT = 2.5; lrLog('richMe', { n, v: bv, busy });
+      if (!busy) try { banner(lrT('ТЫ САМЫЙ БОГАТЫЙ — ТЕБЯ ВИДЯТ', 'RICHEST BAG — THEY SEE YOU'), 'hp'); } catch (e) {} }
     else if (best) { best.spotT = Math.max(best.spotT || 0, 1.6); lrLog('rich', { who: best.name, v: bv }); }
   }
   if (LR.richMeT > 0) LR.richMeT -= dt;
@@ -37206,7 +37211,7 @@ function lrDeadPlace() {
 function lrReset() {
   for (const x of LR.exits) lrExitDel(x); for (const d of LR.drops.slice()) lrDropDel(d);
   Object.assign(LR, { bag: { c: 0, g: 0 }, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, still: 0, ringT: 0, richT: LR_CFG.rich, rich: null,
-    taker: null, close: false, hudK: '', posT: 0, log: [], picks: 0, takes: 0, usedPads: [], px: null, pz: null, richMeT: 0, lastPk: 0, lastDrop: null, meDead: false });
+    taker: null, close: false, hudK: '', posT: 0, log: [], picks: 0, takes: 0, usedPads: [], px: null, pz: null, richMeT: 0, lastPk: 0, lastDrop: null, meDead: false, intro: 0 });
   LR.lastT = typeof matchT === 'number' ? matchT : -1;
   try { for (const b of (typeof MD === 'object' && MD && MD.all) || bots) { b.lrBag = { c: 0, g: 0, f: 0 }; b.lrX = null; b.lrD = null; b.lrLift = 0; b.lrOut = false; b.lrDead = false; b.lrSt = 0; b.lrRate = 0; b.lrPx = null; b.lrNo = null; b.lrT = null; b.lrGo = null;
     if (b.lrPk) b.lrPk.visible = false; if (b.lrLab) b.lrLab.visible = false; } } catch (e) {}
@@ -37218,8 +37223,21 @@ function lrCoach(dt) {
   const g = lrT('Набивай мешок и уходи через золотой выход', 'Fill your bag, then leave through a gold exit');
   if (t.textContent !== g) t.textContent = g;
 }
+function lrIntro(el) {
+  if (!LR.intro) {
+    if (el < 3) return;
+    let n = 0; try { n = +window.__fxStore.getItem('fxLrIntro') || 0; } catch (e) {}
+    if (n >= 2) { LR.intro = 2; return; }
+    try { window.__fxStore.setItem('fxLrIntro', String(n + 1)); } catch (e) {}
+    LR.intro = 1; try { banner(lrT('МОНЕТЫ ИДУТ В МЕШОК', 'COINS GO IN YOUR BAG'), 'gold'); } catch (e) {}
+    lrLog('intro', { n: n + 1 }); return;
+  }
+  if (LR.intro === 1 && el >= 6.5) { LR.intro = 2; try { banner(lrT('УЛЕТАЙ С ЗОЛОТОЙ ПЛОЩАДКИ ×1,5', 'FLY OUT ON A GOLD PAD ×1.5'), 'gold'); } catch (e) {} }
+}
 function lrOff() {
   LR.on = false; lrReset(); document.body.classList.remove('lrOn', 'lrPlay');
+  try { const h = document.getElementById('lrHud'); if (h) h.classList.remove('on', 'heavy', 'ring', 'open');
+    for (const id of ['lrLift', 'lrDead']) { const e = document.getElementById(id); if (e) e.classList.remove('on'); } } catch (e) {}
 }
 function lrTick(dt) {
   const on = lrOn();
@@ -37233,6 +37251,7 @@ function lrTick(dt) {
   if (!playing) { lrHud(dt); return; }
   lrCoach(dt);
   const now = performance.now() * 0.001, el = lrEl();
+  if (LR.intro !== 2) lrIntro(el);
   if (deadT > 0 && !LR.meDead) { LR.meDead = true; lrMeDied(); }
   if (deadT <= 0) LR.meDead = false;
   lrDeadPlace();
@@ -37248,32 +37267,22 @@ function lrFinish() {
   for (const b of bots) if (b.dead <= 0 && lrBotBag(b).c > 0) {  }
   const R = LR.res, outC = R.ok ? Math.round(R.c * LR_CFG.mul) : 0, outG = R.ok ? Math.round(R.g * LR_CFG.mul) : 0, total = outC + LR.pocket;
   LR.pay = { outC, outG, total };
-  if (rwState) { rwState.coins = total; rwState.gems = outG; rwState.owed = { coins: total, gems: outG }; rwState.lr = { ok: R.ok, c: R.c, g: R.g, outC, outG, pocket: LR.pocket }; }
+  if (rwState) { const pc = rwState.coins | 0, pg = rwState.gems | 0; rwState.coins = pc + total; rwState.gems = pg + outG; rwState.owed = { coins: pc + total, gems: pg + outG };
+    rwState.lr = { ok: R.ok, c: R.c, g: R.g, outC, outG, pocket: LR.pocket, place: pc, placeG: pg }; }
   LR.bag = { c: 0, g: 0 }; LR.hudK = '';
   for (const x of LR.exits) if (x.mk) x.mk.hidden = true;
   lrResults();
 }
+function lrResLine(txt) {
+  let el = document.getElementById('lrResLn');
+  if (!el && txt) { const sub = document.getElementById('resSub'); if (!sub || !sub.parentNode) return; el = document.createElement('span'); el.id = 'lrResLn'; sub.parentNode.insertBefore(el, sub.nextSibling); }
+  if (!el) return; el.hidden = !txt; if (txt) el.textContent = txt;
+}
 function lrResults() {
   const R = LR.res, P = LR.pay; if (!R || !P) return;
-  const rt = resultsEl.querySelector('.rt');
-  rt.classList.toggle('win', R.ok);
-  rt.innerHTML = R.ok ? (ICONS.s_victory ? `<img alt="" src="${ICONS.s_victory}">` : '') + lrT('ВЫНЕС!', 'LOOTED OUT!') : lrT('НЕ ВЫНЕС', 'BAG LOST');
-  document.getElementById('resSub').textContent = R.ok
-    ? lrT(`Мешок ${lrN(R.c)} ×1,5 = ${lrN(P.outC)}`, `Bag ${lrN(R.c)} ×1.5 = ${lrN(P.outC)}`) + (P.outG ? lrT(` · +${P.outG} крист.`, ` · +${P.outG} gems`) : '') + (LR.pocket ? lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`) : '')
-    : (R.c > 0 ? lrT(`Мешок ${lrN(R.c)} сгорел`, `Bag ${lrN(R.c)} burned`) : lrT('Арена закрылась', 'The arena closed')) + lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`);
-  const outs = LR.outs.slice().sort((a, b) => b.c - a.c);
-  const row = (o, i) => `<div class="tr${o.me ? ' me' : ''}"><i>${i + 1}</i>${o.av ? `<img alt="" src="${o.av}">` : '<img alt="">'}<span>${fxEsc(o.name)}</span><b>${lrN(o.c)}</b></div>`;
-  document.getElementById('resTbl').innerHTML = `<div class="tr gap lrHd">${lrT('Вынесли', 'Looted out')}</div>` + (outs.length ? outs.slice(0, 4).map(row).join('') : `<div class="tr gap">${lrT('Никто не вынес', 'Nobody made it out')}</div>`);
-  document.getElementById('resTiles').innerHTML = [['skull', meF ? meF.sk : 0, lrT('Убийства', 'Kills')], R.ok ? ['s_coins', lrN(P.outC), lrT('Вынес ×1,5', 'Looted ×1.5')] : ['s_coins', lrN(R.c), lrT('Сгорело', 'Burned')], ['s_coins', lrN(LR.pocket), lrT('Карман', 'Pocket')]]
-    .map(([k, v, l]) => `<div class="tl"><img alt="" src="${ICONS[k] || ''}"><b>${v}</b><span>${l}</span></div>`).join('');
-  resultsEl.classList.add('lrRes'); lrAgain();
-}
-
-var LR_AG = ['Fight again', 'Play again', 'Ещё бой', 'Ещё матч', 'One more match'];
-function lrAgain(node) {
-  node = node || document.getElementById('resAgain'); if (!LR.on || !node) return;
-  const mine = lrT('Ещё вынос', 'Loot again');
-  for (const n of node.childNodes) if (n.nodeType === 3) { for (const a of LR_AG) if (n.data.includes(a)) n.data = n.data.replace(a, mine); }
+  lrResLine(R.ok
+    ? lrT(`Вынес мешок ${lrN(R.c)} ×1,5 = ${lrN(P.outC)}`, `Looted out ${lrN(R.c)} ×1.5 = ${lrN(P.outC)}`) + (P.outG ? lrT(` · +${P.outG} крист.`, ` · +${P.outG} gems`) : '') + (LR.pocket ? lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`) : '')
+    : (R.c > 0 ? lrT(`Мешок ${lrN(R.c)} сгорел`, `Bag ${lrN(R.c)} burned`) : lrT('Не вынес мешок', 'No bag looted out')) + lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`));
 }
 
 (function () {
@@ -37301,7 +37310,6 @@ function lrAgain(node) {
   #lrLift b { display: block; font: 400 26px var(--ds-font-display, sans-serif); letter-spacing: 1px; color: var(--ds-color-yellow, #ffd23f); -webkit-text-stroke: 1.5px #1b1036; paint-order: stroke fill; }
   #lrLift i { display: block; width: 180px; height: 12px; margin: 4px auto 0; border-radius: 999px; background: #1b1036c8; border: 2px solid #1b1036; overflow: hidden; }
   #lrLift s { display: block; height: 100%; background: var(--ds-color-yellow, #ffd23f); transform-origin: 0 50%; transform: scaleX(0); }
-  body.lrOn #dRev { display: none !important; }
   html:root body.lrPlay #hudv #purse { opacity: 0 !important; }
   #lrDead { display: none; position: fixed; z-index: 40; transform: translateX(-50%); align-items: center; gap: 6px; padding: 5px 14px 5px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none;
     background: var(--ds-color-plate, #1b1036c8); color: #fff; font: 800 13px var(--ds-font-text, sans-serif); max-width: calc(100vw - 16px); box-sizing: border-box; }
@@ -37310,7 +37318,8 @@ function lrAgain(node) {
   #lrDead b { font: 400 19px var(--ds-font-display, sans-serif); letter-spacing: .5px; color: #ff8a1f; }
   #lrDead span { overflow: hidden; text-overflow: ellipsis; }
   #lrDead em { font-style: normal; color: var(--ds-color-yellow, #ffd23f); }
-  #results.lrRes #resTbl .lrHd { justify-content: center; text-transform: uppercase; opacity: .8; }
+  #lrResLn { display: block; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 14px var(--ds-font-text, sans-serif); color: var(--ds-color-yellow, #ffd23f); }
+  #lrResLn[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { #lrHud.ring { animation: none !important; } }`;
   const st = document.createElement('style'); st.id = 'lrCss'; st.textContent = CSS; document.head.appendChild(st);
 
@@ -37329,64 +37338,38 @@ function lrAgain(node) {
   const gp1 = gcPull; gcPull = function (b, sees, dist) { try { const r = lrPull(b, sees, dist); if (r) return r; } catch (e) { console.error(e); } return gp1.apply(this, arguments); };
   const bt0 = bcoTake; bcoTake = function (b, o) { try { if (LR.on && b) lrBotBag(b).c += (o && o.val) || 1; } catch (e) {} return bt0.apply(this, arguments); };
   const hs0 = hsStep; hsStep = function (s, moving) { if (LR.on && s && s.lrHeavy) { arguments[1] = true; } return hs0.apply(this, arguments); };
-  const wt0 = wtOn; wtOn = function () { return LR.on || lrOn() ? false : wt0.apply(this, arguments); };
-  const mm0 = mmOn; mmOn = function () { return LR.on || lrOn() ? false : mm0.apply(this, arguments); };
-  const ch0 = chAllowed; chAllowed = function () { return LR.on || lrOn() ? false : ch0.apply(this, arguments); };
-  if (typeof gnOff === 'function') { const gn0 = gnOff; gnOff = function () { return LR.on || lrOn() ? true : gn0.apply(this, arguments); }; }
   if (typeof farSpawn === 'function') { const fs0 = farSpawn; farSpawn = function (self) { const r = fs0.apply(this, arguments);
     try { if (!LR.on || !r || !lrNearExit(r.x, r.z, 8)) return r; let best = null, bs = -1e9;
       for (const [x, z] of spawnPts) { if (lrNearExit(x, z, 8)) continue; const dp = Math.hypot(x - player.pos.x, z - player.pos.z), sc = Math.min(dp, 30) + Math.random() * 7 - (dp < 12 ? 40 : 0); if (sc > bs) { bs = sc; best = { x, z }; } }
       return best || r; } catch (e) { return r; } }; }
-  const uh0 = updHunt; updHunt = function () { if (LR.on) return; return uh0.apply(this, arguments); };
-  const ir0 = instantRevive; instantRevive = function () { if (LR.on) return; return ir0.apply(this, arguments); };
-  const ml0 = fxM4Len; fxM4Len = function () { if (lrBase()) return LR_CFG.dur; return ml0.apply(this, arguments); };
+  const ml0 = fxM4Len; fxM4Len = function () { if (LR.page && lrBase()) return LR_CFG.dur; return ml0.apply(this, arguments); };
   const od0 = openDeath; openDeath = function () { const r = od0.apply(this, arguments); try { if (LR.on) lrDeadShow(); } catch (e) { console.error(e); } return r; };
   const nm0 = newMatch; newMatch = function () { try { lrReset(); } catch (e) { console.error(e); } return nm0.apply(this, arguments); };
   const end0 = endMatch; endMatch = function () { const on = matchOver <= 0, lr = LR.on; const r = end0.apply(this, arguments);
-    if (on && matchOver > 0 && lr) { try { lrFinish(); } catch (e) { console.error(e); } } else if (on && matchOver > 0) resultsEl.classList.remove('lrRes'); return r; };
+    if (on && matchOver > 0 && lr) { try { lrFinish(); } catch (e) { console.error(e); } } else if (on && matchOver > 0) try { lrResLine(''); } catch (e) {} return r; };
   const or0 = openRewards; openRewards = function () { const r = or0.apply(this, arguments);
-    try { const L = rwState && rwState.lr, t = L && rwEl.querySelector('.ttl span'); if (t) t.textContent = L.ok ? lrT(`Вынес ${lrN(L.c)} ×1,5`, `Looted out ${lrN(L.c)} ×1.5`) : lrT('Мешок сгорел · карман', 'Bag lost · pocket'); } catch (e) {} return r; };
-  const fix = lrAgain;
-  const mo = new MutationObserver(ms => { for (const m of ms) { const t = m.target.nodeType === 3 ? m.target.parentNode : m.target; if (t && (t.id === 'resAgain' || (t.classList && t.classList.contains('take')))) fix(t); } });
-  try { const ra = document.getElementById('resAgain'); if (ra) mo.observe(ra, { childList: true, characterData: true, subtree: true }); mo.observe(rwEl, { childList: true, characterData: true, subtree: true }); __LS.push([{ removeEventListener() { mo.disconnect(); } }]); } catch (e) {}
-  const set0 = mdSetMode, line0 = mdModeLine, apply0 = mdApply;
-  mdSetMode = function (m) {
-    if (m !== 'loot') return set0.apply(this, arguments);
-    mdInit(); if (MD.mode === m || !lrOpen() || lrNet()) return; MD.mode = m;
-    try { window.__fxStore.setItem('arenaMode', m); } catch (e) {} try { sfx('ui_tap', 0.8); } catch (e) {} try { vib(10); } catch (e) {}
-    if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true);
-    mdModeLine();
-  };
-  mdModeLine = function () {
-    const r = line0.apply(this, arguments);
-    const seg = document.querySelector('#mMode .mdSeg'); if (!seg || !MD || !lrOpen() || seg.querySelector('b[data-m="loot"]')) return r;
-    const on = MD.mode === 'loot';
-    if (on) seg.querySelectorAll('b').forEach(x => x.classList.remove('on'));
-    const b = document.createElement('b'); b.dataset.m = 'loot'; b.textContent = lrT('Вынос', 'Loot Run'); if (on) b.className = 'on';
-    b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); mdSetMode('loot'); });
-    seg.appendChild(b);
+    try { const L = rwState && rwState.lr, t = L && L.ok && rwEl.querySelector('.ttl span'); if (t && t.textContent.indexOf('×1') < 0) t.textContent += lrT(' · мешок ×1,5', ' · bag ×1.5'); } catch (e) {} return r; };
+  const set0 = mdSetMode, apply0 = mdApply;
+  mdSetMode = function (m) { if (m === 'loot') arguments[0] = 'dm'; return set0.apply(this, arguments); };
+  mdApply = function () {
+    try { mdInit(); if (MD.mode === 'loot') MD.mode = 'dm'; } catch (e) {}
+    const r = apply0.apply(this, arguments);
+    try { lrLatch(); } catch (e) {}
     return r;
   };
-  mdApply = function () {
-    try { mdInit(); if (MD.mode === 'loot' && (lrNet() || !lrOpen())) MD.mode = 'dm'; } catch (e) {}
-    return apply0.apply(this, arguments);
-  };
-  const s3 = document.createElement('style'); s3.textContent = 'body.fxNetOn #mMode .mdSeg b[data-m="loot"]{display:none!important}'; document.head.appendChild(s3);
-  try { if (typeof __mine !== 'undefined') __mine.push(s3); } catch (e) {}
-  try { if (!LR.page && __fxMdKeep && window.__fxStore.getItem('arenaMode') === 'loot' && lrOpen()) { mdInit(); MD.mode = 'loot'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); mdModeLine(); } } catch (e) {}
-  try { mdModeLine(); } catch (e) {}
+  try { if (window.__fxStore.getItem('arenaMode') === 'loot') window.__fxStore.setItem('arenaMode', 'dm'); } catch (e) {}
+  try { if (typeof MD === 'object' && MD && MD.mode === 'loot') MD.mode = 'dm'; } catch (e) {}
+  try { lrLatch(); } catch (e) {}
   if (LR.page) {
     document.documentElement.classList.add('lrPage');
-    const s2 = document.createElement('style'); s2.textContent = 'html.lrPage .mdSeg b:not([data-m="loot"]){display:none!important}'; document.head.appendChild(s2);
-    try { if (typeof __mine !== 'undefined') __mine.push(s2); } catch (e) {}
-    try { mdInit(); if (MD.mode !== 'loot') { MD.mode = 'loot'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); } mdModeLine(); } catch (e) {}
+    try { mdInit(); if (MD.mode !== 'dm') { MD.mode = 'dm'; if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); } mdModeLine(); } catch (e) {}
     if (typeof goPlay === 'function') { const gp0 = goPlay; goPlay = function (fresh) {
       let t0 = null; try { if (fresh && typeof prog === 'object' && prog && !prog.trn) { t0 = prog.trn; prog.trn = 1; } } catch (e) {}
       const was = MATCH_TIME; try { const r = gp0.apply(this, arguments); if (fresh) { try { fxM4Sync(true); if (matchOver <= 0 && MATCH_TIME !== was && Math.abs(matchT - was) < 1.5) { matchT = MATCH_TIME; LR.lastT = matchT; } } catch (e) {} } return r; } finally { if (t0 !== null) try { prog.trn = t0; } catch (e) {} } }; }
   }
   window.__fxLoot = LR; window.__fxLootCfg = LR_CFG;
   try { if (typeof __mine !== 'undefined' && !__mine.includes(st)) __mine.push(st); } catch (e) {}
-  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__fxLoot; delete window.__fxLootCfg; document.querySelectorAll('#lrHud, #lrLift, #lrDead, .lrMk').forEach(e => e.remove()); } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { try { delete window.__fxLoot; delete window.__fxLootCfg; document.querySelectorAll('#lrHud, #lrLift, #lrDead, .lrMk, #lrResLn').forEach(e => e.remove()); } catch (e) {} return k0.apply(this, arguments); }; } catch (e) {}
 })();
 
 (() => {
@@ -37917,6 +37900,27 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
   try { __mine.push(st); } catch (e) {}
 })();
 
+
+(() => {   
+  const st = document.createElement('style'); st.id = 'v91z'; st.dataset.fx = 'FX_UI91Z'; st.textContent = "html:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow { transform: translateX(-50%) scale(var(--s91z, 1)) !important; transform-origin: 50% 50% !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chs { width: max-content !important; min-width: 118px !important; max-width: none !important; flex: 0 0 auto !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chs .chb { min-width: auto !important; flex: 0 0 auto !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chs b, html:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chs small { overflow: visible !important; text-overflow: clip !important; max-width: none !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chx.q4t { display: grid !important; grid-template-columns: auto auto !important; grid-template-rows: auto auto !important; justify-content: center !important; align-content: center !important; column-gap: 2px !important; width: max-content !important; min-width: 58px !important; padding: 2px 8px 0 !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chx.q4t > svg { grid-column: 1 !important; grid-row: 1 !important; justify-self: end !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chx.q4t > .cn { position: static !important; grid-column: 2 !important; grid-row: 1 !important; align-self: start !important; justify-self: start !important; }\nhtml:root body:not(.lobL):is(#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z#v91z, body) #lobby #chRow > .chx.q4t > small { grid-column: 1 / 3 !important; grid-row: 2 !important; justify-self: center !important; }"; document.head.appendChild(st);
+  try { __mine.push(st); } catch (e) {}
+  const fit = () => { const r = document.getElementById('chRow'); if (!r) return;
+    const B = document.body; if (!B || B.classList.contains('lobL') || !r.offsetWidth) { if (r.style.getPropertyValue('--s91z')) r.style.removeProperty('--s91z'); return; }
+    const s0 = parseFloat(r.style.getPropertyValue('--s91z')) || 1, w = r.getBoundingClientRect().width / s0, av = innerWidth - 24;
+    const s = w > av && w > 0 ? Math.max(0.5, av / w) : 1, v = s < 0.999 ? s.toFixed(4) : '';
+    if ((r.style.getPropertyValue('--s91z') || '') !== v) { if (v) r.style.setProperty('--s91z', v); else r.style.removeProperty('--s91z'); } };
+  let q = 0; const later = () => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; fit(); }); };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(later) : null;
+  const mo = new MutationObserver(later);
+  const hook = () => { const r = document.getElementById('chRow'); if (!r) return false;
+    if (ro) ro.observe(r); mo.observe(r, { childList: true, subtree: true, characterData: true });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); return true; };
+  if (!hook()) setTimeout(hook, 500);
+  __on(window, 'resize', () => { later(); setTimeout(later, 150); });
+  try { const k0 = window.__fxKill; window.__fxKill = function () { try { mo.disconnect(); if (ro) ro.disconnect(); } catch (e) {} return typeof k0 === 'function' ? k0.apply(this, arguments) : undefined; }; } catch (e) {}
+  later();
+})();
+
 /*FX_AUTOFIGHT*/ var AF_CFG = { on: 1, waitMs: 60000 };
 (function () {
   const net = () => { try { return document.body.classList.contains('fxNetOn') || !!(window.__net && window.__net.on); } catch (e) { return false; } };
@@ -37958,6 +37962,24 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
 /*FX_TRSHORT*/ (function () {
   if (!isTouch || /[?&]train=1\b/.test(location.search)) return;
   try { const M = { move: 6, look: 6, shoot: 10 }; for (const st of TR.steps || []) if (M[st.id]) st.max = Math.min(st.max, M[st.id]); } catch (e) {}
+})();
+
+/*FX_NOLADDER*/ (function () {
+  try {
+    const st = document.createElement('style'); st.textContent = '#mMode .mdSeg b[data-m="ladder"]{display:none!important}'; document.head.appendChild(st);
+    try { if (typeof __mine !== 'undefined') __mine.push(st); } catch (e) {}
+    const set0 = mdSetMode; mdSetMode = function (m) { if (m === 'ladder') m = 'dm'; return set0.call(this, m); };
+    const line0 = mdModeLine; mdModeLine = function () {
+      const r = line0.apply(this, arguments);
+      try { const seg = document.querySelector('#mMode .mdSeg'); if (seg) { seg.querySelectorAll('b[data-m="ladder"]').forEach(b => b.remove());
+        if (MD && !seg.querySelector('b.on')) { const b = seg.querySelector('b[data-m="' + MD.mode + '"]') || seg.querySelector('b[data-m="dm"]'); if (b) b.classList.add('on'); } } } catch (e) {}
+      return r; };
+    mdInit();
+    if (MD.mode === 'ladder') { MD.mode = 'dm'; try { window.__fxStore.setItem('arenaMode', 'dm'); } catch (e) {} if (matchT >= MATCH_TIME - 0.001 && matchOver <= 0) mdReset(true); }
+    try { if (window.__fxStore.getItem('arenaMode') === 'ladder') window.__fxStore.setItem('arenaMode', 'dm'); } catch (e) {}
+    mdModeLine();
+    try { const C = window.FX_CARD, own = prog.cardOwn && prog.cardOwn.t; if (C && C.titles && C.titles.t_ladder && !(Array.isArray(own) && own.indexOf('t_ladder') >= 0)) delete C.titles.t_ladder; } catch (e) {}
+  } catch (e) { console.error(e); }
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
