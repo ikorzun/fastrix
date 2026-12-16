@@ -38,8 +38,8 @@
   // mine: 'new' (made by the sheet), 'adopt' (the room this player already played in), 'join' (came to a friend); alone: since when nobody is here
   const PT = window.__fxParty = { on: false, code: '', map: null, peers: new Map(), follow: 0, pend: null, startAt: 0, retried: false, joinedAt: 0, err: '',
     busy: false, mine: '', alone: 0, known: new Set(), mlen: null, lastMT: 0 };
-  try { const s = JSON.parse(sessionStorage.getItem('fxParty') || 'null'); if (s && s.code) { PT.on = true; PT.code = s.code; PT.map = s.map || null; PT.mine = s.mine || ''; PT.alone = s.al || 0; (s.kn || []).forEach(n => PT.known.add(String(n).slice(0, 24))); } } catch (e) {}
-  const ptSave = () => { try { if (PT.on && PT.code) sessionStorage.setItem('fxParty', JSON.stringify({ code: PT.code, map: PT.map, mine: PT.mine, al: PT.alone, kn: [...PT.known].slice(-8) })); else sessionStorage.removeItem('fxParty'); } catch (e) {} };
+  try { const s = JSON.parse(sessionStorage.getItem('fxParty') || 'null'); if (s && s.code) { PT.on = true; PT.code = s.code; PT.map = s.map || null; PT.mine = s.mine || ''; PT.alone = s.al || 0; (s.kn || []).forEach(n => PT.known.add(String(n).slice(0, 24))); if (s.pk && typeof s.pk.t === 'number' && Date.now() - s.pk.t < 30000) PT.pick = { m: typeof s.pk.m === 'string' ? s.pk.m.slice(0, 16) : null, t: s.pk.t }; } } catch (e) {}
+  const ptSave = () => { try { if (PT.on && PT.code) sessionStorage.setItem('fxParty', JSON.stringify({ code: PT.code, map: PT.map, mine: PT.mine, al: PT.alone, kn: [...PT.known].slice(-8), pk: PT.pick && Date.now() - PT.pick.t < 30000 ? PT.pick : undefined })); else sessionStorage.removeItem('fxParty'); } catch (e) {} };
   // one nickname per tab: friends see the same name after every arena switch
   const stableNick = () => { try { let n = sessionStorage.getItem('fxNick'); if (!n) { n = nickOne(); sessionStorage.setItem('fxNick', n); } return n; } catch (e) { return nickOne(); } };
   let myName = (window.__fxNetName && String(window.__fxNetName).slice(0, 20)) || stableNick(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
@@ -724,20 +724,25 @@
       const n = safeName(d.n), q = PT.peers.get(m.from), k = d.m.slice(0, 16); if (q) { q.m = k; q.pl = 1; }
       // this player has just picked an arena by hand: that pick wins, the friend gets ours with our own 'go'
       if (ptPicked() && k !== PT.pick.m) { ptTel('follow', { skip: 'pick' }); return; }
-      // the friend picked that arena by hand while this match is only seconds old (a newcomer's autostart, Play): join now
-      ptFollow(k, n, !!d.u && performance.now() - (PT.startAt || -1e9) < 20000);
+      // the friend picked that arena by hand when this match was only seconds old (a newcomer's autostart, Play): join now;
+      // pa = how long ago the friend picked (the arena it picked loads in between)
+      const pa = Math.min(30000, Math.max(0, +d.pa || 0));
+      ptFollow(k, n, !!d.u && performance.now() - (PT.startAt || -1e9) - pa < 20000);
     }
   }
   // take this player to the arena a friend plays: from the menu at once; mid-match at once when just joining (now),
   // otherwise when this match is over (the next start goes there)
   // an arena this player picked by hand in the last 30 s (m null = the Random card): friends' 'go' and an old «after this match» wait give way
-  const ptPicked = () => !!(PT.pick && performance.now() - PT.pick.t < 30000);
+  // (Date.now(): the pick is kept across the arena switch it starts, see ptSave)
+  const ptPicked = () => !!(PT.pick && Date.now() - PT.pick.t < 30000);
   function ptFollow(k, who, now) {
     if (!k || !(k in MAPS || k === 'docks')) return;
+    if (k === PT.fk && performance.now() - (PT.followAt || -1e9) < 3000) return;   // the same news twice in a row: one move
+    PT.fk = k;
     if (inLobby()) {
       ptClose(); ptTel('follow');
       ptToast('Going to ' + mapName(k) + ' with ' + who + '!');
-      const card = mapBox.querySelector('.map[data-m="' + k + '"]'), at = performance.now();
+      const card = mapBox.querySelector('.map[data-m="' + k + '"]'), at = Date.now();
       PT.followAt = at;
       setTimeout(() => {
         if (!inLobby() || (PT.pick && PT.pick.t > at)) return;   // the player picked an arena meanwhile
@@ -772,7 +777,8 @@
           PT.pend = null;
           if (PT.map && PT.map !== MAP_SEL) { try { if (M && M.isHost && M.room && M.room.isVisible && typeof M.setRoomVisible === 'function') M.setRoomVisible(false); } catch (e) {} }   // a quick-match room taken by a squad leaves quick match once the squad moves on
           PT.map = MAP_SEL; ptSave();
-          if (T && T.id && PT.peers.size && performance.now() - (PT.followAt || -1e9) > 15000) T.send('go', { m: MAP_SEL, n: myName, u: ptPicked() ? 1 : 0 });
+          const again = PT.goM === MAP_SEL && performance.now() - PT.goAt < 5000;   // one start, one 'go'
+          if (T && T.id && PT.peers.size && !again && performance.now() - (PT.followAt || -1e9) > 15000) { PT.goM = MAP_SEL; PT.goAt = performance.now(); T.send('go', ptPicked() ? { m: MAP_SEL, n: myName, u: 1, pa: Date.now() - PT.pick.t } : { m: MAP_SEL, n: myName, u: 0 }); }
           ptHello();
         }
       } catch (e) { console.warn('[fastrix mp] party start', e); }
@@ -1039,10 +1045,11 @@
       } catch (e) {}
       return r;
     };
-    // on window, capture: the lobby's own card handlers (loadout picker) stop the click before it reaches the cards' box
+    // on window, capture: the lobby's own card handlers (loadout picker) stop the click before it reaches the cards' box;
+    // only a person's own tap or click counts (isTrusted): the game's newcomer flow and autostart click the card by script
     if (typeof mapBox !== 'undefined' && mapBox) __on(window, 'click', e => {
-      const c = e.target && e.target.closest && e.target.closest('.map[data-m]'); if (!c || PT.auto || !mapBox.contains(c)) return;
-      const k = c.dataset.m; PT.pick = { m: k in MAPS || k === 'docks' ? k : null, t: performance.now() }; PT.pend = null;
+      const c = e.isTrusted && e.target && e.target.closest && e.target.closest('.map[data-m]'); if (!c || PT.auto || !mapBox.contains(c)) return;
+      const k = c.dataset.m; PT.pick = { m: k in MAPS || k === 'docks' ? k : null, t: Date.now() }; PT.pend = null; ptSave();
     }, true);
     __on(document.getElementById('pV'), 'click', e => { const b = e.target.closest && e.target.closest('[data-fx="pt"]'); if (!b) return; e.stopPropagation(); try { sfx('ui_tap', 0.7); } catch (er) {} ptOpen('pause'); }, true);
   }
