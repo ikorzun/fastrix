@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v196+011cea9', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v197+011cea9', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -251,7 +251,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v196+011cea9' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v197+011cea9' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -275,7 +275,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v196+011cea9' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v197+011cea9' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -417,7 +417,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v196+011cea9'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v197+011cea9'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -18972,7 +18972,7 @@ function gcTick(dt) {
 function gcHud() {
   const el = GC.el; if (!el) return;
   if (GC.st === 'idle' || !playing || matchOver > 0 || deadT > 0) { if (!el.hidden) el.hidden = true; return; }
-  if (el.hidden) { el.hidden = false; if (GC.img && !GC.img.getAttribute('src')) GC.img.src = ICONS.s_chest || ICONS.chest || ''; }
+  if (el.hidden) { el.hidden = false; if (GC.img) { const c93 = CHEST[{ common: 'wood', rare: 'silver', epic: 'magic' }[(typeof BC !== 'undefined' && BC && BC.t) || 'common']] || CHEST.wood, u93 = (c93 && c93.pic) || ICONS.s_chest || ''; if (GC.img.getAttribute('src') !== u93) GC.img.src = u93; } }
   const c = GC.st === 'carry' ? GC.car : null, tp = GC.v.set(c ? c.pos.x : GC.p.x, (c ? c.pos.y + 3.4 : GC.st === 'fall' ? GC.gy + 2.4 : GC.p.y + 2.4), c ? c.pos.z : GC.p.z);
   const Wd = innerWidth, Ht = innerHeight, m = 44, mt = 64, mb = 70;
   const cv = GC.v2.copy(tp).applyMatrix4(camera.matrixWorldInverse), behind = cv.z > -0.2;
@@ -19815,8 +19815,8 @@ const mkPop = id => { const e = document.createElement('div'); e.id = id; e.clas
 const whPop = mkPop('whPop'), lgPop = mkPop('lgPop'), whBtn = document.getElementById('whBtn'), lgBtn = document.getElementById('lgBtn');
 let whRot = 0, whBusy = false, whOdds = false;
 function whFace() {
-  const ic = x => x.k === 'coins' ? ICONS.s_coins : x.k === 'gems' ? ICONS.s_gem : x.k === 'chest' ? (ICONS.s_chest || ICONS.chest) : (FXI.clover || WH_MYST);
-  return `<circle cx="110" cy="110" r="108" fill="#1b1036"/><path d="M110 110L71.73 17.61A100 100 0 0 1 148.27 17.61Z" fill="#b04dff"/><path d="M110 110L148.27 17.61A100 100 0 0 1 202.39 71.73Z" fill="#ffd23f"/><path d="M110 110L202.39 71.73A100 100 0 0 1 202.39 148.27Z" fill="#38c6ff"/><path d="M110 110L202.39 148.27A100 100 0 0 1 148.27 202.39Z" fill="#ff9f43"/><path d="M110 110L148.27 202.39A100 100 0 0 1 71.73 202.39Z" fill="#5b8cff"/><path d="M110 110L71.73 202.39A100 100 0 0 1 17.61 148.27Z" fill="#d9d4e8"/><path d="M110 110L17.61 148.27A100 100 0 0 1 17.61 71.73Z" fill="#3ee08a"/><path d="M110 110L17.61 71.73A100 100 0 0 1 71.73 17.61Z" fill="#ffb020"/><circle cx="110" cy="110" r="100" fill="none" stroke="#fff" stroke-width="3"/><circle cx="149.8" cy="13.9" r="3.2" fill="#fff"/><circle cx="206.1" cy="70.2" r="3.2" fill="#fff"/><circle cx="206.1" cy="149.8" r="3.2" fill="#fff"/><circle cx="149.8" cy="206.1" r="3.2" fill="#fff"/><circle cx="70.2" cy="206.1" r="3.2" fill="#fff"/><circle cx="13.9" cy="149.8" r="3.2" fill="#fff"/><circle cx="13.9" cy="70.2" r="3.2" fill="#fff"/><circle cx="70.2" cy="13.9" r="3.2" fill="#fff"/>` + WH.map((x, i) => { const big = x.t === 'magic', sz = big ? 50 : 38, f = x.k === 'chest' && CHEST[x.t].f ? ` style="filter:${CHEST[x.t].f}"` : '';
+  const ic = x => x.k === 'coins' ? ICONS.s_coins : x.k === 'gems' ? ICONS.s_gem : x.k === 'chest' ? ((CHEST[x.t] && CHEST[x.t].pic) || ICONS.s_chest || ICONS.chest) : (FXI.clover || WH_MYST);
+  return `<circle cx="110" cy="110" r="108" fill="#1b1036"/><path d="M110 110L71.73 17.61A100 100 0 0 1 148.27 17.61Z" fill="#b04dff"/><path d="M110 110L148.27 17.61A100 100 0 0 1 202.39 71.73Z" fill="#ffd23f"/><path d="M110 110L202.39 71.73A100 100 0 0 1 202.39 148.27Z" fill="#38c6ff"/><path d="M110 110L202.39 148.27A100 100 0 0 1 148.27 202.39Z" fill="#ff9f43"/><path d="M110 110L148.27 202.39A100 100 0 0 1 71.73 202.39Z" fill="#5b8cff"/><path d="M110 110L71.73 202.39A100 100 0 0 1 17.61 148.27Z" fill="#d9d4e8"/><path d="M110 110L17.61 148.27A100 100 0 0 1 17.61 71.73Z" fill="#3ee08a"/><path d="M110 110L17.61 71.73A100 100 0 0 1 71.73 17.61Z" fill="#ffb020"/><circle cx="110" cy="110" r="100" fill="none" stroke="#fff" stroke-width="3"/><circle cx="149.8" cy="13.9" r="3.2" fill="#fff"/><circle cx="206.1" cy="70.2" r="3.2" fill="#fff"/><circle cx="206.1" cy="149.8" r="3.2" fill="#fff"/><circle cx="149.8" cy="206.1" r="3.2" fill="#fff"/><circle cx="70.2" cy="206.1" r="3.2" fill="#fff"/><circle cx="13.9" cy="149.8" r="3.2" fill="#fff"/><circle cx="13.9" cy="70.2" r="3.2" fill="#fff"/><circle cx="70.2" cy="13.9" r="3.2" fill="#fff"/>` + WH.map((x, i) => { const big = x.t === 'magic', sz = big ? 50 : 38, f = x.k === 'chest' && CHEST[x.t].f && !CHEST[x.t].pic ? ` style="filter:${CHEST[x.t].f}"` : '';
     const lab = x.k === 'coins' || x.k === 'gems' ? fmtN(x.n) : '';
     return `<g transform="rotate(${i * 45} 110 110)"><image href="${ic(x)}" x="${110 - sz / 2}" y="${big ? 14 : 22}" width="${sz}" height="${sz}"${f}/>`
       + (lab ? `<text x="110" y="${big ? 74 : 76}" text-anchor="middle" class="${big ? 'jp' : ''}">${lab}</text>` : '') + '</g>'; }).join('')
@@ -25451,10 +25451,10 @@ function bcGone() {
 function bcStrip() {
   if (!BC.log.length || !rwEl) return;
   const old = rwEl.querySelector('.bcRow'); if (old) old.remove();
-  const ci = ICONS.s_chest || ICONS.chest || '', row = document.createElement('div'); row.className = 'bcRow';
+  const ci = ICONS.s_chest || ICONS.chest || '', bp93 = t => { const c = CHEST[{ common: 'wood', rare: 'silver', epic: 'magic' }[t]]; return c && c.pic; }, row = document.createElement('div'); row.className = 'bcRow';
   const tag = { rival: 'Соперник', none: 'Исчез' };
   row.innerHTML = '<span class="bcL">Сундуки в бою</span>' + BC.log.map(r => {
-    const f = BC_T[r.t].f ? ` style="filter:${BC_T[r.t].f}"` : '';
+    const f = BC_T[r.t].f && !bp93(r.t) ? ` style="filter:${BC_T[r.t].f}"` : '', ci = bp93(r.t) || ICONS.s_chest || ICONS.chest || '';
     if (r.by !== 'me') return `<div class="bcC miss"><img alt="" src="${ci}"${f}><small>${tag[r.by]}</small></div>`;
     const it = r.it && r.it.find(x => x.k === 'item');
     return `<div class="bcC me"><img alt="" src="${ci}"${f}><b><img alt="" src="${ICONS.coin}">+${r.coins}</b>`
@@ -27038,7 +27038,7 @@ ${B} #lobby .map .go svg path { fill: #000 !important; stroke: #000 !important; 
   const st = document.createElement('style'); st.id = 'v87zv'; st.textContent = "html:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87 .chs .chi { width: var(--mi87, 41px) !important; height: var(--mi87, 41px) !important; min-width: var(--mi87, 41px) !important; flex: none !important; object-fit: contain !important; margin: 0 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87:not(.c2) .chs:not(.empty) { padding-left: var(--mx87, 12px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87 { position: relative !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87 > .m87t { transform: translateY(-9px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs button.nbLk87::after { top: calc(50% + 1px) !important; bottom: auto !important; right: auto !important; left: var(--lb87, 60px) !important; z-index: 6 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs > button.m87.nwU87 > .m87t { transform: translateY(-9px) !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #pmTabs > button.m87.nbn.nwU87::after { top: calc(50% + 1px) !important; bottom: auto !important; right: auto !important; left: var(--lb87, 60px) !important; z-index: 6 !important; }\nhtml:root body:is(#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv#v87zv, body) #chRow.zf87.c2 .chs small { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }\n"; document.head.appendChild(st);
   const IMG = {"silver": "assets/i_8ab744752b.webp", "gold": "assets/i_4301958f8a.webp", "magic": "assets/i_ab386938ec.webp"};
   const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
-  const F = {}; try { const d = document.createElement('i'); for (const t of ['silver', 'gold', 'magic']) if (CHEST[t] && CHEST[t].f) { F[norm(CHEST[t].f)] = IMG[t]; d.style.filter = CHEST[t].f; F[norm(d.style.filter)] = IMG[t]; } } catch (e) {}
+  const F = {}; try { const d = document.createElement('i'); const P93 = [['silver', 'silver'], ['gold', 'gold'], ['magic', 'magic'], ['week', 'week']].map(([t, p]) => [CHEST[t] && CHEST[t].f, IMG[p] || (CHEST[p] && CHEST[p].pic)]); try { if (typeof BC_T !== 'undefined') P93.push([BC_T.rare && BC_T.rare.f, CHEST.silver.pic], [BC_T.epic && BC_T.epic.f, CHEST.magic.pic]); } catch (e) {} for (const [f9, u9] of P93) if (f9 && u9) { F[norm(f9)] = u9; d.style.filter = f9; F[norm(d.style.filter)] = u9; } } catch (e) {}
   const swap = el => { const f = norm(el.style && el.style.filter); if (!f || !F[f]) return; if (el.closest && el.closest('#pmTabs, [data-a="shop"]')) return;   
     const u = F[f];
     if (el.tagName === 'IMG') { if (el.getAttribute('src') !== u) el.setAttribute('src', u); }
@@ -36722,17 +36722,19 @@ try { skyMat.uniforms.hz.value = MAP === 'bunker' || MAP === 'house' ? 0 : 1; } 
 /*FX_LOOT*/
 var LR_CFG = {
   dur: 240,
-  wins: [[60, 75, 1], [135, 150, 1], [210, 999, 2]],
+  wins: [[180, 999, 1]],
   warn: 10,
-  lift: 1.5, liftR: 1.7,
+  lift: 0.8, liftR: 3,
+  zoneR: 3, zoneH: 14,
   pocket: 0.25,
   mul: 1.5,
   bagLife: 40, bagR: 1.7,
   dropK: 0.5,
   heavy: 200, still: 2,
   rich: 10, hunters: 3,
+  rebank: 20,
   botMin: 60, botMax: 3,
-  wait: 2.6,
+  wait: 4,
   grow: [0.3, 0.9],
   gemRate: 0.004,
   taker: 10,
@@ -36744,7 +36746,8 @@ var LR_CFG = {
   const f = parseFloat(q.get('lrfirst')); if (f >= 0) { const s = f - LR_CFG.wins[0][0]; LR_CFG.wins = LR_CFG.wins.map(w => [w[0] + s, w[1] === 999 ? 999 : w[1] + s, w[2]]); }
   const d = parseFloat(q.get('lrdur')); if (d > 30) LR_CFG.dur = d;
 } catch (e) {} })();
-var LR = { on: false, bag: { c: 0, g: 0 }, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, m0: -1, lastT: -1,
+var LR_ZONES = { arena: [-7, 9], docks: [-4, -1], bunker: [10, -6], room: [5, 10], desert: [-2, 10], house: [-1, -12], park: [12, 0] };
+var LR = { on: false, bag: { c: 0, g: 0 }, banked: { c: 0, g: 0, raw: 0, rawG: 0, n: 0 }, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, m0: -1, lastT: -1,
   still: 0, ringT: 0, richT: 0, rich: null, taker: null, close: false, hudK: '', posT: 0, el: 0, log: [], n: 0, picks: 0, takes: 0 };
 LR.page = (function () { try { return window.__fxLoot === true || document.documentElement.dataset.fxLootPage === '1' || /\/loot\//.test(location.pathname) || /[?&]loot=1\b/.test(location.search); } catch (e) { return false; } })();
 if (LR.page) try { document.documentElement.dataset.fxLootPage = '1'; } catch (e) {}
@@ -36758,7 +36761,7 @@ function lrDm(m) { return m === 'dm' || m === 'loot'; }
 function lrBase() {
   try {
     if (!(typeof MD === 'object' && MD && lrDm(MD.mode))) return false;
-    if (lrNet() || !lrOpen() || !lrPads().length) return false;
+    if (lrNet() || !lrOpen() || !lrZoneP()) return false;
     if (window.__fxTr && window.__fxTr.on) return false;
     return true;
   } catch (e) { return false; }
@@ -36766,7 +36769,7 @@ function lrBase() {
 function lrOn() {
   try {
     if (!(typeof MD === 'object' && MD && lrDm(MD.cur))) return false;
-    if (lrNet() || !meF || !(LR.page || LR.lvlOk) || !lrPads().length) return false;
+    if (lrNet() || !meF || !(LR.page || LR.lvlOk) || !lrZoneP()) return false;
     if (typeof mdTdm === 'function' && mdTdm()) return false;
     if (typeof LD === 'object' && LD && LD.act) return false;
     if (typeof EL === 'object' && EL && EL.act) return false;
@@ -36855,7 +36858,35 @@ function lrDraw(s, c, g, kind, hp) {
   }
   s.userData.t.needsUpdate = true;
 }
+var LRZ = null;
+function lrZoneMats() {
+  if (LRZ) return LRZ;
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 128; const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.85, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+  x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+  const tex = new THREE.CanvasTexture(cv);
+  const R = LR_CFG.zoneR;
+  LRZ = { tex, colG: new THREE.CylinderGeometry(R, R, 1, 48, 1, true), inG: new THREE.CylinderGeometry(R * 0.55, R * 0.55, 1, 32, 1, true),
+    postG: new THREE.PlaneGeometry(0.24, 1), bandG: new THREE.TorusGeometry(R, 0.1, 6, 64), coinG: new THREE.CylinderGeometry(1.1, 1.1, 0.24, 28) };
+  return LRZ;
+}
+function lrZoneMesh(P) {
+  const Z = lrZoneMats(), M = lrMats(), H = LR_CFG.zoneH, R = LR_CFG.zoneR, g = new THREE.Group(); g.position.set(P.x, P.y, P.z);
+  const glow = (c, o, add) => new THREE.MeshBasicMaterial({ color: c, map: Z.tex, transparent: true, opacity: o, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(Z.colG, glow(0xffb81c, 0.3)); beam.scale.set(1, H, 1); beam.position.y = H / 2; beam.renderOrder = 32; g.add(beam);
+  const core = new THREE.Mesh(Z.inG, glow(0xfff1b0, 0.15, true)); core.scale.set(1, H * 0.7, 1); core.position.y = H * 0.35; core.renderOrder = 32; g.add(core);
+  const postM = glow(0xff9a00, 0.8), posts = [];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, m = new THREE.Mesh(Z.postG, postM); m.scale.set(1, H * 0.55, 1); m.position.set(Math.cos(a) * R, H * 0.275, Math.sin(a) * R); m.rotation.y = Math.PI / 2 - a; m.renderOrder = 33; g.add(m); posts.push(m); }
+  const bands = [];
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(Z.bandG, new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: 0, depthWrite: false }));
+    m.rotation.x = Math.PI / 2; m.renderOrder = 33; m.userData.k = i / 3; g.add(m); bands.push(m); }
+  const coin = new THREE.Mesh(Z.coinG, new THREE.MeshToonMaterial({ color: 0xffc832, emissive: 0x7a4c00, gradientMap: gradTex })); coin.rotation.x = Math.PI / 2; coin.position.y = 4.2; g.add(coin);
+  const pip = new THREE.Mesh(M.box, new THREE.MeshToonMaterial({ color: 0xfff1b0, emissive: 0x8a6a10, gradientMap: gradTex })); pip.scale.set(0.6, 0.6, 0.3); pip.position.set(0, 0, 0.12); coin.add(pip);
+  for (const o of [beam, core, coin, pip, ...posts, ...bands]) o.raycast = () => {};
+  scene.add(g); return { g, beam, core, ring: bands[0], disc: coin, bands, posts, postM, coin };
+}
 function lrExitMesh(P) {
+  if (P && P.zone) return lrZoneMesh(P);
   const M = lrMats(), g = new THREE.Group(); g.position.set(P.x, P.y, P.z);
   const beam = new THREE.Mesh(M.beamG, M.beamM.clone()); beam.scale.set(1, 46, 1); beam.position.y = 23; beam.renderOrder = 32; g.add(beam);
   const core = new THREE.Mesh(M.coreG, new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.85, depthWrite: false })); core.scale.set(1, 46, 1); core.position.y = 23; g.add(core);
@@ -36866,7 +36897,22 @@ function lrExitMesh(P) {
 }
 
 function lrPads() { return PADS.filter(P => P.y === 0 && P.g); }
+function lrMapKey() { try { return (typeof DOCKS !== 'undefined' && DOCKS) ? 'docks' : MAP; } catch (e) { return MAP; } }
+function lrZoneP() {
+  if (LR.zP) return LR.zP;
+  try {
+    if (!solids || !solids.length || typeof gcGround !== 'function') return null;
+    const R = LR_CFG.zoneR, s = LR_ZONES[lrMapKey()];
+    const ok = (x, z) => isFree(x, z, R) && !PADS.some(P => Math.hypot(P.x - x, P.z - z) < 5);
+    let best = s && isFree(s[0], s[1], 1) ? s : null;
+    if (!best) { let bd = 1e9; for (let x = -S + 4; x <= S - 4; x += 2) for (let z = -S + 4; z <= S - 4; z += 2) { const d = Math.hypot(x, z); if (d < bd && ok(x, z) && Math.abs(gcGround(x, z, 3)) < 0.15) { bd = d; best = [x, z]; } } }
+    if (!best) return null;
+    LR.zP = { x: best[0], y: gcGround(best[0], best[1], 3) || 0, z: best[1], zone: true, key: lrMapKey() };
+    return LR.zP;
+  } catch (e) { return null; }
+}
 function lrPick(n) {
+  const Z = lrZoneP(); if (Z) return [Z];
   const all = lrPads().filter(P => !LR.exits.some(x => x.P === P)), used = LR.usedPads || (LR.usedPads = []);
   if (!all.length) return [];
   const score = P => { const dp = Math.hypot(P.x - player.pos.x, P.z - player.pos.z); return (used.includes(P) ? -40 : 0) + Math.min(dp, 50) + Math.random() * 30; };
@@ -36879,15 +36925,15 @@ function lrExitOpen(P) { for (const x of LR.exits) if (x.P === P && x.st === 'op
 function lrWaitPad(P, pos) { for (const x of LR.exits) if (x.P === P && x.st === 'warn') { for (const b of bots) if (b.pos === pos) return b.lrX === x; return false; } return false; }
 function lrOpenExits() { return LR.exits.filter(x => x.st === 'open'); }
 function lrExitAdd(P, wi, at, end) { const x = Object.assign({ P, wi, at, end, st: 'warn', n: 0 }, lrExitMesh(P)); x.mk = lrMarker(); LR.exits.push(x); return x; }
-function lrExitDel(x) { try { scene.remove(x.g); x.beam.material.dispose(); x.core.material.dispose(); x.ring.material.dispose(); x.disc.material.dispose(); } catch (e) {} if (x.mk) x.mk.remove(); for (const b of bots) if (b.lrX === x) b.lrX = null; }
+function lrExitDel(x) { try { scene.remove(x.g); x.g.traverse(o => { if (o.material) o.material.dispose(); }); } catch (e) {} if (x.mk) x.mk.remove(); for (const b of bots) if (b.lrX === x) b.lrX = null; }
 function lrWindows(el) {
   const W = LR_CFG.wins;
   for (let i = 0; i < W.length; i++) {
     const [at, end, n] = W[i];
     if (i > LR.wi && el >= at - LR_CFG.warn && el < Math.min(end, LR_CFG.dur)) {
-      LR.wi = i; for (const P of lrPick(n)) lrBotsToExit(lrExitAdd(P, i, at, end));
+      LR.wi = i; for (const P of lrPick(n)) { const z = LR.exits.find(e => e.P === P && e.st === 'idle'); lrBotsToExit(z ? Object.assign(z, { st: 'warn', wi: i, at, end }) : lrExitAdd(P, i, at, end)); }
       try { sfx('tick', 0.8, 0.8); } catch (e) {}
-      banner(n > 1 ? lrT('ДВА ВЫХОДА ОТКРОЮТСЯ ЧЕРЕЗ ' + LR_CFG.warn + ' С — ДО КОНЦА', 'TWO EXITS OPEN IN ' + LR_CFG.warn + ' S — TILL THE END') : lrT('ЗОЛОТОЙ ВЫХОД ЧЕРЕЗ ' + LR_CFG.warn + ' С', 'GOLD EXIT IN ' + LR_CFG.warn + ' S'), 'gold');
+      banner(lrT('ЗОНА СБРОСА ЧЕРЕЗ ' + LR_CFG.warn + ' С', 'DROP ZONE IN ' + LR_CFG.warn + ' S'), 'gold');
       lrLog('warn', { i, n });
     }
   }
@@ -36895,14 +36941,28 @@ function lrWindows(el) {
     if (x.st === 'warn' && el >= x.at) {
       x.st = 'open'; lrLog('open', { i: x.wi, x: x.P.x, z: x.P.z });
       try { sfx('super', 0.6, 1.25); burstAt(tmpV.set(x.P.x, x.P.y + 1.2, x.P.z), 0xffd23f, 22, 6); } catch (e) {}
-      try { stamp(lrT('ВЫХОД ОТКРЫТ!', 'EXIT OPEN!'), 'gold', 'lr_rocket', { small: true }); } catch (e) {}
-      lrBotsToExit(x);
+      try { stamp(lrT('ЗОНА СБРОСА ОТКРЫТА!', 'DROP ZONE OPEN!'), 'gold', 'coins', { small: true }); } catch (e) {}
+      lrBotsToExit(x); x.topT = 6;
+    } else if (x.st === 'open' && x.P.zone && (x.topT = (x.topT || 0) - LR.mdt) <= 0) { x.topT = 6; lrBotsToExit(x);
     } else if (x.st === 'open' && el >= x.end) { lrLog('close', { i: x.wi }); lrExitDel(x); LR.exits.splice(LR.exits.indexOf(x), 1);
       try { banner(lrT('ВЫХОД ЗАКРЫЛСЯ', 'EXIT CLOSED'), 'gold'); } catch (e) {} }
   }
 }
+function lrZoneDraw(x, dt, now) {
+  const st = x.st, open = st === 'open', warn = st === 'warn', k = warn ? 0.5 + 0.5 * Math.sin(now * 7) : 1;
+  const busy = LR.liftX === x || bots.some(b => b.lrX === x && b.lrLift > 0);
+  const inMe = Math.hypot(player.pos.x - x.P.x, player.pos.z - x.P.z) < LR_CFG.zoneR + 0.3 && deadT <= 0;
+  x.beam.material.opacity = (open ? (busy ? 0.55 : 0.42) + Math.sin(now * 3) * 0.05 : warn ? 0.18 + 0.2 * k : 0.14) * (inMe ? 0.25 : 1);
+  x.core.visible = !inMe; x.core.material.opacity = open ? 0.3 + Math.sin(now * 5) * 0.06 : warn ? 0.12 * k : 0.05;
+  x.postM.opacity = (open ? 0.9 : warn ? 0.35 + 0.5 * k : 0.3) * (inMe ? 0.35 : 1);
+  for (const m of x.bands) { const t = (now * (open ? 0.55 : 0.3) + m.userData.k) % 1; m.position.y = 0.3 + t * (open ? 4.5 : 2.8); m.material.opacity = (open ? 0.95 : warn ? 0.5 * k : 0.15) * (1 - t) * Math.min(1, t * 6) * (inMe ? 0.4 : 1); }
+  x.coin.rotation.z = now * (open ? 2.6 : 0.9); x.coin.position.y = 4.2 + Math.sin(now * 2) * 0.15; x.coin.scale.setScalar(open ? 1 : 0.8);
+  if (open && Math.random() < dt * (inMe ? 8 : busy ? 30 : 6)) { const a = Math.random() * 6.283, r = inMe ? LR_CFG.zoneR * (0.92 + Math.random() * 0.08) : Math.random() * LR_CFG.zoneR * 0.9;
+    emit(vox, x.P.x + Math.cos(a) * r, x.P.y + (inMe ? 0.1 : 0.3), x.P.z + Math.sin(a) * r, 0, 4 + Math.random() * 4, 0, 0xffd23f, 0.55, -2, inMe ? 0.05 : 0.1); }
+}
 function lrExitDraw(dt, now) {
   for (const x of LR.exits) {
+    if (x.P.zone) { lrZoneDraw(x, dt, now); continue; }
     const open = x.st === 'open', k = open ? 1 : 0.35 + 0.25 * Math.sin(now * 8);
     const busy = LR.liftX === x || bots.some(b => b.lrX === x && b.lrLift > 0);
     const inMe = Math.hypot(player.pos.x - x.P.x, player.pos.z - x.P.z) < 1.4 && deadT <= 0;
@@ -37005,7 +37065,7 @@ function lrBotsTick(dt, now) {
     if (b.lrX) {
       const x = b.lrX; if ((x.st !== 'open' && x.st !== 'warn') || !LR.exits.includes(x)) { b.lrX = null; b.lrLift = 0; }
       else { const d = Math.hypot(b.pos.x - x.P.x, b.pos.z - x.P.z);
-        if (x.st === 'open' && d < 1.3 && Math.abs(b.pos.y - x.P.y) < 1) { b.lrLift = (b.lrLift || 0) + LR.mdt; if (b.lrLift >= LR_CFG.lift) lrBotOut(b, x); }
+        if (x.st === 'open' && d < (x.P.zone ? LR_CFG.zoneR - 0.4 : 1.3) && Math.abs(b.pos.y - x.P.y) < 1.2) { b.lrLift = (b.lrLift || 0) + LR.mdt; if (b.lrLift >= LR_CFG.lift) lrBotBank(b, x); }
         else b.lrLift = 0; }
     }
     lrProgress(b, dt);
@@ -37026,15 +37086,14 @@ function lrBotsToExit(x) {
   for (const b of C.slice(0, Math.max(0, cap - taken))) { b.lrX = x; b.lrLift = 0; b.lrD = null; }
   lrLog('lure', { i: x.wi, n: Math.min(C.length, cap), el: Math.round(el) });
 }
-function lrBotOut(b, x) {
-  const B = lrBotBag(b), c = B.c, g = B.g;
+function lrBotBank(b, x) {
+  const B = lrBotBag(b), c = B.c, g = B.g, pay = Math.round(c * LR_CFG.mul);
   LR.outs.push({ name: b.name, c, g, av: b.avURL || '', at: Math.round(lrEl()) }); x.n++;
-  try { pfx('respawn-beam', b.pos, 3.4); burstAt(tmpV.set(b.pos.x, b.pos.y + 1.4, b.pos.z), 0xffd23f, 26, 7); sfx('super', 0.55, 1.5, { pos: b.pos }); } catch (e) {}
-  try { banner(lrT(String(b.name).toUpperCase() + ' ВЫНЕС ' + lrN(c), String(b.name).toUpperCase() + ' LOOTED OUT ' + lrN(c)), 'gold'); } catch (e) {}
-  B.c = 0; B.g = 0; B.f = 0; b.lrOut = true; b.lrX = null; b.lrLift = 0;
-  b.dead = 3; b.hp = 0; b.g.visible = false; b.foe = null; b.hunting = false; if (b.aimLine) b.aimLine.visible = false;
-  if (LR.taker && LR.taker.b === b) LR.taker.t = 0;
-  lrLog('out', { who: b.name, c, g });
+  b.lrBanked = (b.lrBanked || 0) + pay;
+  try { burstAt(tmpV.set(b.pos.x, b.pos.y + 1.4, b.pos.z), 0xffd23f, 22, 6); sfx('coin', 0.6, 1.3, { pos: b.pos }); } catch (e) {}
+  const t = performance.now(); if (c >= 100 && t - (LR.bankT || 0) > 4000) { LR.bankT = t; try { banner(lrT(String(b.name).toUpperCase() + ' СБРОСИЛ ' + lrN(pay), String(b.name).toUpperCase() + ' BANKED ' + lrN(pay)), 'gold'); } catch (e) {} }
+  B.c = 0; B.g = 0; B.f = 0; b.lrX = null; b.lrLift = 0;
+  lrLog('bank', { who: b.name, c, g });
 }
 function lrAim(b, x, z, d) {
   if (MAP === 'house' && d > 2 && typeof hsAim === 'function') { try { const r = hsAim(b, { x, y: 0, z }, 0); const l = Math.hypot(r[0], r[1]); if (l > 0.01) return [r[0] / l, r[1] / l]; } catch (e) {} }
@@ -37054,7 +37113,7 @@ function lrPull(b, sees, dist) {
   if (x && x.st === 'open') {
     const d = Math.hypot(x.P.x - b.pos.x, x.P.z - b.pos.z);
     if (sees && dist < 10 && d > 7) return null;
-    if (d < 0.9) return [0, 0, 0];
+    if (d < (x.P.zone ? LR_CFG.zoneR - 1.2 : 0.9)) return [0, 0, 0];
     b.lrGo = d; const a = lrAim(b, x.P.x, x.P.z, d);
     return [a[0], a[1], d < 3 ? 3.2 : 5.8];
   }
@@ -37120,22 +37179,26 @@ function lrMeLift(dt) {
   if (!lrLive()) { LR.lift = 0; LR.liftX = null; return; }
   let on = null;
   for (const x of LR.exits) if (x.st === 'open' && Math.hypot(player.pos.x - x.P.x, player.pos.z - x.P.z) < LR_CFG.liftR && Math.abs(player.pos.y - x.P.y) < 1.2) { on = x; break; }
-  if (!on) { if (LR.lift > 0.3) try { banner(lrT('ВЫНОС ПРЕРВАН — СТОЙ НА ВЫХОДЕ', 'LIFTOFF STOPPED — STAY ON THE EXIT'), 'hp'); } catch (e) {} LR.lift = 0; LR.liftX = null; return; }
+  if (!on) { if (LR.lift > 0.3) try { banner(lrT('СБРОС ПРЕРВАН — СТОЙ В ЗОНЕ', 'DROP STOPPED — STAY IN THE ZONE'), 'hp'); } catch (e) {} LR.lift = 0; LR.liftX = null; LR.emptyIn = false; LR.inBank = false; return; }
   if (LR.bag.c + LR.bag.g <= 0) {
-    LR.lift = 0; LR.liftX = null; const t = performance.now();
-    if (t - (LR.emptyT || 0) > 4000) { LR.emptyT = t; try { banner(lrT('МЕШОК ПУСТ — СНАЧАЛА НАБЕЙ ЕГО', 'YOUR BAG IS EMPTY — FILL IT FIRST'), 'gold'); } catch (e) {} lrLog('empty'); }
+    LR.lift = 0; LR.liftX = null;
+    if (!LR.emptyIn) { LR.emptyIn = true; const t = performance.now(); if (t - (LR.emptyT || 0) > 4000) { LR.emptyT = t; try { banner(lrT('МЕШОК ПУСТ — СНАЧАЛА НАБЕЙ ЕГО', 'YOUR BAG IS EMPTY — FILL IT FIRST'), 'gold'); } catch (e) {} lrLog('empty'); } }
     return; }
+  if (LR.inBank && LR.bag.c < LR_CFG.rebank && LR.bag.g <= 0) { LR.lift = 0; LR.liftX = null; return; }
   if (!LR.liftX) { LR.liftX = on; try { sfx('super', 0.45, 0.7); } catch (e) {} lrLog('lift', { c: LR.bag.c }); }
   LR.lift += dt;
-  if (LR.lift >= LR_CFG.lift) lrMeOut(on);
+  if (LR.lift >= LR_CFG.lift) lrMeBank(on);
 }
-function lrMeOut(x) {
-  const B = LR.bag; LR.res = { ok: true, c: B.c, g: B.g, at: Math.round(lrEl()) }; x.n++;
-  LR.outs.push({ name: lrT('Ты', 'You'), me: true, c: B.c, g: B.g, av: meF && meF.avURL || '', at: LR.res.at });
-  try { pfx('respawn-beam', player.pos, 3.4); burstAt(tmpV.set(player.pos.x, player.pos.y + 1.4, player.pos.z), 0xffd23f, 30, 8); sfx('win', 0.8); vib([30, 40, 60]); } catch (e) {}
-  lrLog('meOut', { c: B.c, g: B.g }); lrTel('lr_out', B.c, B.g);
-  LR.lift = 0; LR.liftX = null;
-  endMatch(null);
+function lrMeBank(x) {
+  const B = LR.bag, c = Math.round(B.c * LR_CFG.mul), g = Math.round(B.g * LR_CFG.mul);
+  LR.inBank = true;
+  Object.assign(LR.banked, { c: LR.banked.c + c, g: LR.banked.g + g, raw: LR.banked.raw + B.c, rawG: LR.banked.rawG + B.g, n: LR.banked.n + 1 }); x.n++;
+  LR.outs.push({ name: lrT('Ты', 'You'), me: true, c: B.c, g: B.g, av: meF && meF.avURL || '', at: Math.round(lrEl()) });
+  try { for (let i = 0; i < 8; i++) { const a = i * 0.785; burstAt(tmpV.set(x.P.x + Math.cos(a) * LR_CFG.zoneR, x.P.y + 0.4, x.P.z + Math.sin(a) * LR_CFG.zoneR), 0xffd23f, 4, 5); }
+    sfx('chest', 0.8, 1.1); vib([25, 30, 40]); pickFlash('255,210,63'); } catch (e) {}
+  try { stamp(lrT('СБРОШЕНО +', 'BANKED +') + lrN(c) + (g ? lrT(' · +' + g + ' КРИСТ.', ' · +' + g + ' GEMS') : ''), 'gold', 'coins', { small: true }); } catch (e) {}
+  lrLog('bank', { c: B.c, g: B.g, out: c }); lrTel('lr_out', c, g);
+  LR.bag = { c: 0, g: 0 }; LR.hudK = ''; LR.lift = 0; LR.liftX = null; LR.emptyIn = true;
 }
 
 function lrHudInit() {
@@ -37162,13 +37225,13 @@ function lrCss91() {
 }
 function lrMarker() {
   const el = document.createElement('div'); el.className = 'lrMk'; el.hidden = true;
-  el.innerHTML = `<div class="gcAr"><i></i></div><div class="gcB"><img alt="" src="${FXI.rocket || ''}"><b>0</b></div><span class="gcD"></span>`;
+  el.innerHTML = `<div class="gcAr"><i></i></div><div class="gcB"><img alt="" src="${FXI.coin || ICONS.coin || ''}"><b>0</b></div><span class="gcD"></span>`;
   document.body.appendChild(el); el.lr = { b: el.querySelector('b'), d: el.querySelector('.gcD'), ar: el.querySelector('.gcAr'), v: new THREE.Vector3(), v2: new THREE.Vector3(), cls: '', t: '', dd: '' };
   return el;
 }
 function lrMarkerDraw(x) {
   const el = x.mk, S = el.lr; if (!el) return;
-  if (!playing || matchOver > 0 || deadT > 0 || LR.liftX === x) { if (!el.hidden) el.hidden = true; return; }
+  if (!playing || matchOver > 0 || deadT > 0 || LR.liftX === x || x.st === 'idle') { if (!el.hidden) el.hidden = true; return; }
   if (el.hidden) el.hidden = false;
   const tp = S.v.set(x.P.x, x.P.y + 2.6, x.P.z), Wd = innerWidth, Ht = innerHeight, m = 44, mt = 64, mb = 70;
   const cv = S.v2.copy(tp).applyMatrix4(camera.matrixWorldInverse), behind = cv.z > -0.2;
@@ -37180,7 +37243,7 @@ function lrMarkerDraw(x) {
   el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`; S.ar.style.setProperty('--a', a.toFixed(1) + 'deg');
   const el2 = lrEl(), left = x.st === 'warn' ? x.at - el2 : Math.min(x.end, LR_CFG.dur) - el2, s = Math.max(0, Math.ceil(left));
   const t = x.st === 'warn' ? String(s) : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (t !== S.t) { S.t = t; S.b.textContent = t; }
-  const dd = Math.round(Math.hypot(x.P.x - player.pos.x, x.P.z - player.pos.z)) + lrT(' м', ' m'), w = x.st === 'warn' ? lrT('Выход скоро · ', 'Exit soon · ') : lrT('Выход · ', 'Exit · ');
+  const dd = Math.round(Math.hypot(x.P.x - player.pos.x, x.P.z - player.pos.z)) + lrT(' м', ' m'), w = x.P.zone ? (x.st === 'warn' ? lrT('Зона сброса скоро · ', 'Drop zone soon · ') : lrT('Зона сброса · ', 'Drop zone · ')) : x.st === 'warn' ? lrT('Выход скоро · ', 'Exit soon · ') : lrT('Выход · ', 'Exit · ');
   if (w + dd !== S.dd) { S.dd = w + dd; S.d.textContent = S.dd; }
   const cls = 'lrMk ' + (inside ? 'in ' : '') + x.st + (x.st === 'open' && left < 5 ? ' low' : '');
   if (cls !== S.cls) { S.cls = cls; el.className = cls; }
@@ -37194,11 +37257,12 @@ function lrHud(dt) {
   let nx = null; for (const w of W) if (el2 < w[0]) { nx = w[0] - el2; break; }
   const open = LR.exits.some(x => x.st === 'open'), heavy = B.c >= LR_CFG.heavy;
   const s = nx == null ? 0 : Math.max(0, Math.ceil(nx)), tt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  const key = [B.c, B.g, open, s, heavy, LR.ringT > 0, LR.richMeT > 0, LR.pocket].join('|'); if (key === LR.hudK) return; LR.hudK = key;
+  const key = [B.c, B.g, open, s, heavy, LR.ringT > 0, LR.richMeT > 0, LR.pocket, LR.banked.c].join('|'); if (key === LR.hudK) return; LR.hudK = key;
   el.classList.toggle('heavy', heavy); el.classList.toggle('ring', LR.ringT > 0 || LR.richMeT > 0); el.classList.toggle('open', open);
   el.innerHTML = `<b class="w">${lrT('МЕШОК', 'BAG')}</b><img alt="" src="${ICONS.coin_hud || FXI.coin || ICONS.coin}"><b>${lrN(B.c)}</b>`
     + (B.g > 0 ? `<img alt="" src="${ICONS.gem_hud || FXI.gem || ICONS.gem}"><b class="g">${B.g}</b>` : '')
-    + (open ? `<img alt="" src="${FXI.rocket || ''}"><b class="x on">${lrT('ВЫХОД!', 'EXIT!')}</b>` : nx != null ? `<img alt="" src="${FXI.rocket || ''}"><b class="x">${tt}</b>` : '')
+    + (open ? `<b class="x on">${lrT('СБРОС!', 'DROP!')}</b>` : nx != null ? `<b class="w">${lrT('СБРОС', 'DROP')}</b><b class="x">${tt}</b>` : '')
+    + (LR.banked.c > 0 ? `<b class="w">+${lrN(LR.banked.c)}</b>` : '')
     + (LR.ringT > 0 ? `<b class="w">${lrT('ЗВЕНИШЬ!', 'JINGLING!')}</b>` : LR.richMeT > 0 ? `<b class="w">${lrT('ТЕБЯ ВИДЯТ', 'SEEN!')}</b>` : '');
 }
 function lrLiftDraw() {
@@ -37206,7 +37270,7 @@ function lrLiftDraw() {
   const on = LR.liftX && LR.lift > 0 && lrLive();
   el.classList.toggle('on', !!on); if (!on) return;
   const k = Math.min(1, LR.lift / LR_CFG.lift);
-  el.firstChild.textContent = lrT('ВЫНОС… ', 'LOOTING OUT… ') + lrN(LR.bag.c);
+  el.firstChild.textContent = lrT('СБРОС… ', 'DROPPING… ') + lrN(LR.bag.c);
   el.lastChild.firstChild.style.transform = `scaleX(${k.toFixed(3)})`;
 }
 
@@ -37227,7 +37291,7 @@ function lrDeadPlace() {
 
 function lrReset() {
   for (const x of LR.exits) lrExitDel(x); for (const d of LR.drops.slice()) lrDropDel(d);
-  Object.assign(LR, { bag: { c: 0, g: 0 }, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, still: 0, ringT: 0, richT: LR_CFG.rich, rich: null,
+  Object.assign(LR, { bag: { c: 0, g: 0 }, banked: { c: 0, g: 0, raw: 0, rawG: 0, n: 0 }, emptyIn: false, inBank: false, bankT: 0, pocket: 0, lost: 0, exits: [], drops: [], res: null, lift: 0, liftX: null, outs: [], wi: -1, still: 0, ringT: 0, richT: LR_CFG.rich, rich: null,
     taker: null, close: false, hudK: '', posT: 0, log: [], picks: 0, takes: 0, usedPads: [], px: null, pz: null, richMeT: 0, lastPk: 0, lastDrop: null, meDead: false, intro: 0 });
   LR.lastT = typeof matchT === 'number' ? matchT : -1;
   try { for (const b of (typeof MD === 'object' && MD && MD.all) || bots) { b.lrBag = { c: 0, g: 0, f: 0 }; b.lrX = null; b.lrD = null; b.lrLift = 0; b.lrOut = false; b.lrDead = false; b.lrSt = 0; b.lrRate = 0; b.lrPx = null; b.lrNo = null; b.lrT = null; b.lrGo = null;
@@ -37237,7 +37301,7 @@ function lrReset() {
 function lrCoach(dt) {
   if ((LR.coT = (LR.coT || 0) - dt) > 0) return; LR.coT = 0.25;
   const t = document.querySelector('#fxCoach.goal .t'); if (!t) return;
-  const g = lrT('Набивай мешок и уходи через золотой выход', 'Fill your bag, then leave through a gold exit');
+  const g = lrT('Набивай мешок и сбрось его в золотой зоне', 'Fill your bag, drop it in the gold zone');
   if (t.textContent !== g) t.textContent = g;
 }
 function lrIntro(el) {
@@ -37249,7 +37313,7 @@ function lrIntro(el) {
     LR.intro = 1; try { banner(lrT('МОНЕТЫ ИДУТ В МЕШОК', 'COINS GO IN YOUR BAG'), 'gold'); } catch (e) {}
     lrLog('intro', { n: n + 1 }); return;
   }
-  if (LR.intro === 1 && el >= 6.5) { LR.intro = 2; try { banner(lrT('УЛЕТАЙ С ЗОЛОТОЙ ПЛОЩАДКИ ×1,5', 'FLY OUT ON A GOLD PAD ×1.5'), 'gold'); } catch (e) {} }
+  if (LR.intro === 1 && el >= 6.5) { LR.intro = 2; try { banner(lrT('ПОСЛЕДНЯЯ МИНУТА: ЗОНА ×1,5', 'LAST MINUTE: GOLD ZONE ×1.5'), 'gold'); } catch (e) {} }
 }
 function lrOff() {
   LR.on = false; lrReset(); document.body.classList.remove('lrOn', 'lrPlay');
@@ -37272,20 +37336,22 @@ function lrTick(dt) {
   if (deadT > 0 && !LR.meDead) { LR.meDead = true; lrMeDied(); }
   if (deadT <= 0) LR.meDead = false;
   lrDeadPlace();
+  if (!LR.exits.length && LR.wi < 0 && el < LR_CFG.wins[0][0] - LR_CFG.warn) { const P = lrZoneP(); if (P) { const z = lrExitAdd(P, -1, LR_CFG.wins[0][0], LR_CFG.wins[0][1]); z.st = 'idle'; } }
   lrWindows(el); lrExitDraw(dt, now);
   lrDropsTick(dt, now); lrBotsTick(dt, now); lrPressure(dt); lrMeLift(LR.mdt);
-  if (!LR.close && matchT <= 10) { LR.close = true; try { banner(lrT('АРЕНА ЗАКРЫВАЕТСЯ — БЕГИ К ВЫХОДУ!', 'ARENA CLOSING — RUN TO AN EXIT!'), 'hp'); sfx('tick', 0.9, 0.7); } catch (e) {} }
+  if (!LR.close && matchT <= 10) { LR.close = true; if (LR.bag.c > 0) try { banner(lrT('10 С — СБРОСЬ МЕШОК!', '10 S LEFT — DROP YOUR BAG!'), 'hp'); sfx('tick', 0.9, 0.7); } catch (e) {} }
   for (const x of LR.exits) lrMarkerDraw(x);
   lrHud(dt); lrLiftDraw();
 }
 
 function lrFinish() {
-  if (!LR.res) { const B = LR.bag, pk = Math.floor(B.c * LR_CFG.pocket); LR.pocket += pk; LR.res = { ok: false, c: B.c, g: B.g, burn: B.c - pk, pk, at: Math.round(lrEl()) }; lrTel('lr_burn', B.c, B.g); lrLog('burn', { c: B.c }); }
-  for (const b of bots) if (b.dead <= 0 && lrBotBag(b).c > 0) {  }
-  const R = LR.res, outC = R.ok ? Math.round(R.c * LR_CFG.mul) : 0, outG = R.ok ? Math.round(R.g * LR_CFG.mul) : 0, total = outC + LR.pocket;
+  if (!LR.res) { const B = LR.bag, pk = Math.floor(B.c * LR_CFG.pocket); LR.pocket += pk;
+    LR.res = { ok: LR.banked.c > 0, c: LR.banked.raw, g: LR.banked.rawG, burn: B.c - pk, burnG: B.g, pk, n: LR.banked.n, at: Math.round(lrEl()) };
+    if (B.c + B.g > 0) { lrTel('lr_burn', B.c, B.g); lrLog('burn', { c: B.c }); } }
+  const R = LR.res, outC = LR.banked.c, outG = LR.banked.g, total = outC + LR.pocket;
   LR.pay = { outC, outG, total };
   if (rwState) { const pc = rwState.coins | 0, pg = rwState.gems | 0; rwState.coins = pc + total; rwState.gems = pg + outG; rwState.owed = { coins: pc + total, gems: pg + outG };
-    rwState.lr = { ok: R.ok, c: R.c, g: R.g, outC, outG, pocket: LR.pocket, place: pc, placeG: pg }; }
+    rwState.lr = { ok: R.ok, c: R.c, g: R.g, outC, outG, pocket: LR.pocket, place: pc, placeG: pg, burn: R.burn, n: R.n }; }
   LR.bag = { c: 0, g: 0 }; LR.hudK = '';
   for (const x of LR.exits) if (x.mk) x.mk.hidden = true;
   lrResults();
@@ -37298,8 +37364,8 @@ function lrResLine(txt) {
 function lrResults() {
   const R = LR.res, P = LR.pay; if (!R || !P) return;
   lrResLine(R.ok
-    ? lrT(`Вынес мешок ${lrN(R.c)} ×1,5 = ${lrN(P.outC)}`, `Looted out ${lrN(R.c)} ×1.5 = ${lrN(P.outC)}`) + (P.outG ? lrT(` · +${P.outG} крист.`, ` · +${P.outG} gems`) : '') + (LR.pocket ? lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`) : '')
-    : (R.c > 0 ? lrT(`Мешок ${lrN(R.c)} сгорел`, `Bag ${lrN(R.c)} burned`) : lrT('Не вынес мешок', 'No bag looted out')) + lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`));
+    ? lrT(`Сброшено ${lrN(R.c)} ×1,5 = ${lrN(P.outC)}`, `Banked ${lrN(R.c)} ×1.5 = ${lrN(P.outC)}`) + (P.outG ? lrT(` · +${P.outG} крист.`, ` · +${P.outG} gems`) : '') + (LR.pocket ? lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`) : '') + (R.burn > 0 ? lrT(` · сгорело ${lrN(R.burn)}`, ` · ${lrN(R.burn)} burned`) : '')
+    : (R.burn > 0 ? lrT(`Мешок ${lrN(R.burn)} сгорел`, `Bag ${lrN(R.burn)} burned`) : lrT('Ничего не сброшено', 'Nothing banked')) + lrT(` · карман +${lrN(LR.pocket)}`, ` · pocket +${lrN(LR.pocket)}`));
 }
 
 (function () {
@@ -38105,6 +38171,18 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
 })();
 
 try { __mine.push(...[...document.body.children].filter(e => !__bodyKids.has(e) && !__mine.includes(e)), ...[...document.head.children].filter(e => !__headKids.has(e) && !__mine.includes(e))); } catch (e) {}
+
+/*FX_UI93C*/(function () {
+  try { const old = ICONS.s_chest, w = CHEST.wood && CHEST.wood.pic; if (!w) return;
+    ICONS.chest = ICONS.s_chest = w;
+    const fix = () => { if (!old || old === w) return; for (const el of document.querySelectorAll('img[src^="data:"], image')) {
+        const a = el.tagName === 'IMG' ? el.getAttribute('src') : (el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href'));
+        if (a !== old) continue; if (el.closest('#lgBtn')) continue;
+        if (el.tagName === 'IMG') el.setAttribute('src', w); else el.setAttribute('href', w); } };
+    fix(); setTimeout(fix, 800);
+  } catch (e) {}
+})();
+
 ;/* ===== FASTRIX ONLINE (tools/mp_patch.js, injected by tools/build_mp.py) =====
  * Live players in one arena, free-for-all.
  * Modes:
