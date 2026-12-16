@@ -721,23 +721,31 @@
     } else if (m.type === 'pa') {
       const q = PT.peers.get(m.from); if (q && faceOk(d.a)) { q.av = d.a; ptDraw(); }
     } else if (m.type === 'go' && typeof d.m === 'string') {
-      const n = safeName(d.n), q = PT.peers.get(m.from); if (q) { q.m = d.m; q.pl = 1; }
-      ptFollow(d.m.slice(0, 16), n, false);
+      const n = safeName(d.n), q = PT.peers.get(m.from), k = d.m.slice(0, 16); if (q) { q.m = k; q.pl = 1; }
+      // this player has just picked an arena by hand: that pick wins, the friend gets ours with our own 'go'
+      if (ptPicked() && k !== PT.pick.m) { ptTel('follow', { skip: 'pick' }); return; }
+      // the friend picked that arena by hand while this match is only seconds old (a newcomer's autostart, Play): join now
+      ptFollow(k, n, !!d.u && performance.now() - (PT.startAt || -1e9) < 20000);
     }
   }
   // take this player to the arena a friend plays: from the menu at once; mid-match at once when just joining (now),
   // otherwise when this match is over (the next start goes there)
+  // an arena this player picked by hand in the last 30 s (m null = the Random card): friends' 'go' and an old «after this match» wait give way
+  const ptPicked = () => !!(PT.pick && performance.now() - PT.pick.t < 30000);
   function ptFollow(k, who, now) {
     if (!k || !(k in MAPS || k === 'docks')) return;
     if (inLobby()) {
       ptClose(); ptTel('follow');
       ptToast('Going to ' + mapName(k) + ' with ' + who + '!');
-      const card = mapBox.querySelector('.map[data-m="' + k + '"]');
-      PT.followAt = performance.now();
+      const card = mapBox.querySelector('.map[data-m="' + k + '"]'), at = performance.now();
+      PT.followAt = at;
       setTimeout(() => {
-        if (!inLobby()) return;
-        if (card && card.getClientRects().length && !card.disabled && !card.classList.contains('lk') && !card.classList.contains('nbLk87')) card.click();
-        else if (k === MAP_SEL) goPlay(true); else if (typeof fxSwitch === 'function') fxSwitch(k);
+        if (!inLobby() || (PT.pick && PT.pick.t > at)) return;   // the player picked an arena meanwhile
+        PT.auto = 1;
+        try {
+          if (card && card.getClientRects().length && !card.disabled && !card.classList.contains('lk') && !card.classList.contains('nbLk87')) card.click();
+          else if (k === MAP_SEL) goPlay(true); else if (typeof fxSwitch === 'function') fxSwitch(k);
+        } finally { PT.auto = 0; }
       }, 600);
       return;
     }
@@ -759,11 +767,12 @@
       try {
         if (PT.on && !inTraining()) {
           PT.startAt = performance.now();
-          if (PT.pend && PT.pend.m !== MAP_SEL && Date.now() - PT.pend.t < 600000) { const k = PT.pend.m; PT.pend = null; setTimeout(() => { try { fxSwitch(k); } catch (e) {} }, 60); return r; }
+          // «after this match» to a friend's arena: only if no own pick since and a friend still plays there
+          if (PT.pend && PT.pend.m !== MAP_SEL && Date.now() - PT.pend.t < 600000 && !ptPicked() && [...PT.peers.values()].some(q => q.m === PT.pend.m)) { const k = PT.pend.m; PT.pend = null; setTimeout(() => { try { fxSwitch(k); } catch (e) {} }, 60); return r; }
           PT.pend = null;
           if (PT.map && PT.map !== MAP_SEL) { try { if (M && M.isHost && M.room && M.room.isVisible && typeof M.setRoomVisible === 'function') M.setRoomVisible(false); } catch (e) {} }   // a quick-match room taken by a squad leaves quick match once the squad moves on
           PT.map = MAP_SEL; ptSave();
-          if (T && T.id && PT.peers.size && performance.now() - (PT.followAt || -1e9) > 15000) T.send('go', { m: MAP_SEL, n: myName });
+          if (T && T.id && PT.peers.size && performance.now() - (PT.followAt || -1e9) > 15000) T.send('go', { m: MAP_SEL, n: myName, u: ptPicked() ? 1 : 0 });
           ptHello();
         }
       } catch (e) { console.warn('[fastrix mp] party start', e); }
@@ -1030,6 +1039,11 @@
       } catch (e) {}
       return r;
     };
+    // on window, capture: the lobby's own card handlers (loadout picker) stop the click before it reaches the cards' box
+    if (typeof mapBox !== 'undefined' && mapBox) __on(window, 'click', e => {
+      const c = e.target && e.target.closest && e.target.closest('.map[data-m]'); if (!c || PT.auto || !mapBox.contains(c)) return;
+      const k = c.dataset.m; PT.pick = { m: k in MAPS || k === 'docks' ? k : null, t: performance.now() }; PT.pend = null;
+    }, true);
     __on(document.getElementById('pV'), 'click', e => { const b = e.target.closest && e.target.closest('[data-fx="pt"]'); if (!b) return; e.stopPropagation(); try { sfx('ui_tap', 0.7); } catch (er) {} ptOpen('pause'); }, true);
   }
   function copyText(t, msg) {

@@ -180,8 +180,11 @@
     }, 500);
 
     // performance_sample: frames during visible, unpaused gameplay only, one aggregate about every 30 s
-    var ft = [], wStart = performance.now(), active = 0, prev = 0, lt = { n: 0, ms: 0, max: 0 };
-    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { lt.n++; lt.ms += e.duration; if (e.duration > lt.max) lt.max = e.duration; }); }).observe({ type: 'longtask', buffered: false }); lt.ok = true; } catch (e) {}
+    // Frame times come from the game's own frame counter window.__fxFrames when the build has it (game frames, so a
+    // 120 Hz phone that renders every 2nd browser frame reports its real rate); else from browser frames. raf_hz = browser rate.
+    // Long tasks count only during live gameplay (phones audit 16.12).
+    var ft = [], wStart = performance.now(), active = 0, prev = 0, rafN = 0, gfLast = -1, gfAt = 0, lt = { n: 0, ms: 0, max: 0 };
+    try { new PerformanceObserver(function (l) { if (!live()) return; l.getEntries().forEach(function (e) { lt.n++; lt.ms += e.duration; if (e.duration > lt.max) lt.max = e.duration; }); }).observe({ type: 'longtask', buffered: false }); lt.ok = true; } catch (e) {}
     function live() { try { return window.__fxReady && !document.hidden && !window.__fxPaused && !window.__fxAdOpen && document.body.classList.contains('playing'); } catch (e) { return false; } }
     function pct(a, p) { if (!a.length) return 0; var i = Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1)))); return a[i]; }
     function flush(now) {
@@ -191,23 +194,32 @@
         for (var i = 0; i < n; i++) { var d = ft[i]; sum += d; if (d > 50) o[0]++; if (d > 100) o[1]++; if (d > 250) o[2]++; if (d > 500) o[3]++; if (d > 1000) o[4]++; fps.push(1000 / d); }
         fps.sort(function (a, b) { return a - b; });
         var r = function (x) { return Math.round(x * 10) / 10; };
-        var data = { target_fps: 60, window_ms: Math.round(wnd), active_ms: Math.round(active), frame_count: n, fps_avg: r(n * 1000 / sum), fps_p10: r(pct(fps, 0.1)),
+        var data = { frame_source: typeof window.__fxFrames === 'number' ? 'game' : 'raf', raf_hz: active > 0 ? r(rafN * 1000 / active) : 0, target_fps: 60, window_ms: Math.round(wnd), active_ms: Math.round(active), frame_count: n, fps_avg: r(n * 1000 / sum), fps_p10: r(pct(fps, 0.1)),
           frame_time_p50_ms: r(pct(s, 0.5)), frame_time_p95_ms: r(pct(s, 0.95)), frame_time_p99_ms: r(pct(s, 0.99)), frame_time_max_ms: r(s[n - 1]),
           frames_over_50ms: o[0], frames_over_100ms: o[1], frames_over_250ms: o[2], frames_over_500ms: o[3], frames_over_1000ms: o[4],
           js_error_count: win.js, unhandled_rejection_count: win.rej, webgl_context_loss_count: win.gl, asset_load_error_count: win.asset };
         if (lt.ok) { data.long_task_count = lt.n; data.long_task_total_ms = Math.round(lt.ms); data.long_task_max_ms = Math.round(lt.max); }
         // render resolution: adaptive scale (__fxDs, 0.5-1, newer builds only) and the canvas's real pixel ratio
-        try { if (typeof window.__fxDs === 'function') { var ds = +window.__fxDs(); if (ds > 0) data.render_scale = Math.round(ds * 100) / 100; } } catch (e) {}
-        try { var cv = null, cs = document.getElementsByTagName('canvas'); for (var k = 0; k < cs.length; k++) if (cs[k].clientWidth && (!cv || cs[k].width * cs[k].height > cv.width * cv.height)) cv = cs[k];
+        // __fxFm().ds is the scale the game really uses (touch too); __fxDs is the older desktop-only reading
+        try { var ds = 0, fm = typeof window.__fxFm === 'function' ? window.__fxFm() : null; if (fm && +fm.ds > 0) ds = +fm.ds; else if (typeof window.__fxDs === 'function') ds = +window.__fxDs();
+          if (ds > 0) data.render_scale = Math.round(ds * 100) / 100; } catch (e) {}
+        // the game's canvas (#game), not the biggest one: the effects layer can be larger
+        try { var cv = document.getElementById('game'), cs = document.getElementsByTagName('canvas'); if (cv && (cv.tagName !== 'CANVAS' || !cv.clientWidth)) cv = null;
+          if (!cv) for (var k = 0; k < cs.length; k++) if (cs[k].clientWidth && (!cv || cs[k].width * cs[k].height > cv.width * cv.height)) cv = cs[k];
           if (cv) { data.pixel_ratio = Math.round(cv.width / cv.clientWidth * 100) / 100; data.render_width = cv.width; data.render_height = cv.height; }
           data.device_pixel_ratio = Math.round((window.devicePixelRatio || 1) * 100) / 100; } catch (e) {}
         try { if (performance.memory) { data.memory_used_mb = Math.round(performance.memory.usedJSHeapSize / 1048576); data.memory_measurement_supported = true; data.memory_measurement_type = 'js_heap'; } } catch (e) {}
         api.send('performance_sample', data);
       }
-      ft = []; active = 0; wStart = now; lt.n = 0; lt.ms = 0; lt.max = 0; win = { js: 0, rej: 0, gl: 0, asset: 0 };
+      ft = []; active = 0; rafN = 0; wStart = now; lt.n = 0; lt.ms = 0; lt.max = 0; win = { js: 0, rej: 0, gl: 0, asset: 0 };
     }
     (function tick(now) {
-      if (live()) { if (prev) { var d = now - prev; ft.push(d); active += d; } prev = now; } else prev = 0;   // a gap while not live is never a frame
+      var gf = typeof window.__fxFrames === 'number' ? window.__fxFrames : -1;
+      if (live()) { if (prev) { var d = now - prev; active += d; rafN++;
+          if (gf < 0) ft.push(d); else if (gf !== gfLast && gfAt) { ft.push(now - gfAt); } }
+        if (gf >= 0 && (gf !== gfLast || !gfAt)) gfAt = now; prev = now; }
+      else { prev = 0; gfAt = 0; }   // a gap while not live is never a frame
+      gfLast = gf;
       if (now - wStart >= 30000) flush(now);
       requestAnimationFrame(tick);
     })(performance.now());
