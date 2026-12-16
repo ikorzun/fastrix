@@ -661,7 +661,8 @@
   // training, and takes the squad's match clock, so the round ends together; the squad stays together for the next round.
   // Whoever starts a match on another arena takes the squad along (from the menu at once, from a match after it ends).
   // A squad left alone for 5 minutes with the sheet closed becomes a usual room again (strangers can meet the player again).
-  const PT_OK = AUTO && !LOCAL && !!(M && M.isSupported);
+  // a squad needs private rooms: a bridge without createRoom/joinRoom (CrazyGames cg_bridge before its squad update) shows no squad button
+  const PT_OK = AUTO && !LOCAL && !!(M && M.isSupported && typeof M.createRoom === 'function' && typeof M.joinRoom === 'function');
   const ALONE_END = 300000;
   const ptTel = (a, x) => { try { if (window.__fxT && typeof window.__fxT.send === 'function') window.__fxT.send('meta_action', Object.assign({ action: 'party_' + a }, x || {})); } catch (e) {} };
   const inLobby = () => { try { return !playing && pmMode === 'start' && !document.getElementById('fxSwitch') && !mapBusy; } catch (e) { return false; } };
