@@ -117,22 +117,35 @@
   EVENT_NAME.MULTIPLAYER_PLAYER_LEFT = 'multiplayer_player_left';
   EVENT_NAME.MULTIPLAYER_ROOM_LEFT = 'multiplayer_room_left';
   var ws = null, mpMax = 8, mpMap = null, wantRoom = null;   // wantRoom {room, map}: from an invite, a friend's join or Instant Multiplayer
+  var launchRoom = null;   // an invite's room for the squad (mp_patch reads bridge.multiplayer.launchRoomId)
+  function invParams() {   // a squad moves between arenas with the same room: its link names the arena it plays now
+    var P = window.__fxParty, m = P && P.on && P.map ? roomMapOf(String(P.map)) : mpMap;
+    return { room: mp.roomId, map: m || '' };
+  }
   function rid(n) { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  // Room ids are codes the players read and type: UPPERCASE in the game and in invite links, lowercase on the relay.
+  function up(s) { return String(s == null ? '' : s).toUpperCase(); }
+  function mpErr(c) { var e = new Error(c); e.code = c; return e; }
+  function bridgeErr(e) {   // relay and socket failures as Bridge's error codes (the squad sheet shows them)
+    var m = e && (e.code || e.message);
+    return mpErr(/^MULTIPLAYER_/.test(m || '') ? m : m === 'full' ? 'MULTIPLAYER_ROOM_FULL' : 'MULTIPLAYER_CONNECTION_FAILED');
+  }
   function cgRoom() {
     if (!sdk || !mp.roomId) return;
     var open = mp.players.length + 1 < mpMax;
-    call(function () { sdk.game.updateRoom({ roomId: mp.roomId, isJoinable: open, inviteParams: { room: mp.roomId, map: mpMap || '' } }); });
+    call(function () { sdk.game.updateRoom({ roomId: mp.roomId, isJoinable: open, inviteParams: invParams() }); });
     log('room ' + mp.roomId + ' ' + (mp.players.length + 1) + '/' + mpMax + (open ? ' open' : ' full'));
     cgInvite(open);
   }
   function cgLeft() { if (sdk) { cgInvite(false); call(function () { sdk.game.leftRoom(); }); log('room left'); } }
   function wsBase() { return MP_URL.replace(/^http/, 'ws'); }
   var joining = 0;   // a room connect under way (playMap waits for it instead of going back to the menu again)
-  function connect(room, max) {
+  // mustExist (joining by code): a room nobody is in does not exist, so the socket that would make it is closed again
+  function connect(room, max, mustExist) {
     mpMax = max; joining++;
     var p = new Promise(function (ok, no) {
       var done = false, s;
-      try { s = new WebSocket(wsBase() + '/room/' + room + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
+      try { s = new WebSocket(wsBase() + '/room/' + String(room).toLowerCase() + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
       catch (e) { no(e); return; }
       ws = s;
       var t = setTimeout(function () { if (!done) { done = true; try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 15000);   // a phone busy loading the arena answers late
@@ -142,8 +155,9 @@
         if (s !== ws) return;
         if (m.t === 'joined') {
           done = true; clearTimeout(t);
-          mp.roomId = m.room; mp.playerId = m.id; mp.isHost = m.host === m.id; mp.players = m.players || [];
-          emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connected'); cgRoom(); ok(m.room);
+          if (mustExist && !(m.players && m.players.length)) { ws = null; try { s.close(); } catch (x) {} emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'disconnected'); no(mpErr('MULTIPLAYER_ROOM_NOT_FOUND')); return; }
+          mp.roomId = up(m.room); mp.playerId = m.id; mp.isHost = m.host === m.id; mp.players = m.players || [];
+          emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connected'); cgRoom(); ok(mp.roomId);
         } else if (m.t === 'msg') emit(EVENT_NAME.MULTIPLAYER_MESSAGE_RECEIVED, { type: m.type, data: m.data, from: m.from });
         else if (m.t === 'pj') { mp.players.push({ id: m.id, name: m.name }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_JOINED, { id: m.id, name: m.name }); cgRoom(); }
         else if (m.t === 'pl') { mp.players = mp.players.filter(function (p) { return p.id !== m.id; }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_LEFT, { id: m.id }); cgRoom(); }
@@ -179,7 +193,30 @@
       return fetch(MP_URL + '/match', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: stableKey(f), max: max }) })
         .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.room) throw new Error('no room'); return connect(j.room, max); });
     },
-    joinRoom: function (id, o) { if (ws) mp.leaveRoom(); return connect(id, (o && o.maxPlayers) || 8); },
+    // «Play with friends» (tools/mp_patch.js squad): a private room by code. createRoom makes one nobody can match into
+    // (only /match rooms are public), joinRoom goes into one that has players, with Bridge's error codes.
+    createRoom: function (o) {
+      o = o || {}; var pr = o.properties || {};
+      if (ws) mp.leaveRoom();
+      if (pr.map) mpMap = roomMapOf(String(pr.map));
+      launchRoom = null;
+      return connect(rid(8), o.maxPlayers || 8).catch(function (e) { throw bridgeErr(e); });
+    },
+    joinRoom: function (id, o) {
+      if (!id) return Promise.reject(mpErr('MULTIPLAYER_ROOM_NOT_FOUND'));
+      if (ws) mp.leaveRoom();
+      if (launchRoom) { log('launch room ' + launchRoom + (up(id) === launchRoom ? '' : ' replaced by ' + up(id))); launchRoom = null; }
+      return connect(up(id), (o && o.maxPlayers) || 8, true).catch(function (e) { throw bridgeErr(e); });
+    },
+    // the squad's Invite: CrazyGames' link to this room (a friend who opens it starts in this room, see launchRoomId)
+    get isInviteSupported() { return !!(sdk && MP_URL); },
+    inviteToRoom: function () {
+      if (!sdk || !mp.roomId) return Promise.reject(mpErr('MULTIPLAYER_NOT_SUPPORTED'));
+      return Promise.resolve(call(function () { return sdk.game.inviteLink(invParams()); }))
+        .then(function (u) { if (typeof u !== 'string' || !u) throw mpErr('MULTIPLAYER_NOT_SUPPORTED'); log('invite link ' + mp.roomId); return u; });
+    },
+    // the room of the CrazyGames invite this page was opened with, until the squad's first room call (it keeps the room from then on)
+    get launchRoomId() { return launchRoom; },
     send: function (type, data, o) { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify({ t: 'msg', type: type, data: data, to: o && o.to })); } catch (e) {} },
     leaveRoom: function () { var s = ws; ws = null; try { if (s) s.close(); } catch (e) {} if (mp.roomId) { mp.roomId = null; mp.playerId = null; mp.isHost = false; mp.players = []; cgLeft(); emit(EVENT_NAME.MULTIPLAYER_ROOM_LEFT, null); } }
   };
@@ -220,7 +257,7 @@
   }
   function wantFriend(p, from) {
     if (!MP_URL || !p || !p.room) return;
-    wantRoom = { room: String(p.room).slice(0, 40), map: p.map ? roomMapOf(String(p.map)) : null }; log('join ' + from + ' ' + wantRoom.room + ' ' + (wantRoom.map || ''));
+    wantRoom = { room: up(p.room).slice(0, 40), map: p.map ? roomMapOf(String(p.map)) : null }; log('join ' + from + ' ' + wantRoom.room + ' ' + (wantRoom.map || ''));
     if (!ready && wantRoom.map) window.__fxMap = uiMap(wantRoom.map);   // the first arena to load is the friend's
     if (ready) playMap(wantRoom.map); else whenReady = function () { playMap(wantRoom && wantRoom.map); };
   }
@@ -242,20 +279,54 @@
     if (!sdk) return;
     if (open && invRoom !== mp.roomId) {
       invRoom = mp.roomId;
-      var params = { room: mp.roomId, map: mpMap || '' };
+      var params = invParams();
       call(function () { return sdk.game.inviteLink(params); });
       call(function () { return sdk.game.showInviteButton(params); });
       log('invite button on ' + mp.roomId);
     } else if (!open && invRoom) { invRoom = null; call(function () { sdk.game.hideInviteButton(); }); log('invite button off'); }
   }
   var whenReady = null;
+  // The game's squad (window.__fxParty.join / .open, tools/mp_patch.js «Play with friends») takes friends when the arena has it;
+  // an arena without it gets the older way: straight into the friend's room and match (wantFriend / playMap).
+  function partyFn(k) { var P = window.__fxParty; return P && typeof P[k] === 'function' ? P[k] : null; }
+  function viaParty(k, arg, old) {   // after game_ready: the squad code is set up by then (waits a little for it all the same)
+    var t0 = Date.now();
+    (function go() {
+      if (!ready) { setTimeout(go, 300); return; }
+      var f = partyFn(k);
+      if (f) { log('squad ' + k + ' ' + (arg || '')); try { f(arg, 'cg'); } catch (e) { log('squad ' + k + ' failed'); } return; }
+      if (Date.now() - t0 < 3000) { setTimeout(go, 300); return; }
+      old();
+    })();
+  }
   function cgMultiplayerInit() {
     if (!sdk || !MP_URL) return;
-    call(function () { sdk.game.addJoinRoomListener(function (p) { wantFriend(p, 'listener'); }); });
+    // a friend joined from CrazyGames' own UI while this player is in the game
+    call(function () { sdk.game.addJoinRoomListener(function (p) {
+      if (!p || !p.room) return;
+      if (ready && partyFn('join')) { log('join listener ' + up(p.room)); try { partyFn('join')(up(p.room), 'cg'); } catch (e) {} return; }
+      if (!ready) { viaParty('join', up(p.room), function () { wantFriend(p, 'listener'); }); return; }
+      wantFriend(p, 'listener');
+    }); });
     var inv = call(function () { return sdk.game.inviteParams; });
-    if (inv && inv.room) wantFriend(inv, 'invite');
-    else if (call(function () { return sdk.game.isInstantMultiplayer; })) wantFriend({ room: 'p-' + rid(10), map: 'arena' }, 'instant');
-    skipTrain = !!wantRoom;
+    if (inv && inv.room) {
+      // opened from an invite: the squad reads launchRoomId when the arena loads; the friend's arena loads first
+      launchRoom = up(inv.room).slice(0, 40); skipTrain = true; window.__fxNoAuto = 1;
+      if (inv.map) window.__fxMap = uiMap(roomMapOf(String(inv.map)));
+      log('invite ' + launchRoom + ' ' + (inv.map || ''));
+      var t0 = 0;
+      whenReady = function chk() {   // the squad has read it by now; an arena without the squad goes the older way
+        if (!launchRoom) return;
+        if (partyFn('join')) { launchRoom = null; return; }
+        if (!t0) t0 = Date.now();
+        if (Date.now() - t0 < 3000) { setTimeout(chk, 300); return; }
+        var r = launchRoom; launchRoom = null; wantFriend({ room: r, map: inv.map }, 'invite');
+      };
+    } else if (call(function () { return sdk.game.isInstantMultiplayer; })) {
+      // Instant Multiplayer: the squad sheet opens with a new private room and its invite; no squad, a private room's match
+      skipTrain = true; window.__fxNoAuto = 1; log('instant');
+      viaParty('open', 'instant', function () { wantFriend({ room: rid(8), map: 'arena' }, 'instant'); });
+    }
     // CrazyGames usernames in the room so friends recognise each other
     var gu = call(function () { return sdk.user.getUser(); });
     if (gu) Promise.resolve(gu).then(function (u) { if (u && u.username) { window.__fxNetName = String(u.username).slice(0, 20); log('name ' + window.__fxNetName); } }).catch(function () {});
