@@ -34,9 +34,12 @@
     rtt: null, sent: 0, recv: 0, room: null, searching: false };
   // ----- friends' room («party», Ivan 8.12): a hidden Bridge room by code that lives across matches and arena switches.
   // PT survives an arena switch and a reload of the tab (sessionStorage); the page that is already in the room keeps it.
-  const PT = window.__fxParty = { on: false, code: '', map: null, peers: new Map(), follow: 0, pend: null, startAt: 0, retried: false, joinedAt: 0, err: '' };
-  try { const s = JSON.parse(sessionStorage.getItem('fxParty') || 'null'); if (s && s.code) { PT.on = true; PT.code = s.code; PT.map = s.map || null; } } catch (e) {}
-  const ptSave = () => { try { if (PT.on && PT.code) sessionStorage.setItem('fxParty', JSON.stringify({ code: PT.code, map: PT.map })); else sessionStorage.removeItem('fxParty'); } catch (e) {} };
+  // follow: a join under way (go where the friends play, at once); mlen/lastMT: this match's length as seen, for its elapsed time;
+  // mine: 'new' (made by the sheet), 'adopt' (the room this player already played in), 'join' (came to a friend); alone: since when nobody is here
+  const PT = window.__fxParty = { on: false, code: '', map: null, peers: new Map(), follow: 0, pend: null, startAt: 0, retried: false, joinedAt: 0, err: '',
+    busy: false, mine: '', alone: 0, known: new Set(), mlen: null, lastMT: 0 };
+  try { const s = JSON.parse(sessionStorage.getItem('fxParty') || 'null'); if (s && s.code) { PT.on = true; PT.code = s.code; PT.map = s.map || null; PT.mine = s.mine || ''; PT.alone = s.al || 0; (s.kn || []).forEach(n => PT.known.add(String(n).slice(0, 24))); } } catch (e) {}
+  const ptSave = () => { try { if (PT.on && PT.code) sessionStorage.setItem('fxParty', JSON.stringify({ code: PT.code, map: PT.map, mine: PT.mine, al: PT.alone, kn: [...PT.known].slice(-8) })); else sessionStorage.removeItem('fxParty'); } catch (e) {} };
   // one nickname per tab: friends see the same name after every arena switch
   const stableNick = () => { try { let n = sessionStorage.getItem('fxNick'); if (!n) { n = nickOne(); sessionStorage.setItem('fxNick', n); } return n; } catch (e) { return nickOne(); } };
   let myName = stableNick(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
@@ -337,7 +340,11 @@
   function onMsg(m) {
     if (!m || !m.data || typeof m.data !== 'object') return;
     NET.recv++;
-    if (m.type === 'pz' || m.type === 'go') { if (T && T.party) ptMsg(m); return; }   // friends' room: who is where, who started
+    if (m.type === 'pz' || m.type === 'go' || m.type === 'pa') {   // friends' squad: who is where, who started, faces
+      if (m.type === 'pz' && T && !T.party && T.id && PT_OK) ptAdopt('friend');   // a friend came to the room we play in (code or link): it is our squad now
+      if (T && T.party) ptMsg(m);
+      return;
+    }
     // a friends' room holds every arena: a player on another one is not in this match
     if ((m.type === 'st' || m.type === 'hi' || m.type === 'bs') && m.data.m && m.data.m !== MAP_SEL) { const q = NET.peers.get(m.from); if (q) removePeer(q); return; }
     if (!ON) {                                    // not online yet: a sign of life from another player ends the search
@@ -645,47 +652,103 @@
   // the menu stays open until the player presses «Play»; keep sending state anyway
   // and while the world stands still (menu, 3-2-1 countdown, pause) nobody runs the AI loop
   setInterval(() => { if (ON && performance.now() - lastTick > 150) netTick(0.1); }, 100);
-  // ===== friends' room (party), Ivan 8.12: «выбрать арену и добавить туда друга… чтобы он видел, что мы подключились» =====
-  // Friends (left menu) → Create room → a code to send; the friend types it (or opens an invite link) → both are in one room.
-  // Whoever starts a match takes the others along to the same arena; the computer opponents fill the other seats as usual.
+  // ===== friends' squad «Play with friends» (Ivan 8.12; reworked 16.12 «очень понятное создание комнаты и приглашение друзей») =====
+  // You and your friends in one room that lives across matches and arena switches (PT, kept per tab in sessionStorage).
+  // Ways in: the squad pill in the lobby top bar (your face + «+»), «Play with friends» in the pause, an invite link, a code.
+  // No «create room» step: opening the sheet makes the room you already play in your squad (the match and everybody in it carry
+  // on), or a new private room when you are in none. INVITE shares a link (the platform's share where it has one, else the code
+  // goes to the clipboard). A friend who comes by link or code lands straight in the squad's arena, mid-match too, with no
+  // training, and takes the squad's match clock, so the round ends together; the squad stays together for the next round.
+  // Whoever starts a match on another arena takes the squad along (from the menu at once, from a match after it ends).
+  // A squad left alone for 5 minutes with the sheet closed becomes a usual room again (strangers can meet the player again).
   const PT_OK = AUTO && !LOCAL && !!(M && M.isSupported);
-  const ptTel = a => { try { if (window.__fxT && typeof window.__fxT.send === 'function') window.__fxT.send('meta_action', { action: 'party_' + a }); } catch (e) {} };
+  const ALONE_END = 300000;
+  const ptTel = (a, x) => { try { if (window.__fxT && typeof window.__fxT.send === 'function') window.__fxT.send('meta_action', Object.assign({ action: 'party_' + a }, x || {})); } catch (e) {} };
   const inLobby = () => { try { return !playing && pmMode === 'start' && !document.getElementById('fxSwitch') && !mapBusy; } catch (e) { return false; } };
+  const inTraining = () => { try { return !!(window.__fxTr && window.__fxTr.on); } catch (e) { return false; } };
   const mapName = k => { try { const b = mapBox.querySelector('.map[data-m="' + k + '"] .mt b'); if (b && b.textContent.trim()) return b.textContent.trim(); } catch (e) {} return k ? k[0].toUpperCase() + k.slice(1) : ''; };
-  const PT_ERR = { MULTIPLAYER_ROOM_NOT_FOUND: 'No room with this code', MULTIPLAYER_ROOM_FULL: 'This room is full', MULTIPLAYER_ROOM_CLOSED: 'This room is closed',
-    MULTIPLAYER_CONNECTION_FAILED: 'No connection. Try again', MULTIPLAYER_NOT_SUPPORTED: 'Not available here' };
+  const fmtCode = c => { c = String(c || '').toUpperCase(); return c.length >= 8 ? c.slice(0, c.length >> 1) + ' ' + c.slice(c.length >> 1) : c; };
+  const PT_ERR = { MULTIPLAYER_ROOM_NOT_FOUND: 'No squad with this code', MULTIPLAYER_ROOM_FULL: 'This squad is full', MULTIPLAYER_ROOM_CLOSED: 'This squad is closed',
+    MULTIPLAYER_CONNECTION_FAILED: 'No connection. Try again', MULTIPLAYER_NOT_SUPPORTED: 'Not available here', full: 'This squad is full' };
   function ptMode() { try { if (PT.on && typeof MD === 'object' && MD && MD.mode !== 'dm') mdSetMode('dm'); } catch (e) {} document.body.classList.toggle('fxParty', PT.on); }
-  function ptHello() { if (PT.on && T && T.id) T.send('pz', { n: myName, m: MAP_SEL, pl: myPl(), mt: Math.round(matchT) }); }
-  function ptGone(id) { const q = PT.peers.get(id); if (!q) return; PT.peers.delete(id); ptToast(q.n + ' left the room'); ptDraw(); }
+  // na: friends whose face this player has not got yet (after an arena switch the new instance asks again)
+  // in a match for the squad: playing, or its pause open (the match goes on); not the training
+  const ptInMatch = () => { try { return (playing || (pauseOpen && pmMode === 'pause')) && matchOver <= 0 && matchT > 0 && !inTraining() ? 1 : 0; } catch (e) { return 0; } };
+  function ptTrack() { if (!ptInMatch()) { PT.mlen = null; return; } if (PT.mlen == null || matchT > PT.lastMT + 3) PT.mlen = matchT; PT.lastMT = matchT; }
+  const ptEl = () => PT.mlen == null ? 0 : Math.max(0, Math.round(PT.mlen - matchT));
+  function ptHello() { ptTrack(); if (PT.on && T && T.id) T.send('pz', { n: myName, m: MAP_SEL, pl: ptInMatch(), mt: Math.round(matchT), el: ptEl(), na: [...PT.peers].filter(e => !e[1].av).map(e => e[0]).slice(0, 4) }); }
+  // faces: each player sends a small picture of its own avatar once to every new friend
+  let myAvS = '';
+  function myFace() {
+    if (myAvS) return myAvS;
+    try {
+      const u = typeof myAvatar === 'function' ? myAvatar() : '';
+      if (!u) return '';
+      if (u.length < 9000) return (myAvS = u);
+      const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 48; c.getContext('2d').drawImage(im, 0, 0, 48, 48); myAvS = c.toDataURL('image/jpeg', 0.8); ptDraw(); } catch (e) {} }; im.src = u;
+      return u;
+    } catch (e) { return ''; }
+  }
+  const faceOk = a => typeof a === 'string' && a.length < 12000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a);
+  function ptFace(to) { const a = myFace(); if (T && T.id && a && a.length < 12000) T.send('pa', { a }, to); }
+  function ptGone(id) { const q = PT.peers.get(id); if (!q) return; PT.peers.delete(id); ptToast(q.n + ' left the squad', q.av); ptDraw(); }
   function ptMsg(m) {
     const d = m.data, now = performance.now();
     if (m.type === 'pz') {
       let q = PT.peers.get(m.from);
-      if (!q) { q = { n: '', m: null, pl: 0, last: now }; PT.peers.set(m.from, q); if (now - PT.joinedAt > 2500) ptToast(safeName(d.n) + ' joined your room'); ptHello(); }
+      if (!q) {
+        q = { n: '', m: null, pl: 0, last: now, av: '' }; PT.peers.set(m.from, q);
+        const n = safeName(d.n), seen = PT.known.has(n);   // a friend met before this arena switch is no news
+        if (PT.follow) ptToast('You are in ' + n + '’s squad!'); else if (!seen && now - PT.joinedAt > 2500) ptToast(n + ' joined your squad!');
+        if (!seen) { PT.known.add(n); ptSave(); ptTel('peer'); }
+        // with a friend in the squad nobody is sent to the dummies training: the friend waits in the arena
+        try { if (typeof prog === 'object' && prog && !prog.trn) { prog.trn = 2; saveProg(); } } catch (e) {}
+        ptHello(); ptFace(m.from);
+      }
       q.n = safeName(d.n); q.m = typeof d.m === 'string' ? d.m.slice(0, 16) : null; q.pl = d.pl ? 1 : 0; q.last = now;
-      if (PT.follow && q.pl && q.m) { PT.follow = 0; ptFollow(q.m, q.n); }   // just came in: go where the friend plays
+      if (Array.isArray(d.na) && d.na.indexOf(myId()) >= 0 && !(now - (q.fs || -1e9) < 8000)) { q.fs = now; ptFace(m.from); }
+      if (PT.follow && q.pl && q.m) { PT.follow = 0; ptFollow(q.m, q.n, true); }   // just came in: go where the friend plays, now
+      // one round for the squad: who started this arena's match later takes the clock of the friend who has played longer
+      // (only ever shorter, so no match event comes twice; a newcomer's short first match keeps its own end)
+      try {
+        ptTrack();
+        if (q.pl && q.m === MAP_SEL && ptInMatch() && fin(d.mt) && fin(d.el) && d.el > ptEl() + 3 && d.mt > 15 && d.mt < matchT - 1) {
+          matchT = d.mt; PT.mlen = matchT + d.el; PT.lastMT = matchT; ptTel('clock');
+        }
+      } catch (e) {}
       ptDraw();
+    } else if (m.type === 'pa') {
+      const q = PT.peers.get(m.from); if (q && faceOk(d.a)) { q.av = d.a; ptDraw(); }
     } else if (m.type === 'go' && typeof d.m === 'string') {
       const n = safeName(d.n), q = PT.peers.get(m.from); if (q) { q.m = d.m; q.pl = 1; }
-      ptFollow(d.m.slice(0, 16), n);
+      ptFollow(d.m.slice(0, 16), n, false);
     }
   }
-  // take this player to the arena a friend plays: from the menu at once, from a match or the results on the next start
-  function ptFollow(k, who) {
+  // take this player to the arena a friend plays: from the menu at once; mid-match at once when just joining (now),
+  // otherwise when this match is over (the next start goes there)
+  function ptFollow(k, who, now) {
     if (!k || !(k in MAPS || k === 'docks')) return;
-    if (!inLobby()) {
-      if (k === MAP_SEL) return;
-      PT.pend = { m: k, t: Date.now() }; ptToast(who + ' plays ' + mapName(k) + '. Next match: there'); return;
+    if (inLobby()) {
+      ptClose(); ptTel('follow');
+      ptToast('Going to ' + mapName(k) + ' with ' + who + '!');
+      const card = mapBox.querySelector('.map[data-m="' + k + '"]');
+      PT.followAt = performance.now();
+      setTimeout(() => {
+        if (!inLobby()) return;
+        if (card && card.getClientRects().length && !card.disabled && !card.classList.contains('lk') && !card.classList.contains('nbLk87')) card.click();
+        else if (k === MAP_SEL) goPlay(true); else if (typeof fxSwitch === 'function') fxSwitch(k);
+      }, 600);
+      return;
     }
-    ptClose(); ptTel('follow');
-    ptToast(who + ' started ' + mapName(k) + '. Going there!');
-    const card = mapBox.querySelector('.map[data-m="' + k + '"]');
-    PT.followAt = performance.now();
-    setTimeout(() => {
-      if (!inLobby()) return;
-      if (card && card.getClientRects().length && !card.disabled && !card.classList.contains('lk') && !card.classList.contains('nbLk87')) card.click();
-      else if (k === MAP_SEL) goPlay(true); else if (typeof fxSwitch === 'function') fxSwitch(k);
-    }, 600);
+    if (k === MAP_SEL) return;
+    if (now && !inTraining() && typeof fxSwitch === 'function') {
+      ptClose(); ptTel('follow', { now: 1 });
+      ptToast('Going to ' + mapName(k) + ' with ' + who + '!');
+      PT.map = k; PT.followAt = performance.now(); ptSave();
+      setTimeout(() => { try { if (pauseOpen && typeof resumeGame === 'function') resumeGame(); } catch (e) {} try { fxSwitch(k); } catch (e) {} }, 900);
+      return;
+    }
+    PT.pend = { m: k, t: Date.now() }; ptToast(who + ' plays ' + mapName(k) + '. You go there after this match');
   }
   // a match starts (Play, Play again, after a switch): the friends come along
   if (typeof startCd === 'function') {
@@ -693,10 +756,12 @@
     startCd = function () {
       const r = _sc.apply(this, arguments);
       try {
-        if (PT.on && !(window.__fxTr && window.__fxTr.on)) {
+        if (PT.on && !inTraining()) {
           PT.startAt = performance.now();
-          if (PT.pend && PT.pend.m !== MAP_SEL && Date.now() - PT.pend.t < 120000) { const k = PT.pend.m; PT.pend = null; setTimeout(() => { try { fxSwitch(k); } catch (e) {} }, 60); return r; }
-          PT.pend = null; PT.map = MAP_SEL; ptSave();
+          if (PT.pend && PT.pend.m !== MAP_SEL && Date.now() - PT.pend.t < 600000) { const k = PT.pend.m; PT.pend = null; setTimeout(() => { try { fxSwitch(k); } catch (e) {} }, 60); return r; }
+          PT.pend = null;
+          if (PT.map && PT.map !== MAP_SEL) { try { if (M && M.isHost && M.room && M.room.isVisible && typeof M.setRoomVisible === 'function') M.setRoomVisible(false); } catch (e) {} }   // a quick-match room taken by a squad leaves quick match once the squad moves on
+          PT.map = MAP_SEL; ptSave();
           if (T && T.id && PT.peers.size && performance.now() - (PT.followAt || -1e9) > 15000) T.send('go', { m: MAP_SEL, n: myName });
           ptHello();
         }
@@ -704,113 +769,184 @@
       return r;
     };
   }
-  function ptStart(code, quiet) {                   // '' creates a room, a code joins one; quiet: the tab's own room after an arena switch or a reload
+  // the room this player already plays in becomes the squad: nobody leaves, the match goes on
+  function ptAdopt(why) {
+    if (PT.on || !T || !T.id || !NET.room) return false;
+    T.party = true; PT.on = true; PT.code = String(NET.room); PT.err = ''; PT.peers.clear(); PT.follow = 0; PT.busy = false; PT.mine = 'adopt'; PT.alone = 0;
+    PT.joinedAt = performance.now(); PT.map = MAP_SEL; ptSave(); ptMode(); ptHello(); ptTel('adopt', { by: why || 'sheet' }); ptDraw();
+    return true;
+  }
+  function ptStart(code, quiet, via) {               // '' makes a private room, a code joins one; quiet: the tab's own squad after an arena switch or a reload
     if (!PT_OK) return;
     if (ON) disable();
     leaveRoom(true);
     PT.on = true; PT.code = code || ''; PT.err = ''; PT.peers.clear(); PT.retried = false; PT.follow = code && !quiet ? Date.now() : 0; PT.busy = true;
+    if (!quiet) { PT.mine = code ? 'join' : 'new'; PT.alone = 0; }
+    if (code && !quiet) { try { if (typeof prog === 'object' && prog && !prog.trn) { prog.trn = 2; if (typeof saveProg === 'function') saveProg(); } } catch (e) {} }   // a friend's guest skips the controls training
     ptMode(); ptDraw();
     openRoom();
     const t = T; if (!t || !t.ready) { PT.busy = false; return; }
     t.ready.then(id => {
       if (T !== t || !id) return;
-      PT.busy = false; PT.code = id; PT.joinedAt = performance.now(); ptSave(); ptHello(); ptDraw();
+      PT.busy = false; PT.code = String(id); PT.joinedAt = performance.now(); ptSave(); ptHello(); ptDraw();
       if (quiet) return;
-      ptTel(code ? 'join' : 'create');
-      if (code) ptToast('You are in room ' + id);
+      ptTel(code ? 'join_' + (via || 'code') : 'create');
+      if (code) ptToast('Joining the squad…');
     }, () => {});
   }
-  function ptFail(e) {
-    const c = e && e.code;
-    PT.busy = false; PT.err = PT_ERR[c] || 'Could not connect. Try again';
-    ptEnd(); ptOpen();
+  function ptFail(e) {                             // a code that did not work: back to an own squad, the sheet says why
+    const c = e && (e.code || e.message), err = PT_ERR[c] || 'Could not connect. Try again';
+    ptEnd(); pop.hidden = false;
+    if (!ptAdopt('retry')) ptStart('', false, 'retry');
+    PT.err = err; ptDraw();
   }
   function ptLost(r) {
     PT.peers.clear();
     if (r === 'connection_lost' && !PT.retried && PT.code) {
       PT.retried = true; ptToast('Connection lost. Coming back…');
       setTimeout(() => { if (PT.on && !T) { openRoom(); if (T && T.ready) T.ready.then(() => { PT.retried = false; ptHello(); ptDraw(); }, () => {}); } }, 1500);
-    } else { ptEnd(); ptToast('The room is closed'); }
+    } else { ptEnd(); ptToast('The squad is closed'); }
     ptDraw();
   }
-  function ptEnd() { PT.on = false; PT.code = ''; PT.peers.clear(); PT.follow = 0; PT.pend = null; ptSave(); ptMode(); ptDraw(); }
-  function ptLeave() { if (ON) disable(); leaveRoom(true); ptEnd(); ptTel('leave'); }
+  function ptEnd() { PT.on = false; PT.code = ''; PT.peers.clear(); PT.known.clear(); PT.follow = 0; PT.pend = null; PT.mine = ''; PT.alone = 0; PT.busy = false; ptSave(); ptMode(); ptDraw(); }
+  function ptLeave() { if (ON) disable(); leaveRoom(true); ptEnd(); ptTel('leave'); ptToast('You left the squad'); }
+  // nobody came for 5 minutes: a usual room again (a room made just for the squad is left, the next match finds players as usual)
+  function ptDissolve() {
+    const made = PT.mine === 'new' || PT.mine === 'join';
+    if (T && T.party) { if (made) leaveRoom(true); else T.party = false; }
+    ptEnd(); ptTel('dissolve');
+  }
   setInterval(() => {                               // who is where, every 1.5 s; a friend silent for 6 s is gone
     if (!PT.on) return;
     const now = performance.now();
     for (const [id, q] of [...PT.peers]) if (now - q.last > 6000) { PT.peers.delete(id); ptDraw(); }
     if (PT.follow && Date.now() - PT.follow > 60000) PT.follow = 0;
+    if (PT.peers.size || PT.busy || !pop.hidden) PT.alone = 0;
+    else if (!PT.alone) { PT.alone = Date.now(); ptSave(); }
+    else if (Date.now() - PT.alone > ALONE_END) { ptDissolve(); return; }
     ptHello();
   }, 1500);
 
-  // ----- look: left menu row, popup, toast (flat plates, no rims; Bangers titles, Nunito text) -----
-  const ICON_FR = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="42" cy="20" r="10" fill="#7fb8ff"/><path d="M24 52c0-11 8-18 18-18s18 7 18 18z" fill="#7fb8ff"/><circle cx="24" cy="24" r="11" fill="#ffd23f"/><path d="M4 58c0-12 9-20 20-20s20 8 20 20z" fill="#ffd23f"/></svg>');
+  // ----- look: squad pill in the lobby top bar, «Play with friends» in the pause, one sheet, toasts -----
+  // Plates are flat (no rims, Ivan 5.12), titles in Bangers, text in Allo; buttons stretch to the plate's width.
+  // friends icon: two block heads in the plastic style of the game's flat icon set (draft, waits for Ivan's pick)
+  const ICON_FR = 'data:image/webp;base64,UklGRvoQAABXRUJQVlA4WAoAAAAQAAAAXwAAXwAAQUxQSE0EAAABoEVtmyFJ+v74Y2xbV2vbtm3btm3btm3b9tj2qiLi/y5KWblxu+dExATgfwzFOcmZCgA4yZM474G+iy/RD/Deq7TMeefUa2mcB4BNP5hjnPdcO1SrSlHi1HuP2lIOdUDbZfY4cT5rvvPAlYeu2QOAlwJEPWquee+bbz170VrwXqVVToFVb/idJKMZLbJ62tO7dwa0KQUgw9bd/fDDZ7LmGQDgXUsUWOdFkozBWDOGEIzkmNO7QBtTQDe+5ce/WR1ijJW04NETV/GASmGiGHYfaSGxWYuR/H1rOGlA4fb7liRTDMHY4E/nDQNcQU5wwAxaZLEpkJfCSS1xWOtTMoVkbNRCMHLuuR3gC3Hwd5OBxafI+6FSJQ5nkDGxyBTI71eBFiDS5XUGY0srvB0egCjuYoos2gL/PgAqzYj6N1hhqys8DAooLmPF2MJovAS+GcVtrLDlFhcOFafYhhVjSy3wQvjGFNsxsISBd8NL5/GW2GKrcA9oIyKdx1sqg9nfQ4GjGdjylOYPE9eAx8kMLGXgmWj3q6XWMfApaD2R9mMslSPyG6zJxDJGrgito9iUiWWN3c9hKEXgHfB1PG60UJbIHV5lLIVxSmdILZHvmMqS+NwkWimYuC60hqDfQlpZSGNZA0+Cr+GwMo35Dby3jsc2jBmKfBuuzv4MGUr8QUSq2spRmRqpqFLgOsYMGSd2rFIs8gqNGU4c0xYCj53m0Zin3x0E2J8MzNTPXgVrxpSY58iPAXFfMjLX9veT6wI0Zv3lRSsxmqUYQpZi4thbmG1LMVT4rz/v6ylTfvnw0WvnZ6fmnEMAdOkEAL8yZeavkW9ev+dAiAIQ9Dx9hllWAk9GtQMgznX8jLlN9tXe0sYLqj124z+WmeojoahzVgrMbkij24jUOZQZMs7uiXpbMOYncWy7OorlafmJ/AQONQX9F9KyE/gwtF6b0UwZOh++Fhw+YMzQng143JVCdhJXgdZRbMoQ82IhTe0kUgcO1zK/R0PRoGDdW80yYn+OPAEODXsMz0ngyW0gaNzpgPm0bERugnZoUuBHMmWDaXFxzcDhPcZSmJXAOLM7pCmPexlKQabWJX6LAj3OsjJEq0xjJSZrTeDT0CJ2YWyBpRRDCEYeNuInVscQQkxWkJ0P35zD4H+iNWGWUgwhxMT6P+wMdDripVELWT+FEGIya4yrQJuD4lr+m8zMUowhhJjY6IIJ37x8x9n7raJwDkDbgcttcfjlj37wx1zWTyGEmMws/cunoChQXLsn2eyCid+9+fCVx+267hL92qO2AuId6vrei2984Dn3vP3bHDb8bk8nRUCAw76cX/l31shPn7/roiN3XHuxfh3QqHrvVVBTxKn36lBXey220YEX3v/mLzP/nfnREQpBsQJgwIhh3RWNOu+9VyeCYkWceu8d6kr34b0ACApX1BT13nt1IiiriFPvvQMA8YJWinMi+O+KOMH/DAIAVlA4IIYMAABQMwCdASpgAGAAPjEUh0KiIQ0dvsQQAYJbACEnjG+hfj17DFUfp33k/d//D8rrQHkWcqf7r+y/kb7zP8P/M/dR+ePYA/UP/M/1r8evid9Wf7TeoD+hf3T/s/4/3ef9V+zPuc/YD2Bf6p/n/WT/4XsSegB+w3pmft98E37VftB8Bn6//+zrANQ33kfgPBPwS+vv2T9teQHEy+O/df9L5neCvxS1AvW3+C/LXiUa3eMT9Y/1X3EemDq1+AvRX/Uv9l5QHh9+H+wH/Lv6n/mfuL+mD+j/7/+P/Kr3Afmn+C/6H+Z+Ab+Tf0b/bf3L96+9V6E/6xuTJWGFFkQNJ+7Vh7TXKgk6N6DXGzAUjx8sCnV0j2Eixf8rBAmxzv4hyPrz7X13InTPXgCawhVXPoDmRXgI6D/vH2x30AEusvGYCPz1BnhPh1cn9OE+Tt1aYIGdmoYhgnlr5CR7fxBqYob7eBfmdNzBzPUW1fAozowJo4wtWGwA6jodt2BUJW+nu5YxT55UyrB7ubjvoTrDUmx253p74/J/WlLjknDFmqKFDmhj3jRCPAD+/4+8mf/+HUE6oL96fxPmcWJWNq7wQwGYh/7Qzt6614N1xkXWA8Su1dd5fSyShof5uoGOK1YzdlnOTXeuEPYnO0u4OIGtJoqjgE6mw92JJmmCcKuTpPnzpFs2xJF8VnM0F9J5If+i9OeGlSnC1fQi7kjEAZjX422EDJCqRok60Da964P5mLOGK/UkfCXMojKGuOvb2T0LeaIE8RxHX8hq5Xib4MguQChLKGyZLxSo8lJOF429Uq2xWXz/9/0/FkO981fd0jC3Yyan/hSI/v4mu8KrNSmfZSjV7dcil/MTSzEO78OwmNJJnap8Cg11qve7rFW9JCp9cqIvmBytdEquszsNJi8pQUThEFHHLUgKcqQd6kQ8x3acGrqup7Ad/qjXiwSGhwPCVjnGSIgcsUFR24a1boC+kJ0eMN5nx/PhYeMqRV+AtQ3S8xOt2dN7lTGd9WWD5P/C6N6bqvs1VDL+awnsiupe5nujj/Ob6Rzst59CSc8nCn055yGvllaPcSZw6VTpFr8GlE5OgiasFWZyoDFBfdxLCeuN2pExbg1OtjxcWcvRoro+FxgQ+TN34RnN5ZmNwVioqQTA7/BQFQSVh/w5stPn2s8Xi6vcTkLRPKqBcIMKx6PX/uRgrLSZ+V+XoDuTr7AXRRQWgRKQNVRVZ3XuBJ4mha+6h1Bro/WrBz7DcsRtvp8aB7SI0DSt/HQG8f3yuSzhijY/vppno5LJMw+M4GGL0D5aeN50+yzsW+MzdT4vdbojSXh9wvIJm1PP0AB3DtFW/mzRP4VvLTricQgC8Wn1ugfrLyID61DPIK627yWrlEMcbNDbFt0ipAuN5UurN5YPJz9iH7ioPGjdZiIVyw2N7zxI4RM+K+Ai2DCx1q5ikl0EZuVl/3XTpU/3CH+vQt3CaDp197xeKCYXr7oaSrL6MTvpWxJI5Mk26rh3h+th5p0JCHMUyr638gABZAL9MvC4FImFI1BGtab5Z4olFCx1pWbtb0RxdIb2vfNivKJ2hq9unnqp8cjoumgG3DNWQR6Paw8rQiCACQQes74gpBgBSRYZso9CcgE6pnKfWZHPD4XUnBQlpEF5M82dtfLsHtzneGCEFCxizhWWRK5sx4fe3tWQvlxUxrABhH69cLVopEZFljpzPMpKLG7s5ubO9l1Wxo0ov5IiCG2D9YrtjUBwbz7z9RDdTsc0vgfHpij0gniiVZFtKWrJy7TCD330045acdbMXQKAsZLomEqvmeoj4XoE/WO2DPOT9PZPoYskKMcY24iBJ4UqUCOULFyGApRXpm8xfbpEvmSRN7ctXOIGXOUf3WO8AAmQOhp4f5TLnbjJPbaS5RwHQBMBG002ETBhEAHlQJWViCMDyv4ye6ran1MenA99L6uj1TA8kmEbr9l/s/GYz6n64lQth61sMyPlzSjPTu+TFeMOV+I80N+6rxxVXQoha6gm5k4R5VBcKdxJ7l4B/xpr2XrSLg6AtiM6XKfeTogLAXIqYOqnSxrlXDJJg/ginH6BgtmcICgtNZ5hDYWlqHpFnY1UT5Jdjn8wbBbxM/uA7PeVSESZ4o977/lewr0ebk477MNRE1RiKuDLjH3IGDz9EjremM38alMOU/8NW3l82ntuhfnim756DFzx7fAiQTH4/YJFEsvdNb9Utstg4FqYoY4x8b1eTpQTdhIdenSvhnLK9DIAXtCb7j3xx8xNRg8YWlgVoqtt2E1R/YqEAgIR1AE+Q9Xh6jSQPsvP53aVHBNlVr+irNiA3O1EgucoOz1XBIo1d38gpA4wNOv7pdi7JrhNlc/Sa/vEFwsZaNLsPn3vBFWnJDaoYZXyviGq3oIn8UbsZEAiFx4eax5HA5xa/grobb2Wk+LLDxoQJtnxzkR9k8uSS5PfeBUL5wj++BCGQ43s50HRaUARCXqtVVp8s9bVSQNlzebd5JsOXf17KKylU9X6v4QZC5RsUE8ptGhX9DsUMoFMaOob3u5PnQbnLqcfs79KLy53WRUuAMLD1SVyxL4HcJsGKm+R63T0FEDG9p06MWbnREBw9yrNmUBE8nHFTmYei717XMq7WJQV1OGSHpiX+j7xgw8xz5lNCv8mHV8hnh8AF+hfMsuzL/qTHa9mRyF7pBT7DqWSGf80rQLSml70v0qAt8BgX+nHVObRb7H8QXZf23EvCK+p0Se0Ef9SqMAz2Nik3zvFS3xRelZ5Yl+JWkddRQSCtro45NxJjteA5EyFWwxYkSPEn4kS2S/72aqwZYbbOB/dJijcRAEBx/sAYz++EvbKfs61EfSEFKvVwLBCQpP4sqsq3+4PN7Xg/qRNMpM1vMw4sv6V48/FUjYvZTvX889XzjUsZBxS2jFcJfB8Dm0VN3ZGV1XpZ+V6YoMjfv8bH/aaCkJ1unuaYaOsCtzqCAO5K7T/I6lM/Xgpq6q2G4QkaYzbpAv/h3/m13UvjNSs+lHVH/69J/GFhjPTl3kQ155KIjeIOdAUYZEuLd6ZA1rnk87K9pmt5/6Oc338ulLeXucZSRjPWlzLoBSKXIelFRUEfnMpWcvIh0/o6pronq1EJmnrwRXB6m+lOWc7VhGAFxUrZ32ebCb70dtJCaPGBP6M7inTgQUZHMOkoTq1yqcS0+L/Xuxalz8wnRlmz3lzhUPRumql/2W7qdN1+Ovbaz0WCLHwa//F9ra7fOb9GqGJjSn+iayfDZUeaKj/0QL7/78df3uOGtEVeHQa/KVuKvM980fsRN5KafPMtu32b/j7+H02wbqvww22cnWmp7/abf7f4y/zpF2dBP3Aa4Oz/fNtjkXHnLdpRp4wddhjfQuOocovdcz2T5edCPeauNL+k4f//0utNplXqIU5+hjRciheWK/XRUH8QRZxLM+Hl0/jtB2tg0aT+MVZCkoH9q1RCS69cKVlyd0jVHXHT3Zff9b1/PboALYS5bCU9IG1+vJ6eIWyYnyn+0w/xXC2srZXYnHlEIupfO784uTRGlvssK4p7pKYv+1nAu/yDzE4TOhiz1tav70DiIrKfFEIR4wwsvhwbHxsyJ6p52U7zPOelnhe8WyabHCKj20NH+I1hDx6FZKMsieXv5CUY1KZyQfJ5ojil9dOBhVMciRCn7+en1jKYDetdJh2bJS1r9NbPtqkOVBZIKTNHA7qgRwCDnn4CSqbjnuZMKuNe62xdvWM4uj7cunzf46xci3GboHRLRMWqc8WXmEaFNZXETS3KQuOYhsTjqIVlUtDMgJYTLZpQmZdgYS2HzGorKT74hqU27n3qqqRhUhoPIuVUlN5tK5g3QY8hvcb0B0pbxW5YRa/GRNjfcWe8I+bF5Wwc7fxiLYrAKhA9Dm/DfkqaBD2TpVkYT0szvHj14K/WVQzxhijrAHdQoRLStYW4haSpSGDb6r4g+R9oYx0T3+kPfz4Cqd8pGxrO5RViodEvWtIcBY8EXVRihflKzSL1TNu42Ug+8g/RAAXixmJ1KMwBYlBXHozBfmTMsakmHcVO6ACIfJ5iRScIeKwsVggk1biPW3IH5Fz9iYxnqWmNub4liPqnJ9STKELOHODgi/IFYpVGCviPzLJUs4WdwNTaw8UcG2S5z9eVme4EW5vOWP4h4XQTh5gWgxghOP7rwm31+Q7zGKBjshrbZJ4qtLaVJCb4i2G66aJ1q8j4Vbr9rVuV2Beh0w6G/Sn/FNN7K5Qw77N5lkf4vJasobGRcirz/+9IJjM7KQjgAAAAAAAAAAAAA==';
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
+  const ICON_SH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const Q = 'html:root body:is(#fxq#fxq#fxq#fxq#fxq#fxq#fxq#fxq, body)';
   const css = document.createElement('style'); css.id = 'fxPtCss';
   css.textContent = [
     '#netChip .fxOn{color:#46e07a;font-style:normal}',
     'body.fxParty #mMode [data-m="tdm"],body.fxParty #mMode [data-m="ladder"],body.fxParty #mMode [data-m="hide"],body.fxParty #mMode [data-m="elim"]{display:none!important}',
-    'html:root body.lobL #lobby #pmTabs>button.m87.fr87 .fr87n{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#2fbf63;color:#fff;font:900 13px/22px Allo,Nunito,system-ui,sans-serif;text-align:center;z-index:3;pointer-events:none}',
-    'html:root body.lobL #lobby #pmTabs>button.m87.fr87 .fr87n:empty{display:none}',
+    // «Play with friends» sits at the right end of the mode row (Deathmatch / Teams / Ladder), the same height and plate;
+    // alone it shows the friends icon, in a squad the faces; the label shortens, then goes, when the row is short
+    '#fxSq{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;padding:0 16px 0 8px;border-radius:999px;background:var(--ds-color-plate,rgba(27,16,54,.72));color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;user-select:none;-webkit-user-select:none;pointer-events:auto}',
+    '#fxSq[hidden]{display:none}#fxSq.nl{padding:0 8px}',
+    '#fxSq .ic{flex:0 0 auto;height:var(--sqd,38px);width:auto;display:block;pointer-events:none}',
+    '#fxSq .fa{flex:0 0 auto;width:var(--sqd,38px);height:var(--sqd,38px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#ffd23f;display:grid;place-items:center}',
+    '#fxSq .fa img{width:100%;height:100%;object-fit:cover;display:block}',
+    '#fxSq .fa.fr{background:#7fb8ff;margin-left:calc(var(--sqd,38px) * -.28)}',
+    '#fxSq .fa.pl{background:#2fbf63;color:#fff;margin-left:2px}#fxSq .fa.pl svg{width:62%;height:62%}',
+    '#fxSq .fa.mo{background:rgba(255,255,255,.16);font:900 calc(var(--sqd,38px) * .36)/1 Allo,Nunito,sans-serif;margin-left:calc(var(--sqd,38px) * -.28)}',
+    '#fxSq .lb{padding-left:2px;line-height:1}',
+    '#fxSq:active{transform:scale(.97)}',
+    // the sheet (popup template: title row + cross, content edge to edge, 16 px sides)
     '#fxPt{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;background:rgba(12,7,28,.62);font-family:Allo,Nunito,system-ui,sans-serif;color:#fff}',
     '#fxPt[hidden]{display:none}',
-    '#fxPt .pb{position:relative;width:min(560px,78vw);max-height:84vh;overflow:auto;box-sizing:border-box;padding:22px 22px 20px;border-radius:24px;background:rgba(27,16,54,.96);display:flex;flex-direction:column;gap:12px}',
-    '#fxPt h3{margin:0 44px 2px 0;font:400 34px/1 Bangers,Impact,sans-serif;letter-spacing:1px;text-transform:uppercase}',
-    '#fxPt .px{position:absolute;right:14px;top:14px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:900 22px/40px Allo,Nunito,sans-serif;cursor:pointer;padding:0}',
-    '#fxPt .pl{margin:0;font:800 16px/1.25 Allo,Nunito,sans-serif;color:rgba(255,255,255,.82)}',
-    '#fxPt .bt{display:block;width:100%;box-sizing:border-box;border:0;border-radius:16px;padding:12px 14px;font:400 26px/1 Bangers,Impact,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff;background:#2fbf63;cursor:pointer}',
+    '#fxPt .pb{position:relative;width:min(560px,86vw);max-height:92vh;overflow:auto;box-sizing:border-box;padding:16px 16px 18px;border-radius:24px;background:rgba(27,16,54,.97);display:flex;flex-direction:column;gap:12px}',
+    '#fxPt .hd{display:flex;align-items:center;gap:10px;min-height:40px}',
+    '#fxPt h3{flex:1 1 auto;margin:0;font:400 32px/1 Bangers,Impact,sans-serif;letter-spacing:1px;text-transform:uppercase}',
+    '#fxPt .px{flex:0 0 40px;width:40px;height:40px;aspect-ratio:1;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:900 20px/40px Allo,Nunito,sans-serif;cursor:pointer;padding:0}',
+    '#fxPt .seats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}',
+    '#fxPt .st{flex:0 0 auto;width:78px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;padding:0;background:none;color:#fff;cursor:default}',
+    '#fxPt .st i{width:64px;height:64px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#7fb8ff;display:grid;place-items:center;font-style:normal}',
+    '#fxPt .st.me i{background:#ffd23f}#fxPt .st i img{width:100%;height:100%;object-fit:cover;display:block}',
+    '#fxPt .st.add{cursor:pointer}#fxPt .st.add i{background:rgba(255,255,255,.12);color:#2fbf63}#fxPt .st.add i svg{width:46%;height:46%}',
+    '#fxPt .st b{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px/1.15 Allo,Nunito,sans-serif}',
+    '#fxPt .st small{font:700 12px/1 Allo,Nunito,sans-serif;color:rgba(255,255,255,.65)}',
+    '#fxPt .st.go{cursor:pointer}#fxPt .st.go small{color:#ffd23f}',
+    '#fxPt .bt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;border:0;border-radius:16px;padding:0 14px;height:54px;font:400 26px/1 Bangers,Impact,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff;background:#2fbf63;cursor:pointer}',
+    '#fxPt .bt svg{width:24px;height:24px;flex:0 0 24px}',
     '#fxPt .bt.y{background:#ffd23f;color:#1b1036}#fxPt .bt.r{background:#e8484f}#fxPt .bt.g{background:rgba(255,255,255,.14)}#fxPt .bt:disabled{opacity:.5;cursor:default}',
+    '#fxPt .cd{display:flex;align-items:center;gap:10px;min-height:44px}',
+    '#fxPt .cd small{flex:0 0 auto;font:800 14px/1 Allo,Nunito,sans-serif;color:rgba(255,255,255,.65);text-transform:uppercase}',
+    '#fxPt .cd b{flex:1 1 auto;min-width:0;font:400 36px/1 Bangers,Impact,sans-serif;letter-spacing:4px;color:#ffd23f;text-align:center;user-select:all;-webkit-user-select:all;white-space:nowrap}',
+    '#fxPt .cd .bt{flex:0 0 auto;width:auto;height:44px;font-size:20px;padding:0 16px}',
     '#fxPt .row{display:flex;gap:10px;align-items:stretch}#fxPt .row>*{flex:1 1 0;min-width:0}',
-    '#fxPt input{width:100%;box-sizing:border-box;border:0;outline:0;border-radius:16px;padding:10px 14px;background:rgba(255,255,255,.12);color:#fff;font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center}',
-    '#fxPt input::placeholder{color:rgba(255,255,255,.4);letter-spacing:1px}',
-    '#fxPt .or{text-align:center;font:800 14px/1 Allo,Nunito,sans-serif;color:rgba(255,255,255,.55);text-transform:uppercase;margin:4px 0}',
+    '#fxPt input{width:100%;height:54px;box-sizing:border-box;border:0;outline:0;border-radius:16px;padding:0 14px;background:rgba(255,255,255,.12);color:#fff;font:400 28px/1 Bangers,Impact,sans-serif;letter-spacing:3px;text-transform:uppercase;text-align:center}',
+    '#fxPt input::placeholder{color:rgba(255,255,255,.42);letter-spacing:1px;font-size:22px}',
     '#fxPt .er{margin:0;color:#ff8a8a;font:800 15px/1.2 Allo,Nunito,sans-serif;text-align:center}',
-    '#fxPt .cd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.08)}',
-    '#fxPt .cd b{flex:1 1 auto;min-width:0;font:400 40px/1 Bangers,Impact,sans-serif;letter-spacing:5px;color:#ffd23f;text-align:center;user-select:all;-webkit-user-select:all}',
-    '#fxPt .cd .bt{flex:0 0 auto;width:auto;font-size:20px;padding:10px 14px}',
-    '#fxPt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
-    '#fxPt li{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:14px;background:rgba(255,255,255,.08);font:800 17px/1.2 Allo,Nunito,sans-serif}',
-    '#fxPt li i{width:12px;height:12px;border-radius:50%;background:#46e07a;flex:0 0 12px}#fxPt li span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '#fxPt li small{flex:0 0 auto;font:700 14px/1 Allo,Nunito,sans-serif;color:rgba(255,255,255,.65)}',
-    '#fxPt li .bt{width:auto;flex:0 0 auto;font-size:18px;padding:7px 12px;border-radius:12px}',
-    '#fxPtT{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:100002;max-width:86vw;box-sizing:border-box;padding:9px 16px;border-radius:999px;background:rgba(27,16,54,.9);color:#fff;font:800 16px/1.2 Allo,Nunito,system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .25s}',
-    '#fxPtT[hidden]{display:none}',
-    '@media (max-height:500px){#fxPt .pb{width:min(520px,72vw);padding:14px 16px;gap:8px;max-height:92vh}#fxPt h3{font-size:26px}#fxPt .bt{font-size:21px;padding:9px 12px}#fxPt .cd b{font-size:30px}#fxPt input{font-size:24px;padding:8px 12px}#fxPt li{font-size:15px;padding:6px 8px 6px 10px}}'
+    '#fxPt .lv{align-self:center;border:0;background:none;color:rgba(255,255,255,.7);font:800 15px/1 Allo,Nunito,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 10px}',
+    '#fxPtT{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:100002;max-width:86vw;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;background:rgba(27,16,54,.92);color:#fff;font:800 17px/1.2 Allo,Nunito,system-ui,sans-serif;pointer-events:none;transition:opacity .25s}',
+    '#fxPtT img{width:34px;height:34px;aspect-ratio:1;border-radius:50%;flex:0 0 34px;background:#7fb8ff;object-fit:cover}',
+    '#fxPtT.ni{padding:9px 18px}#fxPtT[hidden]{display:none}',
+    // «Play with friends» in the pause: one of its full-width pills, yellow (the game's play colour), the friends icon at the left
+    '#pV>button.fxPtB{background:var(--ds-color-yellow,#ffd23f)!important;color:var(--ds-color-ink,#1b1036)!important;display:flex;align-items:center;justify-content:center;gap:10px}',
+    '#pV>button.fxPtB img{width:1.5em;height:1.5em;flex:0 0 auto;object-fit:contain;display:block}',
+    // short screens: one more full row would thin every button, so there it is a round button in the card's top right corner
+    // (the pause layout rules outrank by repeated ids; Q goes one higher)
+    '@media (max-height:500px){' + Q + ' #pauseL #pV.vmain>button.fxPtB{position:absolute!important;top:8px!important;right:8px!important;width:52px!important;height:52px!important;min-height:0!important;padding:0!important;border-radius:50%!important;z-index:2}' +
+      '#pV>button.fxPtB span{display:none}#pV>button.fxPtB img{width:34px;height:34px}}',
+    '@media (max-height:500px){#fxPt .pb{width:min(600px,80vw);padding:12px 14px 12px;gap:8px}#fxPt h3{font-size:26px}#fxPt .hd{min-height:34px}#fxPt .px{width:34px;height:34px;flex-basis:34px;line-height:34px}' +
+      '#fxPt .st{width:64px;gap:3px}#fxPt .st i{width:50px;height:50px}#fxPt .st b{font-size:13px;max-width:64px}' +
+      '#fxPt .bt{height:44px;font-size:22px}#fxPt input{height:44px;font-size:24px}#fxPt .cd{min-height:38px}#fxPt .cd b{font-size:30px}#fxPt .cd .bt{height:38px;font-size:18px}' +
+      '#fxPt .two{display:flex;gap:10px}#fxPt .two>*{flex:1 1 0;min-width:0}}'
   ].join('\n');
   const pop = document.createElement('div'); pop.id = 'fxPt'; pop.hidden = true; pop.setAttribute('translate', 'no'); pop.className = 'notranslate';
   const toastEl = document.createElement('div'); toastEl.id = 'fxPtT'; toastEl.hidden = true; toastEl.setAttribute('translate', 'no'); toastEl.className = 'notranslate';
+  const sq = document.createElement('div'); sq.id = 'fxSq'; sq.hidden = true; sq.tabIndex = 0; sq.setAttribute('translate', 'no'); sq.className = 'notranslate'; sq.setAttribute('aria-label', 'Play with friends');
   if (PT_OK) {
     document.head.appendChild(css); document.body.appendChild(pop); document.body.appendChild(toastEl);
-    if (typeof __mine !== 'undefined') __mine.push(css, pop, toastEl);
+    const mm0 = document.getElementById('mMode'); if (mm0 && mm0.parentNode) mm0.parentNode.appendChild(sq);
+    if (typeof __mine !== 'undefined') __mine.push(css, pop, toastEl, sq);
   }
   let toastT = 0;
-  function ptToast(t) { if (!PT_OK) return; toastEl.textContent = t; toastEl.hidden = false; toastEl.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.style.opacity = 0; toastT = setTimeout(() => { toastEl.hidden = true; }, 260); }, 3200); }
-  function ptOpen() { if (!PT_OK) return; pop.hidden = false; ptDraw(); try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
+  function ptToast(t, av) {
+    if (!PT_OK) return;
+    toastEl.innerHTML = (av ? '<img alt="" src="' + esc(av) + '">' : '') + '<span>' + esc(t) + '</span>'; toastEl.classList.toggle('ni', !av);
+    toastEl.hidden = false; toastEl.style.opacity = 1; clearTimeout(toastT);
+    toastT = setTimeout(() => { toastEl.style.opacity = 0; toastT = setTimeout(() => { toastEl.hidden = true; }, 260); }, 3400);
+  }
+  // opening the sheet is all it takes: the room you play in becomes your squad, or a new one is made
+  function ptOpen(from) {
+    if (!PT_OK) return;
+    pop.hidden = false;
+    if (from !== 'error') {
+      ptTel('open', { from: from || 'pill' });
+      if (!PT.on) {
+        if (T && T.ready && !T.id) {               // the room for this match is still being found: wait for it
+          PT.busy = true;
+          T.ready.then(() => { PT.busy = false; if (!PT.on && !ptAdopt('sheet')) ptStart(''); ptDraw(); }, () => { PT.busy = false; if (!PT.on) ptStart(''); });
+        } else if (!ptAdopt('sheet')) ptStart('');
+      }
+    }
+    ptDraw();
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+  }
   function ptClose() { pop.hidden = true; }
+  const face = (a, cls, inner) => '<i class="' + (cls || '') + '">' + (a ? '<img alt="" src="' + esc(a) + '">' : (inner || '')) + '</i>';
   let lastPop = '';
   function ptDraw() {
     if (!PT_OK) return;
-    drawRow();
+    drawPill();
     if (pop.hidden) return;
-    let h = '<div class="pb" role="dialog" aria-label="Play with friends"><h3>Play with friends</h3><button type="button" class="px" data-a="x" aria-label="Close">✕</button>';
-    if (!PT.on || (PT.busy && !PT.code)) {
-      h += '<button type="button" class="bt" data-a="new"' + (PT.busy ? ' disabled' : '') + '>' + (PT.busy ? 'Connecting…' : 'Create room') + '</button>' +
-        '<div class="or">or join a friend</div>' +
-        '<div class="row"><input data-a="code" maxlength="8" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" class="bt y" data-a="join"' + (PT.busy ? ' disabled' : '') + '>Join</button></div>' +
-        (PT.err ? '<p class="er">' + esc(PT.err) + '</p>' : '');
-    } else if (PT.busy) {
-      h += '<p class="pl">Connecting to room ' + esc(PT.code) + '…</p><button type="button" class="bt r" data-a="leave">Cancel</button>';
-    } else {
-      h += '<div class="cd"><b>' + esc(PT.code) + '</b><button type="button" class="bt g" data-a="copy">Copy</button>' +
-        (M.isInviteSupported ? '<button type="button" class="bt y" data-a="inv">Invite</button>' : '') + '</div>';
-      h += '<ul><li><i></i><span>You</span><small>' + (playing ? mapName(MAP_SEL) : 'in the menu') + '</small></li>';
-      for (const q of PT.peers.values()) {
-        const there = q.pl && q.m, other = there && (q.m !== MAP_SEL || !playing);
-        h += '<li><i></i><span>' + esc(q.n) + '</span><small>' + (there ? 'plays ' + esc(mapName(q.m)) : 'in the menu') + '</small>' +
-          (other ? '<button type="button" class="bt" data-a="to" data-m="' + esc(q.m) + '" data-n="' + esc(q.n) + '">Join</button>' : '') + '</li>';
-      }
-      h += '</ul><p class="pl">' + (PT.peers.size ? 'Pick an arena: your friends come with you.' : 'Send the code to a friend.') + '</p>' +
-        '<div class="row"><button type="button" class="bt" data-a="pick">Pick arena</button><button type="button" class="bt r" data-a="leave">Leave room</button></div>';
+    const ready = PT.on && PT.code && !PT.busy && T && T.id, friends = [...PT.peers.entries()];
+    let h = '<div class="pb" role="dialog" aria-label="Play with friends"><div class="hd"><h3>Play with friends</h3><button type="button" class="px" data-a="x" aria-label="Close">✕</button></div>';
+    // seats: you, the friends here, then empty seats to invite into (four places on the row at least)
+    h += '<div class="seats"><div class="st me">' + face(myFace()) + '<b>You</b></div>';
+    for (const [id, q] of friends) {
+      const other = q.pl && q.m && q.m !== MAP_SEL;
+      h += other ? '<button type="button" class="st go" data-a="to" data-m="' + esc(q.m) + '" data-n="' + esc(q.n) + '">' + face(q.av) + '<b>' + esc(q.n) + '</b><small>' + esc(mapName(q.m)) + ' ›</small></button>'
+                 : '<div class="st">' + face(q.av) + '<b>' + esc(q.n) + '</b></div>';
     }
+    for (let i = friends.length + 1; i < Math.max(4, friends.length + 2) && i < 8; i++) h += '<button type="button" class="st add" data-a="inv"' + (ready ? '' : ' disabled') + '>' + face('', '', PLUS) + '<b>Invite</b></button>';
+    h += '</div>';
+    h += '<button type="button" class="bt" data-a="inv"' + (ready ? '' : ' disabled') + '>' + ICON_SH + (ready ? 'Invite friends' : 'Getting ready…') + '</button>';
+    const codeRow = '<div class="cd"><small>Code</small><b>' + (ready ? esc(fmtCode(PT.code)) : '…') + '</b><button type="button" class="bt g" data-a="copy"' + (ready ? '' : ' disabled') + '>Copy</button></div>';
+    const joinRow = '<div class="row"><input data-a="code" maxlength="12" placeholder="Friend’s code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" class="bt y" data-a="join">Join</button></div>';
+    if (friends.length) h += codeRow + '<button type="button" class="lv" data-a="leave">Leave squad</button>';
+    else h += '<div class="two">' + codeRow + joinRow + '</div>';
+    if (PT.err) h += '<p class="er">' + esc(PT.err) + '</p>';
     h += '</div>';
     if (h === lastPop) return;                    // the same picture: keep the buttons under the finger
     lastPop = h;
@@ -818,51 +954,131 @@
     pop.innerHTML = h;
     const inp = pop.querySelector('input'); if (inp) { inp.value = val; if (foc) inp.focus(); }
   }
-  function drawRow() {
-    const tabs = document.getElementById('pmTabs'); if (!tabs) return;
-    let b = tabs.querySelector(':scope > button.fr87');
-    const bat = tabs.querySelector(':scope > button[data-t="match"]'); if (!bat) return;
-    if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.className = 'm87 fr87'; b.dataset.a = 'friends'; b.setAttribute('aria-label', 'Friends');
-      b.innerHTML = '<img class="ic29" alt="" src="' + ICON_FR + '"><span class="m87t">Friends</span><i class="fr87n"></i>';
-      (typeof __on === 'function' ? __on : (t, y, f) => t.addEventListener(y, f))(b, 'click', e => { e.stopPropagation(); try { sfx('ui_tab', 0.7); } catch (er) {} ptOpen(); });
-      if (typeof __mine !== 'undefined') __mine.push(b);
+  // the pill takes the right end of the mode row: the row's plate (#mMode, placed by the lobby layout) is narrowed by the pill's
+  // width, the mode tabs keep the room their words need; the label is «Play with friends», «Friends», then none
+  let pillKey = '', pillMo = null, pillMx = '';
+  function drawPill() {
+    if (!PT_OK) return;
+    const mm = document.getElementById('mMode');
+    if (!mm || !mm.parentNode) { sq.hidden = true; return; }
+    if (sq.parentNode !== mm.parentNode) mm.parentNode.appendChild(sq);
+    if (!pillMo && typeof MutationObserver === 'function') {
+      // the lobby layout writes the row's size into its style: follow it at once, not on the next tick
+      pillMo = new MutationObserver(() => { try { drawPill(); } catch (e) {} });
+      pillMo.observe(mm, { attributes: true, attributeFilter: ['style', 'class'] });
+      if (typeof __LS !== 'undefined') __LS.push([{ removeEventListener() { try { pillMo.disconnect(); mm.style.removeProperty('max-width'); } catch (e) {} } }]);
     }
-    if (b.previousElementSibling !== bat || b.parentNode !== tabs) tabs.insertBefore(b, bat.nextElementSibling);
-    const n = PT.on && PT.code && T && PT.peers.size ? String(PT.peers.size) : '', c = b.querySelector('.fr87n');   // friends in the room right now
-    if (c.textContent !== n) c.textContent = n;
+    const shown = !!(mm.offsetParent && mm.getClientRects().length) && !document.getElementById('lobby').hidden;
+    const setMx = v => { if (v === pillMx) return; pillMx = v; if (v) mm.style.setProperty('max-width', v, 'important'); else mm.style.removeProperty('max-width'); };
+    if (!shown) { sq.hidden = true; return; }
+    const seg = mm.querySelector('.mdSeg'), tabs = seg ? [...seg.children].filter(b => getComputedStyle(b).display !== 'none') : [];
+    const W = parseFloat(mm.style.getPropertyValue('width')) || mm.offsetWidth, H = mm.offsetHeight;
+    // the tabs' words: their font is the row's font for the pill too
+    const t0 = tabs[0], tf = t0 ? getComputedStyle(t0) : null, k = (mm.getBoundingClientRect().width / (mm.offsetWidth || 1)) || 1;
+    let need = 0;
+    for (const b of tabs) {   // only the words: a tab also holds decor stretched to its size
+      let w = 0; for (const n of b.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { const r = document.createRange(); r.selectNodeContents(n); w += r.getBoundingClientRect().width / k; }
+      need += w + 30;
+    }
+    if (seg) need += mm.offsetWidth - seg.offsetWidth + 6;
+    const friends = [...PT.peers.values()];
+    const key = [friends.map(q => q.n + (q.av ? 1 : 0)).join(','), myFace().length, PT.on ? 1 : 0].join('|');
+    if (key !== pillKey) {
+      pillKey = key;
+      let h = '';
+      if (friends.length) {
+        h += '<span class="fa">' + (myFace() ? '<img alt="" src="' + esc(myFace()) + '">' : '') + '</span>';
+        friends.slice(0, 3).forEach(q => { h += '<span class="fa fr">' + (q.av ? '<img alt="" src="' + esc(q.av) + '">' : '') + '</span>'; });
+        if (friends.length > 3) h += '<span class="fa mo">+' + (friends.length - 3) + '</span>';
+        h += '<span class="fa pl">' + PLUS + '</span>';
+      } else h += '<img class="ic" alt="" src="' + ICON_FR + '">';
+      h += '<span class="lb"></span>';
+      sq.innerHTML = h;
+    }
+    const lb = sq.querySelector('.lb');
+    if (tf) { lb.style.font = tf.fontStyle + ' ' + tf.fontWeight + ' ' + tf.fontSize + ' ' + tf.fontFamily; lb.style.letterSpacing = tf.letterSpacing; lb.style.textTransform = tf.textTransform; }
+    sq.style.background = getComputedStyle(mm).backgroundColor || '';
+    sq.style.setProperty('--sqd', Math.round(H * (friends.length ? 0.7 : 0.86)) + 'px');
+    sq.style.height = H + 'px'; sq.style.top = mm.offsetTop + 'px'; sq.style.width = '';
+    sq.hidden = false;
+    const gap = Math.round(Math.max(6, H * 0.16)), words = friends.length ? ['Squad', ''] : ['Play with friends', 'Friends', ''];
+    let pw = 0;
+    for (const w of words) {
+      lb.textContent = w; lb.hidden = !w; sq.classList.toggle('nl', !w);
+      pw = sq.offsetWidth;
+      if (W - pw - gap >= need || !w) break;
+    }
+    setMx(Math.round(W - pw - gap) + 'px');
+    sq.style.left = Math.round(mm.offsetLeft + W - pw) + 'px';
+  }
+  // «Play with friends» in the pause view of a match (the match goes on meanwhile)
+  if (PT_OK && typeof setPView === 'function') {
+    const _sp = setPView;
+    setPView = function (v) {
+      const r = _sp.apply(this, arguments);
+      try {
+        if (v === 'main' && !inTraining()) {
+          const pv = document.getElementById('pV'), go = pv && pv.querySelector(':scope > button.pri');
+          if (go && !pv.querySelector('.fxPtB')) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'pln fxPtB'; b.dataset.fx = 'pt';
+            b.setAttribute('aria-label', 'Play with friends'); b.title = 'Play with friends';
+            b.innerHTML = '<img alt="" src="' + ICON_FR + '"><span>Play with friends</span>';
+            go.after(b);
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+    __on(document.getElementById('pV'), 'click', e => { const b = e.target.closest && e.target.closest('[data-fx="pt"]'); if (!b) return; e.stopPropagation(); try { sfx('ui_tap', 0.7); } catch (er) {} ptOpen('pause'); }, true);
+  }
+  function copyText(t, msg) {
+    const done = () => ptToast(msg), fail = () => ptToast('Your code: ' + fmtCode(PT.code));
+    try {
+      if (B && B.clipboard && B.clipboard.isSupported) { Promise.resolve(B.clipboard.write(t)).then(done, fail); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fail); return; }
+    } catch (e) {}
+    fail();
+  }
+  function ptInvite() {
+    if (!PT.on || !PT.code) return;
+    ptTel('invite');
+    const text = 'Play FASTRIX with me! My squad code: ' + fmtCode(PT.code);
+    if (M.isInviteSupported) {
+      // the platform shares a link to this room; a portal that gives the link back gets it copied too
+      Promise.resolve().then(() => M.inviteToRoom({ text })).then(r => { if (typeof r === 'string' && /^https?:\/\//.test(r)) copyText(r, 'Link copied! Send it to a friend'); }, () => copyText(PT.code, 'Code copied! Send it to a friend'));
+    } else copyText(PT.code, 'Code copied! Send it to a friend');
   }
   if (PT_OK) {
+    __on(sq, 'click', e => { e.stopPropagation(); try { sfx('ui_tab', 0.7); } catch (er) {} ptOpen('pill'); });
+    __on(sq, 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); sq.click(); } });
     const onAct = e => {
       const a = e.target.closest && e.target.closest('[data-a]'); if (!a || !pop.contains(a)) { if (e.target === pop) ptClose(); return; }
       e.stopPropagation();
-      const k = a.dataset.a; if (k === 'code') return;
+      const k = a.dataset.a; if (k === 'code' || a.disabled) return;
       try { sfx('ui_tap', 0.7); } catch (er) {}
       if (k === 'x') ptClose();
-      else if (k === 'new') ptStart('');
+      else if (k === 'inv') ptInvite();
+      else if (k === 'copy') { ptTel('copy'); copyText(PT.code, 'Code copied! Send it to a friend'); }
       else if (k === 'join') {
         const v = (pop.querySelector('input').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (v.length !== 8) { PT.err = 'The code has 8 letters and digits'; ptDraw(); return; }
-        ptStart(v);
-      } else if (k === 'leave') ptLeave();
-      else if (k === 'pick') { ptClose(); try { const t = document.querySelector('#pmTabs button[data-t="match"]'); if (t) t.click(); } catch (er) {} }
-      else if (k === 'copy') {
-        const done = () => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); };
-        try { if (B.clipboard && B.clipboard.isSupported) B.clipboard.write(PT.code).then(done, done); else if (navigator.clipboard) navigator.clipboard.writeText(PT.code).then(done, done); } catch (er) {}
-        ptTel('copy');
-      } else if (k === 'inv') { try { M.inviteToRoom({ text: 'Join my FASTRIX room! Code ' + PT.code }); } catch (er) {} ptTel('invite'); }
-      else if (k === 'to') { ptClose(); const m = a.dataset.m; if (m === MAP_SEL && playing) return; if (playing) { PT.pend = { m, t: Date.now() }; ptToast('Next match: ' + mapName(m)); } else ptFollow(m, a.dataset.n || 'Friend'); }
+        if (v.length < 6) { PT.err = 'Type the code your friend sees'; ptDraw(); return; }
+        if (v === String(PT.code).toUpperCase()) { PT.err = 'This is your own code'; ptDraw(); return; }
+        ptStart(v, false, 'code');
+      } else if (k === 'leave') { ptLeave(); ptClose(); }
+      else if (k === 'to') { ptClose(); ptFollow(a.dataset.m, a.dataset.n || 'Friend', true); }
     };
     __on(pop, 'click', onAct);
     // the game's keys stay out of the code field; Enter joins, Esc closes
     const keys = e => { if (pop.hidden) return; if (e.key === 'Escape') { ptClose(); e.preventDefault(); } else if (e.key === 'Enter' && e.target.matches && e.target.matches('#fxPt input')) { const j = pop.querySelector('[data-a="join"]'); if (j) j.click(); } e.stopPropagation(); };
     __on(pop, 'keydown', keys); __on(pop, 'keyup', e => e.stopPropagation()); __on(pop, 'keypress', e => e.stopPropagation());
-    __on(pop, 'input', e => { const i = e.target; if (i.tagName === 'INPUT') { const v = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (v !== i.value) i.value = v; } });
-    setInterval(() => { drawRow(); if (!pop.hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) ptDraw(); if (playing && !pop.hidden) ptClose(); }, 1000);
-    // an invite link (?multiplayer_room=…) goes straight into that room; a friends' room kept by this tab carries on
+    __on(pop, 'input', e => { const i = e.target; if (i.tagName === 'INPUT') { PT.err = ''; const v = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); if (v !== i.value) i.value = v; } });
+    __on(window, 'resize', () => { pillKey = ''; drawPill(); });
+    setInterval(() => { drawPill(); if (!pop.hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) ptDraw(); }, 1000);
+    // a squad of this tab carries on after an arena switch or a reload; an invite link goes straight into that squad
     if (PT.on && PT.code) ptStart(PT.code, true);
-    else if (M.launchRoomId) ptStart(String(M.launchRoomId).toUpperCase());
-    drawRow();
+    else if (M.launchRoomId) ptStart(String(M.launchRoomId).toUpperCase(), false, 'link');
+    window.__fxParty.open = ptOpen; window.__fxParty.join = (c, via) => { if (c) ptStart(String(c).toUpperCase(), false, via || 'link'); };
+    drawPill();
   }
   if (!AUTO) { openRoom(); if (T) enable(); }
   drawChip();
