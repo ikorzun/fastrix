@@ -148,7 +148,7 @@
       try { s = new WebSocket(wsBase() + '/room/' + String(room).toLowerCase() + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
       catch (e) { no(e); return; }
       ws = s;
-      var t = setTimeout(function () { if (!done) { done = true; try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 15000);   // a phone busy loading the arena answers late
+      var t = setTimeout(function () { if (!done) { done = true; log('connect ' + room + ' timeout'); try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 15000);   // a phone busy loading the arena answers late
       emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connecting');
       s.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -162,10 +162,10 @@
         else if (m.t === 'pj') { mp.players.push({ id: m.id, name: m.name }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_JOINED, { id: m.id, name: m.name }); cgRoom(); }
         else if (m.t === 'pl') { mp.players = mp.players.filter(function (p) { return p.id !== m.id; }); emit(EVENT_NAME.MULTIPLAYER_PLAYER_LEFT, { id: m.id }); cgRoom(); }
         else if (m.t === 'host') mp.isHost = m.id === mp.playerId;
-        else if (m.t === 'err' && !done) { done = true; clearTimeout(t); no(new Error(m.code || 'error')); }
+        else if (m.t === 'err' && !done) { done = true; clearTimeout(t); log('connect ' + room + ' ' + (m.code || 'error')); no(new Error(m.code || 'error')); }
       };
       s.onclose = function () {
-        if (!done) { done = true; clearTimeout(t); no(new Error('closed')); }
+        if (!done) { done = true; clearTimeout(t); log('connect ' + room + ' closed' + (s !== ws ? ' (another room call)' : '')); no(new Error('closed')); }
         if (s !== ws) return;
         ws = null;
         if (mp.roomId) { mp.roomId = null; mp.playerId = null; mp.isHost = false; mp.players = []; cgLeft(); emit(EVENT_NAME.MULTIPLAYER_ROOM_LEFT, null); }
