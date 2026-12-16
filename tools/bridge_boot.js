@@ -93,18 +93,28 @@
     api.mark = function (k) { if (marks[k] == null) { marks[k] = Math.round(performance.now() - t0); lastMark = k; } };
 
     // errors: one event per error up to 12 a session, counts per window in performance_sample
-    function err(kind) {
+    // msg (first 120 chars) + at (file:line:col, file name only) for the first 5 distinct errors a session (review 16.12)
+    var errSeen = {}, errDet = 0;
+    function short(u) { u = String(u || '').split('#')[0].split('?')[0]; return u.slice(u.lastIndexOf('/') + 1).slice(0, 40); }
+    function err(kind, m, at) {
       win[kind] = (win[kind] || 0) + 1;
       if (errN >= ERR_CAP) return; errN++;
-      send('error_occurred', { kind: kind, phase: phase(), device: dev(), game_version: VER });
+      var d = { kind: kind, phase: phase(), device: dev(), game_version: VER };
+      if (m || at) { var key = kind + '|' + m + '|' + at;
+        if (!errSeen[key] && errDet < 5) { errSeen[key] = 1; errDet++;
+          if (m) d.msg = String(m).replace(/https?:\/\/\S+/g, function (u) { return short(u); }).replace(/\s+/g, ' ').slice(0, 120);
+          if (at) d.at = String(at).slice(0, 60); } }
+      send('error_occurred', d);
     }
+    function why(r) { try { return r && (r.message || r.name) ? String(r.name || 'Error') + ': ' + String(r.message || '') : String(r); } catch (e) { return ''; } }
     addEventListener('error', function (e) {
       var t = e && e.target; if (t && t !== window && t.nodeType === 1) {   // a failed file; an <img> with an empty src (the page's own URL) is not one
         var u = String(t.currentSrc || t.src || t.href || ''), pg = location.href.split('#')[0];
         if (u && u.split('#')[0] !== pg && u.indexOf('data:') !== 0 && /^(IMG|SCRIPT|LINK|AUDIO|VIDEO|SOURCE)$/.test(t.tagName)) err('asset'); return; }
-      err('js');
+      var at = ''; try { if (e && e.filename) at = short(e.filename) + ':' + (e.lineno | 0) + ':' + (e.colno | 0); } catch (x) {}
+      err('js', e && (e.message || why(e.error)), at);
     }, true);
-    addEventListener('unhandledrejection', function () { err('rej'); });
+    addEventListener('unhandledrejection', function (e) { err('rej', e && why(e.reason), ''); });
     // An arena switch retires the old instance and frees its GPU on purpose (__fxKill: forceContextLoss),
     // which fires webglcontextlost too; those are not errors. Only a loss we did not cause is counted.
     var killAt = 0, killFn = null;
@@ -261,10 +271,22 @@
     }, true);
   });
 
+  // Loading progress for the platform (Bridge required startup order: initialize, then load the game while
+  // reporting bridge.setGameLoadingProgress(0..100), then game_ready). Monotonic, whole numbers:
+  // 5 Bridge ready, 10 save read, 10-60 game scripts, 60-99 the game's own loading screen, 100 at game_ready.
+  var progN = -1;
+  function prog(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    if (v <= progN) return; progN = v;
+    try { var B = window.bridge; if (B && typeof B.setGameLoadingProgress === 'function') B.setGameLoadingProgress(v); } catch (e) {}
+  }
+  window.__fxProg = function () { return progN; };
+
   function runGame() {
     var parked = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-fastrix"]'));
     var i = 0;
     (function next() {
+      prog(10 + 50 * (parked.length ? i / parked.length : 1));
       if (i >= parked.length) return started();
       var old = parked[i++], s = document.createElement('script');
       if (old.dataset.src) { s.src = old.dataset.src; s.onload = next; s.onerror = next; old.parentNode.replaceChild(s, old); }
@@ -317,8 +339,16 @@
     // game_ready once the menu is usable: two frames after the loading screen (window.__fxL, v22+) is gone,
     // or after 12 s at most, so Playgama's load time matches when a player can really press «Играть».
     var t0 = Date.now(), sent = false;
+    try {
+      var L = window.__fxL;
+      if (L && typeof L.set === 'function' && !L.__fxProg) {
+        var ls = L.set; L.set = function (v) { try { if (typeof v === 'number') prog(60 + 39 * Math.min(1, v)); } catch (e) {} return ls.apply(this, arguments); };
+        L.__fxProg = 1;
+      }
+    } catch (e) {}
     var ready = function () {
       if (sent) return; sent = true;
+      prog(100);
       try { B.platform.sendMessage('game_ready'); window.__fxReady = true; } catch (e) { console.warn('[fastrix] game_ready failed', e); }
       try { T.loaded(); } catch (e) {}
     };
@@ -379,13 +409,13 @@
         try { var dt = B.device.type; if (dt) window.__fxTouch = (dt === 'mobile' || dt === 'tablet'); } catch (e) {}
         audioOn = B.platform.isAudioEnabled !== false;
         setupRewarded(B);
-        T.mark('bridge_init');
+        T.mark('bridge_init'); prog(5);
         return B.storage.get([SAVE_KEY]);
       })
       .then(function (v) {
         var raw = Array.isArray(v) ? v[0] : v;
         if (raw) { try { var o = typeof raw === 'string' ? JSON.parse(raw) : raw; if (o && typeof o === 'object') store._d = o; } catch (e) {} }
-        T.mark('save_loaded'); try { T.init(); } catch (e) {}
+        T.mark('save_loaded'); prog(10); try { T.init(); } catch (e) {}
       })
       .catch(function (e) { console.warn('[fastrix] bridge init/storage failed', e); })
       .then(function () { try { T.init(); } catch (e) {} afterBridgeLoader(function () {}); runGame(); });
