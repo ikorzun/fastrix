@@ -65,7 +65,7 @@
   // Events go through bridge.analytics.send with fixed names and bounded values, no texts, URLs or ids.
   // Bridge already sends sessions, game_ready, gameplay_30s/60s, ads and rooms; we do not repeat those.
   var T = window.__fxT = (function () {
-    var t0 = performance.now(), VER = 'v198+5a3c851', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
+    var t0 = performance.now(), VER = 'v199+5a3c851', marks = {}, lastMark = 'boot', errN = 0, ERR_CAP = 12;
     var win = { js: 0, rej: 0, gl: 0, asset: 0 }, tel = null, telReady = false;
     // __dth: 1 keeps the game's own match_abandoned wrapper (core patch127p) off. It wrapped send and matchStart of this
     // page-wide object from inside the first arena, and that closure kept the whole first arena in memory after every
@@ -251,7 +251,7 @@
     // clear the sources the host left on in Bridge as well, or the next change there would freeze the game again
     [pAgg, aAgg].forEach(function (agg) { if (agg) ['interstitial', 'rewarded', 'platform'].forEach(function (k) { try { agg.setState(k, false); } catch (e) {} }); });
     paused = false; window.__fxPaused = false; if (muteFromAd) audioOn = true; applyAudio();
-    try { T.send('ad_resume_forced', { reason: why, game_version: 'v198+5a3c851' }); } catch (e) {}
+    try { T.send('ad_resume_forced', { reason: why, game_version: 'v199+5a3c851' }); } catch (e) {}
   }
   function adEnded() {
     adEndAt = Date.now(); adOpenAt = 0; adFinishFn = null;
@@ -275,7 +275,7 @@
     try { window.focus(); } catch (e) {}
     try { var c = document.querySelector('canvas'); if (c && document.activeElement && document.activeElement !== document.body && document.activeElement !== c) document.activeElement.blur(); } catch (e) {}
     var now = false; try { now = document.hasFocus(); } catch (e) {}
-    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v198+5a3c851' }); } catch (e) {} }
+    if (focN < 8) { focN++; try { T.send('focus_fix', { reason: why, ok: now ? 1 : 0, game_version: 'v199+5a3c851' }); } catch (e) {} }
   }
   window.__fxGrabFocus = grabFocus;
   ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!window.__fxAdOpen) grabFocus('press'); }, true); });
@@ -417,7 +417,7 @@
   function boot() {
     var B = window.bridge;
     if (!B) { openGate(); return runGame(); } // SDK failed to load: still let the game run
-    try { B.gameVersion = 'v198+5a3c851'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
+    try { B.gameVersion = 'v199+5a3c851'; } catch (e) {} // Bridge error reports (get_game_errors) carry our version
     B.initialize()
       .then(function () {
         window.__fxLang = B.platform.language || 'en';
@@ -38179,6 +38179,148 @@ function bhReset() { BH.stk = 0; for (const b of bots) b.bhStk = 0; bhHeads(); }
     try { const C = window.FX_CARD, own = prog.cardOwn && prog.cardOwn.t; if (C && C.titles && C.titles.t_ladder && !(Array.isArray(own) && own.indexOf('t_ladder') >= 0)) delete C.titles.t_ladder; } catch (e) {}
   } catch (e) { console.error(e); }
 })();
+
+/*FX_CADENCE*/
+var CD_CFG = { tick: 10, coins: 15, fast: 9, rush: 12, cap: 200, batAt: 40, batNear: [7, 13], lgAfter: 2, retLobby: 0 /*FX_P199R*/ };
+(function () {
+  const EN = !!(window.__i18n && window.__i18n.lang === 'en');
+  const T = EN ? { spd: 'SPEED!', bat: 'BAT NEARBY!', lg: 'LEGENDARY', lgSub: 'for 3 fights' }
+    : { spd: 'СКОРОСТЬ!', bat: 'БИТА РЯДОМ!', lg: 'ЛЕГЕНДАРКА', lgSub: 'на 3 боя' };
+  const C = { acc: 0, paid: 0, first: false, batDone: false, live: false };
+  const tel = (action, item, c) => { try { const X = window.__fxT; if (X && X.send) X.send('meta_action', { action, item: String(item == null ? '' : item), coins_delta: c | 0, gems_delta: 0 }); } catch (e) {} };
+  const net = () => { try { return document.body.classList.contains('fxNetOn') || !!(window.__net && window.__net.on); } catch (e) { return false; } };
+  const tr = () => !!(window.__fxTr && window.__fxTr.on);
+  const old = () => !!(prog.nb && prog.nb.old);
+  const hasLK = typeof LK !== 'undefined' && typeof lkOn === 'function' && typeof batDrop === 'function';
+  const firstOn = () => C.first && !!window.__fxFirstMatch && !net() && !tr();
+
+  const sc0 = startCd; startCd = function () { const fresh = matchOver <= 0 && matchT >= MATCH_TIME - 0.001; const r = sc0.apply(this, arguments);
+    try { if (fresh && !tr()) {
+      C.acc = 0; C.paid = 0; C.live = true; C.batDone = false;
+      C.first = !!window.__fxFirstMatch && !old() && !net() && hasLK;
+      rentHand();
+    } } catch (e) { console.error('[cadence]', e); }
+    return r; };
+  const em0 = endMatch; endMatch = function () { const was = matchOver > 0; const r = em0.apply(this, arguments);
+    try { if (!was && matchOver > 0 && C.live) {
+      C.live = false; C.first = false; if (C.paid > 0) tel('cd_speed', C.paid, C.paid);
+      lgGrant();
+    } } catch (e) { console.error('[cadence]', e); }
+    return r; };
+
+  let last = performance.now();
+  function spdTick(dt) {
+    const q = player.pos, lp = C.lp; C.lp = { x: q.x, z: q.z };
+    if (!C.live || !playing || matchOver > 0 || tr() || deadT > 0 || pauseOpen || !lp || dt <= 0) return;
+    if (C.paid >= CD_CFG.cap) return;
+    const hs = C.hs ? C.hs() : Math.hypot(q.x - lp.x, q.z - lp.z) / dt;
+    if (hs < CD_CFG.fast || hs > 30) return;
+    C.acc += dt * (hs >= CD_CFG.rush ? 2 : 1);
+    if (C.acc >= CD_CFG.tick) { C.acc -= CD_CFG.tick; const n = Math.min(CD_CFG.coins, CD_CFG.cap - C.paid); C.paid += n;
+      try { stamp(T.spd, 'gold', 'coins', { coins: n, small: true }); } catch (e) {} }
+  }
+
+  if (hasLK) {
+    const lo0 = lkOn; lkOn = function () { if (firstOn()) return true; return lo0.apply(this, arguments); };
+    const lc0 = LK_CFG.first;
+    if (typeof ckOn === 'function') { const ck0 = ckOn; ckOn = function () { if (firstOn()) return false; return ck0.apply(this, arguments); }; }
+    function nearSpot() {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw), g0 = gcGround(player.pos.x, player.pos.z, player.pos.y + 0.5); let best = null, bs = -1e9;
+      for (let k = 0; k < 90; k++) {
+        const a = (Math.random() - 0.5) * (k < 50 ? 1.4 : 6.28), d = CD_CFG.batNear[0] + Math.random() * (CD_CFG.batNear[1] - CD_CFG.batNear[0]);
+        const dx = fx * Math.cos(a) - fz * Math.sin(a), dz = fx * Math.sin(a) + fz * Math.cos(a);
+        const x = player.pos.x + dx * d, z = player.pos.z + dz * d;
+        if (!isFree(x, z, 1.2) || (typeof gcOpenSky === 'function' && !gcOpenSky(x, z, 1)) || (typeof HZ !== 'undefined' && HZ.length && hzDanger(x, z, 0.5))) continue;
+        const g = gcGround(x, z, g0 + 1.2); if (Math.abs(g - g0) > 1.2) continue;
+        let sc = (dx * fx + dz * fz) * 3 - Math.abs(d - 10) * 0.2;
+        for (const b of bots) if (b.dead <= 0 && Math.hypot(x - b.pos.x, z - b.pos.z) < 2.5) sc -= 5;
+        if (sc > bs) { bs = sc; best = [x, z]; }
+      }
+      return best;
+    }
+    const bd0 = batDrop; batDrop = function () {
+      if (!firstOn()) return bd0.apply(this, arguments);
+      const B = LK.bat, sp = nearSpot(); if (!B || !sp) return bd0.apply(this, arguments);
+      B.y = gcGround(sp[0], sp[1], gcGround(player.pos.x, player.pos.z, player.pos.y + 0.5) + 1.2); B.p.set(sp[0], B.y, sp[1]); B.st = 'ground'; LK.batN++;
+      B.g.visible = B.beam.visible = B.ring.visible = true; B.ring.position.set(sp[0], B.y + 0.07, sp[1]);
+      B.beam.scale.set(1, 16, 1); B.beam.position.set(sp[0], B.y + 8, sp[1]);
+      try { burstAt(tmpV.set(sp[0], B.y + 1, sp[1]), 0xffffff, 16, 5); } catch (e) {}
+      try { banner(T.bat, 'gold'); } catch (e) {}
+      tel('cd_bat', 'drop');
+    };
+    if (typeof batStart === 'function') { const bs0 = batStart; batStart = function (from) { const r = bs0.apply(this, arguments); try { if (r && firstOn() && from === 'map') tel('cd_bat', 'take'); } catch (e) {} return r; }; }
+    function batTick() {
+      if (!firstOn() || C.batDone || !playing || matchOver > 0 || !LK.bat) return;
+      LK_CFG.first = 1e9;
+      const el = (LK.total || 0) - matchT;
+      if (el >= CD_CFG.batAt && LK.bat.st === 'idle' && !LK.batOn && matchT > 25) { C.batDone = true; batDrop(); }
+    }
+    C.batTick = batTick; C.restore = () => { if (LK_CFG.first === 1e9) LK_CFG.first = lc0; };
+  }
+
+  let rentTO = 0, rentTO2 = 0;
+  function rentHand() {
+    if (typeof lgrRent !== 'function' || typeof lgrOff !== 'function') return;
+    clearTimeout(rentTO); clearTimeout(rentTO2);
+    rentTO = setTimeout(() => { try {
+      const R = lgrRent(); if (!R || R.on || (prog.owned || []).includes(R.id) || lgrOff() || !playing || matchOver > 0) return;
+      const i = WEAPONS.findIndex(w => w.id === R.id); if (i < 0) return;
+      R.on = 1; try { saveProg(); } catch (e) {}
+      let k = 0, given = 0;
+      const hand = () => { try {
+        if (matchOver > 0 || k++ > 30) return;
+        if (!playing) { rentTO2 = setTimeout(hand, 300); return; }
+        if (!(W && W.id === R.id)) switchWeapon(i, true);
+        if (!given) { given = 1; try { setTimeout(() => voxSay(R.id, 'pickup', true), 400); } catch (e) {}
+          stamp('ПРОКАТ · ' + WEAPONS[i].name.toUpperCase() + ' · осталось матчей: ' + R.n, 'gold', ICONS['w_' + R.id] ? 'w_' + R.id : null, { wide: true });
+          rentTO2 = setTimeout(hand, 1500); }
+      } catch (e) {} };
+      rentTO2 = setTimeout(hand, 1200);
+    } catch (e) { console.error('[cadence]', e); } }, 80);
+  }
+  const LGC = { cd: 1 };
+  function lgGrant() {
+    const L = window.__fl; if (!L || !L.F || !rwState) return;
+    const F = L.F; if (F.cdLg || old() || net() || (F.m | 0) < CD_CFG.lgAfter) return;
+    if (typeof lgrPick !== 'function' || typeof LGR === 'undefined') return;
+    if (prog.lgR && prog.lgR.n > 0) { F.cdLg = 1; return; }
+    const w = lgrPick(); F.cdLg = 1; if (!w) { try { saveProg(); } catch (e) {} return; }
+    prog.lgR = { id: w.id, n: LGR.rent || 3, t: Date.now() }; try { saveProg(); } catch (e) {}
+    rwState.cdLg = { id: w.id, n: prog.lgR.n }; if (!rwState.hotCard) rwState.hotCard = LGC;
+    tel('cd_lg', w.id);
+  }
+  const hc0 = window.__hotCard;
+  window.__hotCard = function (R, cards) {
+    const h = R.hotCard; if (h === LGC) R.hotCard = null;
+    try { if (typeof hc0 === 'function') hc0.apply(this, arguments); } catch (e) { console.error('[cadence]', e); } finally { R.hotCard = h; }
+    try { if (R.cdLg) cards.push({ k: ICONS['w_' + R.cdLg.id] ? 'w_' + R.cdLg.id : 's_chest', c: 'c-lil', n: 0, txt: '×' + R.cdLg.n, l: T.lg, sub: T.lgSub, ck: 1 }); } catch (e) {}
+  };
+
+  if (CD_CFG.retAfter == null) CD_CFG.retAfter = 1;
+  const retDue = () => { try {
+    const F = window.__fl && window.__fl.F, day = typeof chDay === 'function' ? chDay() : '';
+    const gift = !!(F && F.d0 && !F.gift && F.m && F.d0 !== day && !old());
+    const nbNew = prog.nb && !prog.nb.old && ((prog.lvl | 0) < 2 || (META.slots || []).some(x => x && x.nb === 1));
+    const login = typeof lgState === 'function' && !nbNew && lgState() !== 'done' && (prog.lvl > 1 || prog.xp > 0);
+    return gift ? 'gift' : login ? 'login' : '';
+  } catch (e) { return ''; } };
+  try { const due = retDue(); if (due && !window.__fxNoAuto) {
+    if (CD_CFG.retLobby) { window.__fxNoAuto = 1; C.ret = due; tel('cd_ret', due); }
+    else if (CD_CFG.retAfter) C.retAfter = due;
+  } } catch (e) { console.error('[cadence]', e); }
+  if (typeof resPick === 'function') { const rp0 = resPick; resPick = function (a) {
+    try { if (a === 'again' && C.retAfter && !net() && !tr() && matchOver > 0 && rwState && !rw.open && performance.now() - rwState.t0 >= 600) {
+      const due = retDue(); C.retAfter = null; if (due) { a = 'menu'; C.ret = 'after_' + due; tel('cd_ret', C.ret); } } } catch (e) { console.error('[cadence]', e); }
+    return rp0.call(this, a); }; }
+
+  const iv = setInterval(() => { const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
+    try { spdTick(dt); if (C.batTick) C.batTick(); if (!C.first && C.restore) C.restore(); } catch (e) { console.error('[cadence]', e); } }, 250);
+
+  window.__cd = { C, CFG: CD_CFG, lgGrant };
+  try { const k0 = window.__fxKill; if (typeof k0 === 'function') window.__fxKill = function () { clearInterval(iv); clearTimeout(rentTO); clearTimeout(rentTO2); try { if (C.restore) C.restore(); } catch (e) {}
+      delete window.__cd; return k0.apply(this, arguments); }; } catch (e) {}
+})();
+
 
 /*FX_BAGBATCH*/
 (function () {
