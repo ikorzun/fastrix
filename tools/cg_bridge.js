@@ -148,7 +148,7 @@
       try { s = new WebSocket(wsBase() + '/room/' + String(room).toLowerCase() + '?max=' + max + '&name=' + encodeURIComponent(window.__fxNetName || '')); }
       catch (e) { no(e); return; }
       ws = s;
-      var t = setTimeout(function () { if (!done) { done = true; log('connect ' + room + ' timeout'); try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 15000);   // a phone busy loading the arena answers late
+      var t = setTimeout(function () { if (!done) { done = true; log('connect ' + room + ' timeout'); try { s.close(); } catch (e) {} no(new Error('timeout')); } }, 30000);   // a phone busy loading the arena answers late (the socket's open waits for 5-8 s long tasks; 15 s was marginal)
       emit(EVENT_NAME.MULTIPLAYER_STATE_CHANGED, 'connecting');
       s.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (x) { return; }
