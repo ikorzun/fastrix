@@ -7297,6 +7297,7 @@ function fxNoAlpha() {
       m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; } });
 }
 var shotSize = null, gunHidden = false;
+function sm93(w, h) { if (isTouch) return 1; const s = Math.min(w / 1280, h / 720); return s >= 1 ? 1 : s <= 0.8 ? 0.65 : 0.65 + 0.35 * (s - 0.8) / 0.2; }   /*FX_UI93S: small desktop window factor */
 function resize() {
   const w = shotSize ? shotSize[0] : innerWidth, h = shotSize ? shotSize[1] : innerHeight, rows = (shotSize && shotSize[2]) || Math.round(PIX_ROWS[pixK] * tqRowsK());
   hiMix = gfx === 'mix' && HI_OK && !hiFail;
@@ -7304,10 +7305,12 @@ function resize() {
   renderer.setPixelRatio(shotSize ? (inkLo ? Math.max(1, inkPr) : 1) : hiMix ? tqDpr(2) : inkLo ? Math.max(tqDpr(2), 1.2 * inkPr) : tqDpr(isTouch ? 1.25 : 2));
   canvas.style.imageRendering = 'auto';
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (gunFitOk) fitGun();
-  if (!shotSize) document.documentElement.style.setProperty('--u', Math.max(0.8, Math.min(1.35, Math.min(w, h) / 390)).toFixed(3));
-  if (!shotSize) document.documentElement.style.setProperty('--k', Math.max(0.7, Math.min(1.35, Math.min(w / 844, h / 390))).toFixed(3));
-  if (!shotSize) document.documentElement.style.setProperty('--kl', Math.max(0.6, Math.min(1.35, Math.min(w / 844, h / 390))).toFixed(3));
-  if (!shotSize) document.getElementById('lobby')?.classList.toggle('tallL', h / Math.max(0.6, Math.min(1.35, Math.min(w / 844, h / 390))) >= 460);
+  const f93 = sm93(w, h), m93 = f93 < 1 ? 0.55 : 1;
+  if (!shotSize) document.documentElement.style.setProperty('--u', Math.max(0.8 * m93, f93 * Math.max(0.8, Math.min(1.35, Math.min(w, h) / 390))).toFixed(3));
+  if (!shotSize) document.documentElement.style.setProperty('--k', Math.max(0.7 * m93, f93 * Math.max(0.7, Math.min(1.35, Math.min(w / 844, h / 390)))).toFixed(3));
+  const kl93 = Math.max(0.6 * m93, f93 * Math.max(0.6, Math.min(1.35, Math.min(w / 844, h / 390))));
+  if (!shotSize) document.documentElement.style.setProperty('--kl', kl93.toFixed(3));
+  if (!shotSize) document.getElementById('lobby')?.classList.toggle('tallL', h / kl93 >= 460);
   const db = renderer.getDrawingBufferSize(new THREE.Vector2());
   const ir = inkLo ? new THREE.Vector2(Math.max(1, Math.floor(w * inkPr)), Math.max(1, Math.floor(h * inkPr))) : db;
   inkRT.setSize(ir.x, ir.y); inkUpRT.setSize(ir.x, ir.y); inkMat.uniforms.res.value.copy(ir); crtRT.setSize(db.x, db.y); crtMat.uniforms.res.value.copy(db);
@@ -20837,7 +20840,7 @@ window.__m6 = { M6, FX6, SH6, obj: s6Obj, have: s6Have, ready: s6Ready, roll: w6
     const W = root.clientWidth, H = root.clientHeight - (reserve || 0), bw = box.offsetWidth, bh = box.offsetHeight;
     if (!W || !H || !bw || !bh) return;
     const key = W + 'x' + H + '|' + box.className + '|' + (mode === 'top' ? pV.className : '');
-    let s = Math.max(SMIN, Math.min(smax || SMAX, F * W / bw, F * H / bh));
+    let s = Math.max(SMIN, Math.min(smax || SMAX, F * W / bw, F * H / bh)); if (mode !== 'top' && typeof sm93 === 'function') s *= 0.5 + 0.5 * sm93(innerWidth, innerHeight);   /*FX_UI93S popups: half the HUD step, their text already follows --u */
     if (box._pf && box._pfK === key && s >= box._pf * 0.98) s = box._pf;
     if (box._pf === s && box._pfK === key && box._pfH === bh) return;
     box._pf = s; box._pfK = key; box._pfH = bh;
