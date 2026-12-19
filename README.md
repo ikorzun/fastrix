@@ -24,6 +24,35 @@ cdnjs и Google Fonts (требование 1.2.5), добавляет `<!doctyp
 - `builds/` — готовые архивы и скриншот проверки.
 - План целиком: https://claude.ai/artifact/TYNxgQ7HbewTMGesd9XYZd
 
+## Сборка под CrazyGames
+
+    python3 -I tools/build.py --crazygames /mnt/project-files/shooter_builds/<файл>.html builds/<имя>
+    node tools/cg_check.js /mnt/project-files/shooter_builds/<файл>.html     # проверка, должна быть CG CHECK PASS
+
+Отдельная цель рядом с Playgama, сборка Playgama от неё не меняется. Вместо Playgama Bridge в `<head>` идёт
+CrazyGames HTML5 SDK v3 (`https://sdk.crazygames.com/crazygames-sdk-v3.js`, единственная загрузка из сети) и
+`tools/cg_bridge.js`: тот же `window.bridge`, что ждёт `bridge_boot.js`, но поверх SDK CrazyGames. Слой загрузки,
+хуки игры и правила рекламы общие для обеих площадок.
+
+- `SDK.init()` (не дольше 15 с), `loadingStart` после него, `loadingStop` на `game_ready`, когда меню уже нажимается.
+- `gameplayStart` / `gameplayStop` только вокруг живого матча: не в меню, не в меню паузы, не на результатах, не во время рекламы, не на скрытой вкладке.
+- Реклама (правило Ивана 28.11 и 1.12): midgame только после «Play again» перед новым матчем, новый матч ждёт конца рекламы;
+  rewarded только по кнопкам игры (x2 монет и т. п.). Во время рекламы игра на паузе и без звука, клавиши не доходят до игры.
+  В Basic Launch реклама CrazyGames выключена: `initInfo.launchFlow === 'basic'` или первый `adsDisabled` убирают кнопки за рекламу.
+- Сохранения через Data module (аккаунт игрока на CrazyGames), если модуль выключен, то localStorage. Сейчас около 3,5 КБ из 1 МБ.
+- Настройка сайта `muteAudio` глушит игру; `happytime()` при победе в матче.
+- Свой полноэкранный режим выключен (у CrazyGames он свой), Esc игра не слушает (как и на Playgama).
+- Только офлайн: онлайн Playgama Bridge сюда не входит (условия CrazyGames: ни чужого SDK, ни бренда).
+  Заголовок страницы `Fastrix: FPS Arena Shooter`, без «Online».
+- В архиве нет слова «Playgama» и файла `playgama-bridge-config.json`: сборка останавливается, если что-то осталось.
+  Телеметрия игры (`bridge.analytics.send`) здесь никуда не уходит.
+- Красной крови нет (CrazyGames берёт только PEGI 12). Режим брызг идёт как слизь: сборка вырезает блоки `/*FX_BLOOD{*/`,
+  цвет зелёный, `--goo=purple` даёт фиолетовый; строка в настройках «Slime splash», без 18+. В версии арены без слизи
+  режим вырезается целиком (`/*FX_GORE{*/`). Сборка останавливается, если осталось «Blood & gore», «Let's blood», `arenaGore` или `#e3121f`.
+
+`tools/cg_check.js` собирает копию с тестовым крючком и гоняет её в Chromium с подменным SDK в трёх режимах:
+Full Launch (реклама идёт), Basic Launch (реклама запрещена, Data module выключен) и без SDK (блокировщик рекламы).
+
 ## Ссылка для тестеров (GitHub Pages)
 
 Игра без Playgama (без Bridge и рекламы, сохранения в браузере): https://ikorzun.github.io/fastrix/

@@ -42,7 +42,7 @@
   const ptSave = () => { try { if (PT.on && PT.code) sessionStorage.setItem('fxParty', JSON.stringify({ code: PT.code, map: PT.map, mine: PT.mine, al: PT.alone, kn: [...PT.known].slice(-8), pk: PT.pick && Date.now() - PT.pick.t < 30000 ? PT.pick : undefined })); else sessionStorage.removeItem('fxParty'); } catch (e) {} };
   // one nickname per tab: friends see the same name after every arena switch
   const stableNick = () => { try { let n = sessionStorage.getItem('fxNick'); if (!n) { n = nickOne(); sessionStorage.setItem('fxNick', n); } return n; } catch (e) { return nickOne(); } };
-  let myName = stableNick(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
+  let myName = (window.__fxNetName && String(window.__fxNetName).slice(0, 20)) || stableNick(), ON = false, T = null, aloneMs = 0, since = 0, lifeAt = 0;
   const myId = () => (T && T.id) || 'me';
   const myPl = () => { try { return playing && matchOver <= 0 && !pauseOpen ? 1 : 0; } catch (e) { return 1; } };
   const lobbyOK = () => { try { return !ladderPicked() && MD.mode === 'dm'; } catch (e) { return false; } };
