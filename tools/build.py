@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Build a Playgama-ready archive from any single-file version of the arena.
 
-Usage:  python3 -I tools/build.py [--no-bridge | --crazygames [--goo=purple]] <arena.html> [out_dir]
+Usage:  python3 -I tools/build.py [--no-bridge | --crazygames [--goo=purple] | --poki] <arena.html> [out_dir]
         (run from /mnt/project-files/shooter_game)
 
 --crazygames builds the CrazyGames archive instead: the CrazyGames HTML5 SDK v3
 plus tools/cg_bridge.js (the same window.bridge surface over that SDK) in place
 of Playgama Bridge, the same boot layer and hooks, no Playgama file, word or
 config in the output (the build stops otherwise), offline play only.
+
+--poki builds the Poki archive: the Poki SDK v2 plus tools/poki_bridge.js (the same
+window.bridge surface over PokiSDK), no other portal's file, word or config, no
+blood or slime (Poki is for all ages: no visible body fluids), pictures and sounds as
+files, offline play (an online server needs Poki's approval first: no --mp-url yet).
 
 The single-file HTML stays the source of truth while the main arena thread
 keeps editing it. This step only rewires what Playgama forbids (rule 1.2.5:
@@ -36,7 +41,10 @@ BRIDGE_CDN = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
 CG_SDK = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
 CG_JS = os.path.join(HERE, 'tools', 'cg_bridge.js')
 CG_TITLE = 'Fastrix: FPS Arena Shooter'   # no "Online": the CrazyGames build plays offline (tools/cg_bridge.js)
-TARGET = 'playgama'   # or 'crazygames' (--crazygames)
+POKI_SDK = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js'
+POKI_JS = os.path.join(HERE, 'tools', 'poki_bridge.js')
+POKI_TITLE = 'Fastrix'   # Poki shows its own page title; the page keeps the game's name only
+TARGET = 'playgama'   # or 'crazygames' (--crazygames), 'poki' (--poki)
 MP_URL = ''           # --mp-url=https://... : the CrazyGames build's room relay (tools/cg_mp); empty = offline
 BOOT_JS = os.path.join(HERE, 'tools', 'bridge_boot.js')
 GAME_VER = 'dev'
@@ -49,6 +57,9 @@ HOOKS_JS = r'''
 ;/* fastrix bridge hooks (tools/build.py) */
 window.__fx = {
   pause: function (src) { if (window.__fxAdOpen) return; if (playing && matchOver <= 0) { window.__fxPauseBy = 'host'; showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); window.__fxPauseBy = ''; window.__fxHostMenu = pauseOpen; } },
+  // Esc pauses a running match (Poki asks for it; the game's own Esc only closes the menu, and opens it through the
+  // pointer-lock exit, which a touch or unlocked mouse never has). Same menu as the P key.
+  escPause: function () { try { if (playing && matchOver <= 0 && !pauseOpen) { showStart(window.__fxLang && window.__fxLang.indexOf('ru') !== 0 ? 'Paused' : '\u041f\u0430\u0443\u0437\u0430'); return true; } } catch (e) {} return false; },
   // the host's pause is over: close the pause menu it opened, unless the player has moved on inside it
   unpause: function () { var m = window.__fxHostMenu; window.__fxHostMenu = false; try { if (m && pauseOpen && pmMode === 'pause' && pvCur === 'main' && matchOver <= 0) resumeGame(); } catch (e) {} },
   audio: function (on) { window.__fxAudioOn = on; try { if (actx) { if (on) actx.resume(); else actx.suspend(); } } catch (e) {} },
@@ -186,10 +197,13 @@ def inject_bridge(html):
         if MP_URL:   # online through our own room relay (tools/cg_mp), the only other host this build talks to
             cg = 'window.__FX_MP_URL = %s;\n' % json.dumps(MP_URL) + cg
         head = '<script src="%s"></script>\n<script>%s</script>\n<script>%s</script>\n' % (CG_SDK, cg, boot)
+    elif TARGET == 'poki':
+        pk = open(POKI_JS, encoding='utf-8').read()
+        head = '<script src="%s"></script>\n<script>%s</script>\n<script>%s</script>\n' % (POKI_SDK, pk, boot)
     else:
         head = '<script src="%s"></script>\n<script>%s</script>\n' % (BRIDGE_CDN, boot)
     html = re.sub(r'<head>\s*', lambda m: m.group(0) + head, html, count=1)
-    title = CG_TITLE if TARGET == 'crazygames' else STORE_TITLE
+    title = CG_TITLE if TARGET == 'crazygames' else POKI_TITLE if TARGET == 'poki' else STORE_TITLE
     html = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % title, html, count=1)
     return html, len(parked)
 
@@ -210,13 +224,20 @@ def main():
         MP_URL = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--mp-url=')), '')
         if MP_URL and not re.match(r'^https://[a-z0-9.-]+(/[A-Za-z0-9._/-]*)?$', MP_URL) and not re.match(r'^http://127\.0\.0\.1:[0-9]+$', MP_URL):
             sys.exit('--mp-url must be an https address (or http://127.0.0.1:port for tests)')
+    if '--poki' in sys.argv:
+        if not use_bridge or TARGET == 'crazygames':
+            sys.exit('--poki goes alone (no --no-bridge, no --crazygames)')
+        if any(a.startswith('--mp-url=') for a in sys.argv):
+            sys.exit('--poki: no online yet. Poki blocks every outside host until the relay is approved in its CSP settings '
+                     'and the game links a hosted privacy policy')
+        TARGET = 'poki'
     src = args[0]
     global GAME_VER   # telemetry game_version: arena version from the file name + tools commit, e.g. v80+e6ab95a
     mv = re.search(r'_v(\d+[a-z]?)\.html$', os.path.basename(src))
     try: rev = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=5).stdout.strip()
     except Exception: rev = ''
     GAME_VER = ('v' + mv.group(1) if mv else 'dev') + ('+' + rev if rev else '')
-    out = args[1] if len(args) > 1 else os.path.join(HERE, 'dist_cg' if TARGET == 'crazygames' else 'dist')
+    out = args[1] if len(args) > 1 else os.path.join(HERE, {'crazygames': 'dist_cg', 'poki': 'dist_poki'}.get(TARGET, 'dist'))
     html = open(src, encoding='utf-8').read()
 
     html, n3 = THREE_RE.subn('<script src="three.min.js"></script>', html)
@@ -279,11 +300,27 @@ def main():
             if need not in html:
                 sys.exit('crazygames: %r missing in the build: stop' % need)
 
+    if TARGET == 'poki':
+        # Poki is for all ages: no visible body fluids, so neither the 18+ blood mode nor the CrazyGames slime ships.
+        # Code outside the span reads window.__gore defensively and finds nothing.
+        html, ng = re.subn(r'/\*FX_GORE\{\*/.*?/\*\}FX_GORE\*/', '', html, flags=re.S)
+        if ng:
+            print('gore    : cut %d span(s) (Poki: no blood, no slime)' % ng)
+        for bad in ('FX_GORE', 'FX_BLOOD', 'Blood & gore', "Let's blood", 'Slime splash', "Let's slime", 'arenaGore', 'arenaGoo'):
+            if bad in html:
+                sys.exit('poki: blood or slime is still in the build (%r): stop' % bad)
+        html = re.sub(r'Playgama Bridge', 'portal SDK', html)
+        html = re.sub(r'(?i)playgama', 'portal', html)
+        html = re.sub(r'(?i)crazy\s*games', 'portal', html)
+        for need in ('window.PokiSDK', POKI_SDK, 'window.__fxKeepEsc', '!window.__fxKeepEsc', 'window.__fxAdGate', 'window.__fxStore = {'):
+            if need not in html:
+                sys.exit('poki: %r missing in the build: stop' % need)
+
     problems = []
     for rx, what in ((EXTERNAL_RE, 'src/href to the network'), (CSS_URL_RE, 'css url() to the network'),
                      (FETCH_RE, 'fetch/import from the network')):
         for m in rx.finditer(html):
-            sdk_url = CG_SDK if TARGET == 'crazygames' else BRIDGE_CDN
+            sdk_url = {'crazygames': CG_SDK, 'poki': POKI_SDK}.get(TARGET, BRIDGE_CDN)
             if html.startswith(sdk_url, m.end() - 2) or sdk_url in html[m.start():m.start() + 90]:
                 continue  # the portal's SDK itself is loaded from its CDN by design
             line = html.count('\n', 0, m.start()) + 1
@@ -314,7 +351,7 @@ def main():
     os.makedirs(out)
     ext = None
     # CrazyGames (15.12): files by default, the 6 MB page kept players waiting before loadingStart; --inline-assets keeps one page
-    if '--ext-assets' in sys.argv or ('--crazygames' in sys.argv and '--inline-assets' not in sys.argv):   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
+    if '--ext-assets' in sys.argv or (TARGET in ('crazygames', 'poki') and '--inline-assets' not in sys.argv):   # review 7.12: big images + sounds as files next to index.html (hash names), the page itself shrinks 11 -> 5 MB
         import importlib.util
         sp = importlib.util.spec_from_file_location('ext_assets', os.path.join(HERE, 'tools', 'ext_assets.py')); ea = importlib.util.module_from_spec(sp); sp.loader.exec_module(ea)
         html, ext = ea.extract(html, os.path.join(out, 'assets'))
@@ -329,7 +366,7 @@ def main():
         for f in os.listdir(hi):
             shutil.copy(os.path.join(hi, f), out if f.endswith('.webmanifest') else os.path.join(out, 'icons'))
     cfg = os.path.join(HERE, 'playgama-bridge-config.json')
-    if os.path.exists(cfg) and TARGET != 'crazygames':
+    if os.path.exists(cfg) and TARGET == 'playgama':
         shutil.copy(cfg, out)
     lic = os.path.join(out, 'licenses')
     os.makedirs(lic)
@@ -337,12 +374,15 @@ def main():
         if f.startswith('LICENSE'):
             shutil.copy(os.path.join(VENDOR, f), lic)
 
-    if TARGET == 'crazygames':
+    if TARGET in ('crazygames', 'poki'):
+        others = [b'playgama'] + ([b'crazygames', b'crazy games'] if TARGET == 'poki' else [])
         for root, _, files in os.walk(out):
             for f in files:
                 p = os.path.join(root, f)
-                if 'playgama' in f.lower() or b'playgama' in open(p, 'rb').read().lower():
-                    sys.exit('crazygames: "playgama" left in %s: stop' % os.path.relpath(p, out))
+                data = f.lower().encode() + b' ' + open(p, 'rb').read().lower()
+                for w in others:
+                    if w in data:
+                        sys.exit('%s: "%s" left in %s: stop' % (TARGET, w.decode(), os.path.relpath(p, out)))
 
     zpath = out.rstrip('/') + '.zip'
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:

@@ -31,7 +31,8 @@
   // reacts to it here (P pauses; every popup has its own close button). Registered
   // before any game script, so it runs first and stops the game's Esc handlers.
   // Leaving pointer lock with Esc still pauses through the game's pointerlockchange.
-  addEventListener('keydown', function (e) { if (e.code === 'Escape' || e.key === 'Escape') e.stopImmediatePropagation(); }, true);
+  // Poki asks the other way round (Esc pauses and resumes): its layer sets window.__fxKeepEsc and the game's Esc stays.
+  addEventListener('keydown', function (e) { if ((e.code === 'Escape' || e.key === 'Escape') && !window.__fxKeepEsc) e.stopImmediatePropagation(); }, true);
 
   // Loading order (Ivan 29.11): the Bridge loading screen plays first and alone, then ours. Our screen
   // (#fxLoad) is in the page from the first paint, so the whole page except Bridge's own elements stays

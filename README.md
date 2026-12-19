@@ -53,6 +53,38 @@ CrazyGames HTML5 SDK v3 (`https://sdk.crazygames.com/crazygames-sdk-v3.js`, ед
 `tools/cg_check.js` собирает копию с тестовым крючком и гоняет её в Chromium с подменным SDK в трёх режимах:
 Full Launch (реклама идёт), Basic Launch (реклама запрещена, Data module выключен) и без SDK (блокировщик рекламы).
 
+## Сборка под Poki
+
+    python3 -I tools/build.py --poki /mnt/project-files/shooter_builds/<файл>.html builds/<имя>
+    node tools/poki_check.js /mnt/project-files/shooter_builds/<файл>.html    # проверка, должна быть POKI CHECK PASS
+
+Третья цель рядом с Playgama и CrazyGames, их сборки от неё не меняются. В `<head>` идёт Poki SDK v2
+(`https://game-cdn.poki.com/scripts/v2/poki-sdk.js`, единственная загрузка из сети) и `tools/poki_bridge.js`: тот же
+`window.bridge` поверх `PokiSDK`. Правила Poki взяты из developers.poki.com (requirements-quality, sdk-html5,
+external-resources-policy, content-player-safety):
+
+- `PokiSDK.init()` (не дольше 15 с; игра грузится и при ошибке), `gameLoadingFinished` на `game_ready`.
+- `gameplayStart` только после первого нажатия игрока (Poki: не при загрузке; вернувшийся игрок попадает в бой сразу,
+  но событие ждёт клавишу или касание), дальше `gameplayStart` / `gameplayStop` вокруг живого матча, никогда два раза подряд
+  и никогда во время рекламы.
+- `commercialBreak` там же, где midgame на других площадках: после «Play again» по дороге в новый матч (правило Ивана),
+  не после первого матча новичка. Показывать ли рекламу, решает Poki. `rewardedBreak` по кнопкам игры, награда только
+  если Poki ответил, что ролик досмотрен. Во время рекламы игра на паузе, без звука и без клавиш.
+- Кнопки за рекламу по правилам Poki: у каждой значок видео, ни одной зелёной (у «×2» на результатах фон жёлтый, как у
+  остальных `.pb.ad`, тем `.pb.ad` добавлен значок видео игры).
+- Esc ставит матч на паузу и снимает её (Poki этого просит; на Playgama Esc по-прежнему глушится, флаг `window.__fxKeepEsc`).
+- Пробел, стрелки и колесо не прокручивают страницу Poki вокруг игры (кроме прокручиваемых панелей игры).
+- Сохранения в localStorage внутри try/catch: в инкогнито без него игра играется, прогресс живёт до закрытия вкладки.
+- Планшеты и телефоны получают сенсорное управление (`getDeviceInfo().category`). Свой полноэкранный режим выключен.
+- Ни крови, ни слизи (Poki для всех возрастов, «visible body fluids» нельзя): блок `/*FX_GORE{*/` вырезается целиком.
+- Ни слова «Playgama» или «CrazyGames», ни чужих файлов; телеметрия игры никуда не уходит, только ошибки через
+  `PokiSDK.captureError` (видны в Poki for Developers).
+- Пока только офлайн: `--poki` с `--mp-url` не собирается. Онлайн через наш relay станет возможен после одобрения хоста
+  в Settings → CSP игры на Poki и ссылки на политику конфиденциальности внутри игры.
+
+`tools/poki_check.js` гоняет сборку в Chromium с подменным Poki SDK в шести режимах: новичок, вернувшийся игрок
+(сразу в бой), реклама идёт, Poki рекламу пропускает и блокировщик рвёт ролик, без SDK, без localStorage (инкогнито).
+
 ## Ссылка для тестеров (GitHub Pages)
 
 Игра без Playgama (без Bridge и рекламы, сохранения в браузере): https://ikorzun.github.io/fastrix/
